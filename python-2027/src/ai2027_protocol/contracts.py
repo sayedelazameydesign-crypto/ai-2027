@@ -9,6 +9,7 @@ from typing import Any, Literal, Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from .capability_taxonomy import ToolCapabilities
 from .security import redact_secrets, sanitize_prompt_text
 
 
@@ -253,6 +254,7 @@ class ToolSpec(StrictModel):
     description: str
     read_only: bool
     parameters_hint: str
+    capabilities: ToolCapabilities | None = None
 
 
 class ToolInvocation(StrictModel):

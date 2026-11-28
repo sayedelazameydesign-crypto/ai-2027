@@ -1,5 +1,5 @@
 import { Execution, ExecutionId, TaskId } from "./types";
-import { Tool, ToolExecutionContext, validateToolInput } from "./tool";
+import { Tool, ToolExecutionContext, getToolId, validateToolInput } from "./tool";
 
 export interface InvokeToolOptions<TInput> {
   readonly taskId: TaskId;
@@ -20,7 +20,7 @@ export async function invokeTool<TInput>(
     id: options.executionId,
     taskId: options.taskId,
     planStepId: options.planStepId,
-    toolName: options.tool.name,
+    toolName: getToolId(options.tool),
     input: options.input,
     startedAt,
   };

@@ -1,0 +1,19 @@
+# Stage-3 CELIA Academy Researcher manifest for agent-substrate.
+# Runs isolated inside gVisor with strictly read-only MCP egress to
+# https://academy.claude.com/mcp, Free-First $0 inference routing,
+# and ZERO permission to mutate main or kernel-2027.
+apiVersion: substrate.ai/v1alpha1
+kind: Agent
+metadata:
+  name: celia-academy-researcher
+  namespace: agent-substrate
+  labels:
+    app.kubernetes.io/part-of: ai-2027
+    celia.sh/role: academy-researcher
+    celia.sh/access-mode: read-only
+spec:
+  image: ghcr.io/example/ai2027-celia-academy-researcher:0.1.0
+  desiredState: Running
+  runtimeClassName: gvisor
+  workspaceStorage: 1Gi
+  idleTimeoutSeconds: 300

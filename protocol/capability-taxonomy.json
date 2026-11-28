@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0.0",
+  "adr": "docs/adr/0007-capability-taxonomy.md",
+  "reference_doc": "docs/agent/ai-taxonomy.md",
+  "domains": [
+    "nlp",
+    "cv",
+    "speech",
+    "robotics",
+    "data",
+    "code"
+  ],
+  "methods": [
+    "rules",
+    "ml",
+    "dl",
+    "rl"
+  ],
+  "method_parent": {
+    "rules": null,
+    "ml": null,
+    "dl": "ml",
+    "rl": "ml"
+  },
+  "levels": {
+    "ani": {
+      "label": "Artificial Narrow Intelligence",
+      "executable": true,
+      "note": "Bounded task competence. Every registered Tool in AI-2027 is ANI."
+    },
+    "agi": {
+      "label": "Artificial General Intelligence",
+      "executable": false,
+      "note": "Cross-domain transfer without retraining. Approximated at system level by Orchestrator + Agent + Memory under human Approval, never claimed by a single Tool."
+    },
+    "asi": {
+      "label": "Artificial Superintelligence",
+      "executable": false,
+      "note": "Governance motivation for Approval, Verification, and A27P Evidence; never a capability claim."
+    }
+  }
+}

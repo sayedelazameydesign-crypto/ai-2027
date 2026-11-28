@@ -331,6 +331,19 @@ class ConnectorsBridge:
         def _collect() -> list[ConnectorDescriptor]:
             descriptors: list[ConnectorDescriptor] = []
             for cid, name, auth_group, env_var, notes in _CONNECTOR_METADATA:
+                if env_var == "NONE":
+                    descriptors.append(
+                        ConnectorDescriptor(
+                            connector_id=cid,
+                            name=name,
+                            auth_group=auth_group,
+                            configured=True,
+                            credential_state="not_required",
+                            credential_env_hint="NONE",
+                            notes=notes,
+                        )
+                    )
+                    continue
                 val = os.environ.get(env_var, "")
                 label = credential_label(val)
                 descriptors.append(
@@ -362,6 +375,10 @@ class ConnectorsBridge:
         valid_ids = {item[0] for item in _CONNECTOR_METADATA}
         if connector not in valid_ids:
             raise SecurityValidationError(f"Unsupported connector {connector!r}.")
+        if connector == "claude_academy":
+            raise SecurityValidationError(
+                "Connector 'claude_academy' is strictly read-only; external writes are forbidden."
+            )
         clean_path = path.strip()
         if not clean_path.startswith("/") or clean_path.startswith("//") or ".." in clean_path:
             raise SecurityValidationError("Connector action path must be a safe API path.")

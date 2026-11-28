@@ -156,6 +156,8 @@ jobs:
           tests.test_waapi_connector
           tests.test_whatsapp_cloud
           tests.test_approval_bot_ci
+          tests.test_runtime_core
+          tests.test_claude_academy_connector
           -v
 
       # tests/ has no blanket discover here (connectors-hub's `discover -s tests`
@@ -655,6 +657,25 @@ jobs:
           test -f website/demo.html
           test -f website/kernel-demo.js
           grep -q 'demo.html' website/index.html
+
+  ai2027-ts-core:
+    name: ai.2027 TypeScript core · tsc --strict + vitest + taxonomy parity
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444  # v5
+        with:
+          node-version: "22"
+      - name: Install dependencies, strict type-check, and run Vitest suite
+        working-directory: projects/ai.2027
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run type-check
+          npm test
 
   local-workspace-gateway:
     name: Workspace UI local gateway + cleanup contract (real loopback HTTP)

@@ -45,6 +45,7 @@ from typing import Any, Protocol, runtime_checkable
 import httpx
 from pydantic import Field
 
+from .academy_agent import AcademyChannelHandler, maybe_dispatch_academy_command
 from .budget import BudgetGuard, BudgetPolicy
 from .contracts import (
     BillingTier,
@@ -444,6 +445,7 @@ class ChannelAssistant:
         max_tokens: int = 512,
         fallback_text: str = ARABIC_NO_PROVIDER_FALLBACK,
         max_history_turns: int | None = None,
+        academy_researcher: AcademyChannelHandler | None = None,
     ) -> None:
         """Wire the assistant to a router, a channel sender and a store.
 
@@ -461,6 +463,7 @@ class ChannelAssistant:
         self._system_prompt = system_prompt
         self._max_tokens = max_tokens
         self._fallback_text = fallback_text
+        self._academy_researcher = academy_researcher
         self._seen: set[tuple[Channel, str]] = set()
 
     @property
@@ -516,6 +519,25 @@ class ChannelAssistant:
 
         history = self._store.history(message.channel, message.chat_id)
         self._store.append(message.channel, message.chat_id, "user", message.text)
+
+        acad_report = await maybe_dispatch_academy_command(self._academy_researcher, message.text)
+        if acad_report is not None:
+            self._store.append(
+                message.channel, message.chat_id, "assistant", acad_report.explanation_ar
+            )
+            delivered = await self._sender.send(message.chat_id, acad_report.explanation_ar)
+            return AssistantReply(
+                channel=message.channel,
+                chat_id=message.chat_id,
+                reply_text=acad_report.explanation_ar,
+                stage="replied" if delivered.ok else "send_failed",
+                provider=acad_report.provider_used,
+                model="celia-academy-researcher",
+                billing_tier=acad_report.billing_tier,
+                cost_usd=0.0,
+                chunks_sent=delivered.chunks_sent,
+                budget=self._router.budget_snapshot(),
+            )
 
         reply_text: str
         provider = ""

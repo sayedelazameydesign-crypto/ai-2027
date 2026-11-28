@@ -201,6 +201,10 @@ class ApprovalStore:
                 pass
 
     def propose(self, request: ActionProposalRequest) -> ActionStatusResponse:
+        if request.connector == ConnectorId.CLAUDE_ACADEMY:
+            raise ActionError(
+                "Claude Academy MCP is strictly read-only; external write actions are forbidden"
+            )
         _validate_path(request.path)
         if len(_canonical(request.payload)) > 64 * 1024:
             raise ActionError("Proposed payload exceeds the 64 KiB safety limit")

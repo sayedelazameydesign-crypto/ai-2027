@@ -105,10 +105,10 @@ warn_required_dynamic_aliases = true
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
-addopts = "--strict-markers --cov=src/ai2027_protocol --cov=workers/python-worker/src --cov-report=term-missing"
+addopts = "--strict-markers --cov=ai2027_protocol --cov=entry --cov=worker_guard --cov=worker_providers --cov-report=term-missing"
 
 [tool.coverage.run]
-source = ["src/ai2027_protocol", "workers/python-worker/src"]
+source = ["ai2027_protocol", "entry", "worker_guard", "worker_providers"]
 branch = true
 
 [tool.coverage.report]

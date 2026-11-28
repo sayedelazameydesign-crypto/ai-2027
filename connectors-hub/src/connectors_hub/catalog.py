@@ -135,6 +135,17 @@ SPECS: dict[ConnectorId, ConnectorSpec] = {
             "Use a least-privilege token. This reader does not request environment variables or deployment logs.",
         ),
     ),
+    ConnectorId.CLAUDE_ACADEMY: ConnectorSpec(
+        ConnectorId.CLAUDE_ACADEMY,
+        "Claude Academy",
+        "anthropic_mcp",
+        "https://academy.claude.com",
+        (),
+        "claude_academy",
+        (
+            "Public read-only MCP at https://academy.claude.com/mcp; no sign-in or API key required.",
+        ),
+    ),
 }
 
 

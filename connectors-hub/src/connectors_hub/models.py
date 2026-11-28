@@ -22,6 +22,7 @@ class ConnectorId(str, Enum):
     NOTION = "notion"
     SUPABASE = "supabase"
     VERCEL = "vercel"
+    CLAUDE_ACADEMY = "claude_academy"
 
 
 class ConnectorState(str, Enum):
@@ -90,6 +91,11 @@ class ReadRequest(BaseModel):
         "page",
         "row",
         "project",
+        "course",
+        "lesson",
+        "tutorial",
+        "use_case",
+        "catalog",
     ]
     resource_id: str = Field(min_length=1, max_length=500)
     # Supabase row reads require the allowlisted table name as well as its row id.

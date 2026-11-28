@@ -11,6 +11,8 @@ from typing import Any
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 from pydantic import Field
 
+from .academy_api import build_academy_router
+from .academy_connector import ClaudeAcademyConnector
 from .ai_providers import describe_provider_readiness
 from .auditor import ProtocolAuditor
 from .benchmark import run_benchmark_suite
@@ -86,6 +88,7 @@ def create_app(
     telemetry: TelemetrySink | None = None,
     read_only: bool | None = None,
     research_gateway: ResearchGateway | None = None,
+    academy_connector: ClaudeAcademyConnector | None = None,
 ) -> FastAPI:
     """Build a configured FastAPI application with replaceable router and telemetry."""
     root = (workspace_root or _DEFAULT_ROOT).resolve()
@@ -147,6 +150,14 @@ def create_app(
     )
     app.include_router(research_router)
     app.state.research_store = research_store
+
+    academy_router = build_academy_router(
+        studio_dir=resolved_studio_dir,
+        router=ai_router,
+        read_only=is_read_only,
+        connector=academy_connector,
+    )
+    app.include_router(academy_router)
 
     @app.get("/health")
     async def health() -> dict[str, Any]:
