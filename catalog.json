@@ -3,7 +3,7 @@
   "owner": "sayedelazameydesign-crypto",
   "merged_at": "2026-11-17",
   "total_projects": 48,
-  "total_files": 4029,
+  "total_files": 4034,
   "excluded": [
     {
       "name": "skills-introduction-to-github",
@@ -529,7 +529,7 @@
       "category": "seeds",
       "category_ar": "أسس وبذور أولية",
       "source": "https://github.com/sayedelazameydesign-crypto/ai.2027",
-      "files": 38,
+      "files": 43,
       "description_ar": "مساحة تجارب AI: src/tests/config/prompts/docs + hooks",
       "operational_status": "DECLARED",
       "operational_evidence": "موصوف في README فقط؛ لم يُنفَّذ أي أمر هنا (يحتاج Node/مفاتيح/خدمات)",
