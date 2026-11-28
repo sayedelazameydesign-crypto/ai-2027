@@ -1343,6 +1343,7 @@ class TestCeliaSecretsLiveInTheMainOnlyEnvironment(unittest.TestCase):
     NAMES = ("PA_APPROVAL_BOT_TOKEN", "TELEGRAM_BOT_TOKEN", "GEMINI_API_KEY",
              "GROQ_API_KEY", "NVIDIA_API_KEY", "OPENROUTER_API_KEY")
     ENV = "    environment:\n      name: celia-runtime\n      deployment: false\n"
+    BOUNDARY_PROBE = {"celia-env-boundary.yml:repo-level"}
 
     @staticmethod
     def _jobs(text):
@@ -1370,11 +1371,55 @@ class TestCeliaSecretsLiveInTheMainOnlyEnvironment(unittest.TestCase):
                     continue
                 if re.search(r"(?m)^    uses:", code):
                     continue  # reusable caller: the callee job's Environment secret wins
+                if "%s:%s" % (wf.name, job) in self.BOUNDARY_PROBE:
+                    # Deliberately outside the Environment (it must see repo level only),
+                    # and it may run nothing but the booleans-only checker.
+                    runs = re.findall(r"(?m)^\s+run:\s*(.+)$", code)
+                    self.assertEqual(runs, ["python3 scripts/celia_env_boundary.py --scope repo"])
+                    self.assertNotIn("environment:", body)
+                    continue
                 readers.append("%s:%s" % (wf.name, job))
                 self.assertIn(self.ENV, body, "%s:%s reads a CELIA-chain secret" % (wf.name, job))
         self.assertIn("approval-bot.yml:bot", readers)
         self.assertIn("supabase-secret-sync.yml:sync", readers)
         self.assertGreaterEqual(len(readers), 9)
+
+
+class TestEnvironmentBoundaryProbe(unittest.TestCase):
+    """scripts/celia_env_boundary.py: proof that step 4 (delete the repo-level
+    copies) happened — booleans only, never a value."""
+
+    @classmethod
+    def setUpClass(cls):
+        spec = importlib.util.spec_from_file_location(
+            "celia_env_boundary", ROOT / "scripts" / "celia_env_boundary.py")
+        cls.mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.mod)
+
+    SECRET = "123456:AAH-not-a-real-token-but-shaped-like-one"
+
+    def test_repo_scope_fails_while_any_copy_remains_and_names_it(self):
+        ok, lines = self.mod.check("repo", {"GEMINI_API_KEY": self.SECRET})
+        self.assertFalse(ok)
+        self.assertIn("GEMINI_API_KEY=present", lines)
+        self.assertIn("protects nothing", lines[-1])
+        self.assertNotIn(self.SECRET, "\n".join(lines))
+
+    def test_repo_scope_holds_when_everything_is_gone(self):
+        ok, lines = self.mod.check("repo", {"GEMINI_API_KEY": "  ", "UNRELATED": "x"})
+        self.assertTrue(ok)
+        self.assertEqual(lines[-1], "boundary=holds (no CELIA secret at repository level)")
+
+    def test_environment_scope_needs_a_bot_token_and_a_model_key(self):
+        self.assertFalse(self.mod.check("environment", {"PA_APPROVAL_BOT_TOKEN": self.SECRET})[0])
+        self.assertFalse(self.mod.check("environment", {"GROQ_API_KEY": self.SECRET})[0])
+        ok, lines = self.mod.check("environment", {"TELEGRAM_BOT_TOKEN": self.SECRET,
+                                                   "GROQ_API_KEY": self.SECRET})
+        self.assertTrue(ok)
+        self.assertNotIn(self.SECRET, "\n".join(lines))
+
+    def test_names_match_the_environment_pin(self):
+        self.assertEqual(set(self.mod.NAMES), set(TestCeliaSecretsLiveInTheMainOnlyEnvironment.NAMES))
 
 
 class TestCeliaMemoryInSupabase(TestRealAssistantOverTelegram):

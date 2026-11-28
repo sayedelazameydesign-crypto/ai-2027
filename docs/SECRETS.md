@@ -95,6 +95,8 @@
 **Environment `celia-runtime` (main فقط):** `PA_APPROVAL_BOT_TOKEN` و`TELEGRAM_BOT_TOKEN` و`GEMINI_API_KEY` و`GROQ_API_KEY`
 و`NVIDIA_API_KEY` و`OPENROUTER_API_KEY` مكانها الـEnvironment لا مستوى المستودع؛ كل وظيفة تقرؤها تعلن
 `environment: {name: celia-runtime, deployment: false}`. خطوات النقل وترتيبها: `docs/CELIA.md` §2.2.
+حذف النسخ من مستوى المستودع هو حدّ الأمان (بدونه لا يحمي الـEnvironment شيئاً)؛ يُثبَت بـ`celia-env-boundary.yml`
+(وظيفة بلا Environment يجب أن ترى الأسماء الستة غائبة — قيم منطقية فقط).
 
 **المصدر: أسرار GitHub Actions الموجودة — لا نسخ يدوي.** `CELIA_TELEGRAM_TOKEN` (من `PA_APPROVAL_BOT_TOKEN` | `TELEGRAM_BOT_TOKEN`) و`GEMINI_API_KEY` · `GROQ_API_KEY` · `NVIDIA_API_KEY` · `OPENROUTER_API_KEY` تُنقل إلى **Supabase Vault** بتشغيل `.github/workflows/supabase-secret-sync.yml` يدوياً على `main` (OIDC من GitHub عبر باب `ycloud-webhook/import-secrets` نفسه — لا بيانات اعتماد مشتركة، لا مفتاح Supabase في GitHub)، والدالة تقرؤها بـ`celia_runtime_secrets()` (قيمة Vault تتقدم على أسرار الدالة؛ إعادة قراءة كل ≤ 60 ث؛ `healthz.token_source` = `none|function_secret|vault` (تسمية فقط، لا اسم مدخل ولا قيمة)). ضبطها يدوياً في **Supabase → Edge Functions → Secrets** يبقى بديلاً. البوابتان `CELIA_WEBHOOK` و`CELIA_CHAT` **ليستا قابلتين للاستيراد**: تُضبطان يدوياً في أسرار Supabase فقط. الدالة لا تطبع أي قيمة أو نص رسالة (السجل = تسميات مرحلة من قائمة ثابتة + اسم المزوّد).
 

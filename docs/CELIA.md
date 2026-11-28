@@ -135,7 +135,7 @@ approval-bot (كل 5 د) ──POST /relay {updates, offset, owners}──▶ ا
 | التخلي بعد 6 ساعات | الطابور المتروك | بتحذير صريح؛ البطاقات تبقى `pending` قابلة للضغط | ✅ مقصود ومُختبر |
 | **جسر Apps Script** (`memory-p0-bridge` · `approvalBotCycle` كل 30 دقيقة) | offset خاص به في Script Properties | بعد نجاح الدورة (لا try/catch حول القرار) | ✅ النمط سليم — لكنه **مستهلك ثانٍ لنفس البوت** (انظر أدناه) |
 
-**المستهلك الثاني (فحص مالك قبل الخطوة 2):** إن كانت خصائص مشروع Apps Script تحوي `PA_APPROVAL_BOT_TOKEN` + `PA_APPROVAL_CHAT_ID`
+**المستهلك الثاني (شرط مسبق صلب للترحيل كله — انظر «الشرط المسبق» فوق جدول نقاط التفتيش):** إن كانت خصائص مشروع Apps Script تحوي `PA_APPROVAL_BOT_TOKEN` + `PA_APPROVAL_CHAT_ID`
 + قائمة المرسلين، فهو يستطلع `getUpdates` لنفس البوت. لا يضيع صوتاً (يطبّق على نفس الورقة بنفس القواعد)، لكنه بعد التراجع **يتجاوز
 قاعدة «التصريف أولاً»**: قد يطبّق ضغطة أحدث من Telegram قبل أن تطبّق الدورة ضغطة أقدم في الطابور ⇒ يفوز الصوت الثاني. وأثناء الـwebhook
 يفشل كل 30 دقيقة بـ409 (ضجيج فقط، لا يلمس الـwebhook). الإجراء: احذف `PA_APPROVAL_BOT_TOKEN` من خصائص Apps Script (يصير
@@ -192,10 +192,28 @@ id غائب عنها) من لقطة أُخذت أول الدورة، والمس�
 (`celia_memory_replace`)؛ الفشل يترك الجدول فارغاً فيُعاد في الدورة التالية، ولا يحدث إلا والجدول فارغ.
 `pa_approvals` و`pa_audit_logs_*` تبقى في الورقة قابلة للكتابة — هي سجل الموافقات المعتمد، لا ذاكرة سيليا.
 
+**الشرط المسبق (قبل أي نقطة تفتيش، وليس خطوة داخلها): مستهلك واحد فقط للبوت.** قصة صحة الترحيل كلها («الطابور أولاً ما دام غير فارغ»)
+تفترض مستهلكاً واحداً معتمداً بعد التراجع؛ جسر Apps Script إن كان يستطلع نفس البوت يكسر هذا الافتراض بصمت.
+1. في محرر Apps Script لمشروع `memory-p0-bridge` شغّل `bridgeDoctor()` واقرأ `properties_present.PA_APPROVAL_BOT_TOKEN`
+   (قيمة منطقية فقط، لا يطبع السر).
+2. إن كانت `true` — **أو إن تعذّر التأكد** (لا تعرف المشروع، أو توجد نسخ منه): احذف خاصية `PA_APPROVAL_BOT_TOKEN` من Project
+   Settings → Script Properties في **كل** نسخة. جسر لا يستطيع المصادقة لاحقاً هو النتيجة الصحيحة.
+3. احذف الخاصية فقط، لا المشروع: مؤقّت الـ30 دقيقة نفسه يشغّل مراقب الذاكرة (`memoryWatcherCycle`) الذي يستمر، وجزء الموافقات يصير
+   `skipped_unconfigured`. لا يوجد في الجسر مسار تصويت ويب (`doGet`) يتأثر.
+4. **لا تدوّر توكن البوت بديلاً عن ذلك:** التدوير يُبطل السرّين المشتقين (webhook وrelay)، ويتطلب إعادة المزامنة وفتح `/setup`، ويعيدك إلى
+   قواعد نافذة التصريف. حذف الخاصية أبسط وأأمن.
+هذا الفحص لا يستطيع الوكيل إجراءه (لا وصول لـApps Script) — هو إقرار المالك.
+
+**الترتيب (مالك):** (0) الشرط المسبق أعلاه · (1) تدوير مفتاح Google · (2) دمج #204 · (3) الـEnvironment (أربع خطوات، أدناه) ·
+(4) المزامنة على `main` · (5) `CELIA_WEBHOOK=on` + `/setup` · (6) الضغطة الحقيقية · وأخيراً `CELIA_CHAT=instant` بعد البوابات.
+كل خطوات المالك حتى (3) لا يستطيعها الوكيل (Apps Script وAI Studio خارج وصوله، والدمج تمنعه القواعد، والـEnvironment يعيد 403)؛
+ما يستطيعه **بعد** كل خطوة هو التحقق: حالة الدمج، وجود `celia-runtime` وسياسة فرعه (قراءة API)، تشغيل «CELIA secrets boundary check»
+وقراءة نتيجته، نتيجة المزامنة، و`healthz` عبر pg_net.
+
 | نقطة تفتيش | الفعل | التحقق | التراجع (وزمنه) |
 |---|---|---|---|
 | 0 ✅ | الهجرات `…0400` و`…0500` + نشر الدالتين | `healthz`: `chat: shadow`, `store: true`, `token_source: none` | لا أثر على البوت |
-| 1 | **أولاً: تدوير مفتاح Google** (إن بدأ بـ`AIzaSyA_`) ثم دمج #204 · أسرار Google · تشغيل **«Sync webhook secrets to Supabase Vault»** على `main` (يعمل من `main` فقط) | جدول التشغيل: `celia-telegram uses Vault · Telegram accepted it` و`free provider(s) configured`؛ `healthz`: `token_source: vault`, `webhook_actual: none` | لا شيء لتراجعه: بلا webhook لا تصل الدالة أي رسالة |
+| 1 | (بعد الشرط المسبق، تدوير مفتاح Google، دمج #204، والـEnvironment) تشغيل **«Sync webhook secrets to Supabase Vault»** على `main` (يعمل من `main` فقط) | جدول التشغيل: `celia-telegram uses Vault · Telegram accepted it` و`free provider(s) configured`؛ `healthz`: `token_source: vault`, `webhook_actual: none` | لا شيء لتراجعه: بلا webhook لا تصل الدالة أي رسالة |
 | 2 | **الظل:** `CELIA_WEBHOOK=on` ثم `/setup` (**بعد الدمج حصراً**) | `webhook_actual: celia`؛ سجل الدورة `stage=transport updates=relay`؛ لا 409 في مسار الدورة | `CELIA_WEBHOOK=off` + `/setup` — **الدورة التالية (≤ 5 دقائق)** |
 | 3 | فحص الموافقات الحي — **ضغطة حقيقية** | إشعار «وصلت» فوري ← الصف `granted` + `granted=1` في سجل الدورة | نفسه (≤ 5 دقائق) |
 | 4 | **القطع:** `CELIA_CHAT=instant` — **بوابات:** (1) ضغطة حقيقية في 3 عادت `granted` · (2) Environment `celia-runtime` مقصورة على `main` والأسرار الستة منقولة إليها (أو قبول مكتوب) · (3) مفتاح Google مُدوَّر أو مؤكَّد أنه ليس `AIzaSyA_…` (قبل الخطوة 1) · (4) celia-telegram v5 منشورة (أو ملاحظة مكتوبة بتكافؤ v4) · `providers ≥ 1` | رد فوري بالأنيميشن؛ `/memory` يعرض ما حفظته الدورة | حذف `CELIA_CHAT` — **فوري** (الطلب التالي) |
@@ -226,7 +244,10 @@ id غائب عنها) من لقطة أُخذت أول الدورة، والمس�
 1. بعد دمج #204: Settings → Environments → `celia-runtime` → Deployment branches: **Selected branches** → `main`.
 2. أضف الأسرار الستة **داخل** الـEnvironment (القيم من مصادرها: BotFather، AI Studio بعد التدوير، Groq/NVIDIA/OpenRouter).
 3. شغّل `approval-bot` يدوياً على `main` وتأكد من نجاحه (يقرأ من الـEnvironment الآن).
-4. **احذف** النسخ الستة من مستوى المستودع — بدون هذه الخطوة يستطيع workflow فرعي بلا `environment:` قراءتها.
+4. **احذف** النسخ الستة من مستوى المستودع. **هذه هي حدّ الأمان نفسه، لا تنظيف: الخطوات 1–3 بدون 4 = حماية صفر** — workflow معدّل
+   من فرع يشير إلى الاسم مباشرة بلا `environment:` فيقرأ النسخة على مستوى المستودع ويتجاوز نطاق الـEnvironment كلياً.
+5. **التحقق:** شغّل «CELIA secrets boundary check» على `main`: وظيفة `repo-level` (بلا Environment عمداً، فلا ترى إلا مستوى
+   المستودع) يجب أن تقول `boundary=holds`، ووظيفة `environment` يجب أن تقول `environment=ready`. قيم منطقية فقط.
 الحماية حقيقية ضد توكن تكامل مخترق: لا يستطيع تعديل الـEnvironment (403)، ولا الدفع إلى `main` (القواعد تمنعه).
 
 **409 أثناء الـwebhook:** فقط في خطوة التشخيص «Discover chat id» (تعمل عند الفشل فقط، وتطبع معرّفات المحادثات لإعداد
