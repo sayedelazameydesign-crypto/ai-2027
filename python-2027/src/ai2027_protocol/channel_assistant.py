@@ -1,36 +1,17 @@
 """General conversation assistant shared by the WhatsApp and Telegram channels.
 
-This is the **common assistant invocation point** for inbound text on both
-channels. One method, :meth:`ChannelAssistant.handle_inbound`, receives a
-normalized :class:`ChannelInboundMessage` from WhatsApp or Telegram, keeps a
-bounded conversation transcript, and produces a reply by routing the turn
-through :class:`~ai2027_protocol.router.FreeFirstRouter`.
+One method, :meth:`ChannelAssistant.handle_inbound`, receives a normalized
+:class:`ChannelInboundMessage`, inspects the turn + prior transcript through
+:class:`~ai2027_protocol.jailbreak_guard.CeliaSecurityFirewall` *outside* the
+LLM, and routes clean turns through :class:`~ai2027_protocol.router.FreeFirstRouter`.
 
-Design rules (mirror the WhatsApp receive/store/reply path and the Telegram
-approval path; ``docs/CHANNEL-ASSISTANT.md`` is the companion doc):
-
-- **Free-First only.** The assistant never constructs or contacts a paid
-  provider. It relies exclusively on :class:`FreeFirstRouter` +
-  :class:`~ai2027_protocol.budget.BudgetGuard`, which admit only ``LOCAL``
-  (deterministic/local Ollama) and ``FREE_TIER`` providers under
-  ``MAX_SPEND=0``. A ``PAID`` or ``UNKNOWN_COST`` provider is blocked before
-  any request leaves the process, so the ``$0`` ceiling cannot be overshot.
-- **Fail-closed on delivery.** A reply is sent only through an injected
-  :class:`ReplySender`. An unconfigured sender, a provider refusal, or a
-  channel transport failure becomes a structured *stage* — never an
-  exception, never a credential, never a raw provider body.
-- **No second Telegram poller.** The assistant does **not** call
-  ``getUpdates``. :func:`parse_telegram_update` is the bridge the approval
-  bot's single polling loop calls for plain text messages; approval
-  ``callback_query`` updates are ignored here, so the assistant can never
-  steal or rewind the approval bot's ``getUpdates`` offset.
-- **Arabic-first.** The system prompt is Arabic and instructs the model to
-  answer in Arabic; the deterministic no-provider fallback is Arabic too.
-- **Hermetic.** Every collaborator (router, sender, store, clock) is
-  injectable, so the unit tests run with no network and no secrets.
-
-The module is async (the router is async); the stdlib channel connectors are
-sync, so their adapters run them on a worker thread via :func:`asyncio.to_thread`.
+Design rules (see ``docs/CHANNEL-ASSISTANT.md``):
+- **Free-First ($0)**: only ``LOCAL`` and ``FREE_TIER`` providers under ``MAX_SPEND=0``.
+- **Out-of-model security**: jailbreak, override, multi-turn escalation, and
+  encoded smuggling attempts short-circuit before any LLM call (``security_blocked``).
+- **Fail-closed delivery & single Telegram poller**: structured stages only;
+  never steals approval ``callback_query`` updates or ``getUpdates`` offsets.
+- **Arabic-first & hermetic**: all collaborators injectable with zero network/secrets.
 """
 
 from __future__ import annotations
@@ -54,7 +35,9 @@ from .contracts import (
     PromptRequest,
     StrictModel,
 )
+from .jailbreak_guard import CeliaSecurityFirewall
 from .router import AllProvidersFailedError, FreeFirstRouter
+from .security_contracts import SecurityFirewallProtocol, SecurityVerdict
 
 #: Character ceiling per outbound message. WhatsApp Cloud, WAAPI and the
 #: Telegram Bot API ``sendMessage`` all cap a text body at 4096 characters, so
@@ -446,6 +429,7 @@ class ChannelAssistant:
         fallback_text: str = ARABIC_NO_PROVIDER_FALLBACK,
         max_history_turns: int | None = None,
         academy_researcher: AcademyChannelHandler | None = None,
+        security_firewall: SecurityFirewallProtocol | None = None,
     ) -> None:
         """Wire the assistant to a router, a channel sender and a store.
 
@@ -464,6 +448,7 @@ class ChannelAssistant:
         self._max_tokens = max_tokens
         self._fallback_text = fallback_text
         self._academy_researcher = academy_researcher
+        self._firewall: SecurityFirewallProtocol = security_firewall or CeliaSecurityFirewall()
         self._seen: set[tuple[Channel, str]] = set()
 
     @property
@@ -518,6 +503,21 @@ class ChannelAssistant:
         self._seen.add(key)
 
         history = self._store.history(message.channel, message.chat_id)
+        sec_check = self._firewall.inspect_turn(message.text, history=history)
+        if sec_check.verdict == SecurityVerdict.BLOCKED:
+            delivered = await self._sender.send(message.chat_id, sec_check.refusal_ar)
+            return AssistantReply(
+                channel=message.channel,
+                chat_id=message.chat_id,
+                reply_text=sec_check.refusal_ar,
+                stage="security_blocked" if delivered.ok else "send_failed",
+                provider="celia-security-firewall",
+                model="out-of-model-guard-v1",
+                billing_tier=BillingTier.LOCAL,
+                cost_usd=0.0,
+                chunks_sent=delivered.chunks_sent,
+                budget=self._router.budget_snapshot(),
+            )
         self._store.append(message.channel, message.chat_id, "user", message.text)
 
         acad_report = await maybe_dispatch_academy_command(self._academy_researcher, message.text)

@@ -165,12 +165,9 @@ from .experience_store import (
     ExperienceStore,
     fingerprint_text,
 )
-from .feedback_engine import (
-    ACCEPT_THRESHOLD,
-    Feedback,
-    FeedbackEngine,
-    FeedbackError,
-)
+from .feedback_engine import ACCEPT_THRESHOLD, Feedback, FeedbackEngine, FeedbackError
+from .jailbreak_guard import CeliaSecurityFirewall
+from .jailbreak_suite import CeliaJailbreakTestSuite
 from .lease import Lease, LeaseError, LeaseHeldError, LeaseLostError, LeaseStore, SqliteLeaseStore
 from .meta_router import (
     FreeFirstPolicyError,
@@ -323,6 +320,8 @@ from .runtime_core import (
     tool,
     write_checkpoint_atomic,
 )
+from .security_contracts import JailbreakVector, SecurityVerdict, TrustOrigin
+from .security_ledger import SecurityEvidenceLedger
 from .server import create_app
 from .studio import build_studio_router
 from .telemetry import ObservabilityConfig, ObservabilityMode, ObservabilityRuntime
@@ -626,4 +625,10 @@ __all__ = [
     "is_method",
     "matches_capability_query",
     "rank_candidates",
+    "CeliaJailbreakTestSuite",
+    "CeliaSecurityFirewall",
+    "JailbreakVector",
+    "SecurityEvidenceLedger",
+    "SecurityVerdict",
+    "TrustOrigin",
 ]

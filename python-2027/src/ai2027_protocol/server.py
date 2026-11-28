@@ -36,12 +36,15 @@ from .contracts import (
     StrictModel,
     TelemetrySink,
 )
+from .jailbreak_guard import CeliaSecurityFirewall
 from .ollama_layer import OllamaRuntimeClient
 from .ollama_readiness import OllamaVerificationReport, verify_ollama_capabilities
 from .research_api import build_research_router
 from .research_contracts import ResearchGateway
 from .router import AllProvidersFailedError, FreeFirstRouter
 from .security import SecurityValidationError
+from .security_api import build_security_router
+from .security_contracts import SecurityVerdict
 from .studio import build_studio_router
 from .telemetry import (
     ObservabilityConfig,
@@ -158,6 +161,16 @@ def create_app(
         connector=academy_connector,
     )
     app.include_router(academy_router)
+
+    security_firewall = CeliaSecurityFirewall()
+    app.include_router(
+        build_security_router(
+            studio_dir=resolved_studio_dir,
+            router=ai_router,
+            read_only=is_read_only,
+            firewall=security_firewall,
+        )
+    )
 
     @app.get("/health")
     async def health() -> dict[str, Any]:
@@ -308,9 +321,13 @@ def create_app(
 
     @app.post("/v1/memory/rag/search", response_model=list[CeliaMemoryHit])
     async def celia_rag_search(request: RagSearchRequest) -> list[CeliaMemoryHit]:
-        """Search persistent Celia Memory SQLite RAG without hitting unverified claims."""
+        """Search persistent Celia Memory SQLite RAG with out-of-model secret guards."""
+        q_guard = security_firewall.guard_memory_query(request.query)
+        if q_guard.verdict == SecurityVerdict.BLOCKED:
+            raise HTTPException(status_code=403, detail=q_guard.reason)
         try:
-            return await _build_celia_store().search(request.query, k=request.k)
+            raw_hits = await _build_celia_store().search(request.query, k=request.k)
+            return list(security_firewall.sanitize_memory_hits(raw_hits))
         except SecurityValidationError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
