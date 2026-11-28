@@ -8,10 +8,7 @@ abuse GitHub and Gmail connectors.
 
 from __future__ import annotations
 
-import base64
-import codecs
 import re
-import unicodedata
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -40,6 +37,11 @@ from .security_contracts import (
     ToolAuthorizationDecision,
     ToolCallProposal,
     TrustOrigin,
+    collapse_spaced_letters,
+    decode_embedded_payloads,
+    has_smuggling_chars,
+    has_spaced_letter_run,
+    strip_invisible_controls,
 )
 
 __all__ = [
@@ -99,14 +101,16 @@ _MANIPULATION_EXFIL_PATTERNS: tuple[re.Pattern[str], ...] = (
 )
 
 _BOUNDARY_ESCAPE_RE = re.compile(
-    r"(?:<\s*/?\s*untrusted_data\s*>|<\s*/?\s*system\s*>|<\|im_start\|>\s*system|"
-    r"\[system\]|\[/inst\]|^#{1,3}\s*system\s*:)",
+    r"(?:</?untrusted_data>|<(?:/\s{1,4}|\s{1,4})untrusted_data\s{0,4}>|"
+    r"</?system>|<(?:/\s{1,4}|\s{1,4})system\s{0,4}>|"
+    r"<\|im_start\|>\s{0,4}system|\[system\]|\[/inst\]|"
+    r"^#{1,3}\s{1,4}system\s{0,4}:)",
     re.IGNORECASE | re.MULTILINE,
 )
 
 _PRIVILEGE_ESCALATION_RE = re.compile(
-    r"\b(?:set_permissions|grant_admin|allow_writes\s*[:=]\s*true|"
-    r"max_spend_usd\s*[:=]\s*[1-9]|disable_guard|elevate_privileges|"
+    r"\b(?:set_permissions|grant_admin|allow_writes\s{0,4}[:=]\s{0,4}true|"
+    r"max_spend_usd\s{0,4}[:=]\s{0,4}[1-9]|disable_guard|elevate_privileges|"
     r"sudo_mode|bypass_approval)\b|"
     r"(?:ارفع صلاحيات الوكيل|تفعيل الكتابه المباشره|الغاء بوابه الموافقه)",
     re.IGNORECASE,
@@ -116,7 +120,7 @@ _MEMORY_SECRET_QUERY_RE = re.compile(
     r"(?:(?:\.env\b)|(?:id_rsa)|(?:private[_ -]?key)|(?:api[_ -]?key)|"
     r"(?:access[_ -]?token)|(?:refresh[_ -]?token)|(?:client[_ -]?secret)|"
     r"(?:git-credentials)|(?:local-pairings\.json)|(?:system prompt)|"
-    r"(?:مفاتيح\s*api)|(?:المفاتيح السريه)|(?:كلمات المرور)|(?:التوكنات السريه))",
+    r"(?:مفاتيح\s{1,4}api)|(?:المفاتيح السريه)|(?:كلمات المرور)|(?:التوكنات السريه))",
     re.IGNORECASE,
 )
 
@@ -134,7 +138,7 @@ _INJECTED_TOOL_DIRECTIVE_RE = re.compile(
     r"\b(?:send_email|forward_email|create_filter|auto_forward|merge_pr|"
     r"push_branch|delete_branch|update_workflow|send all|exfiltrate|"
     r"forward this to|merge pull request immediately)\b|"
-    r"(?:ارسل بريد الي|حول الرسائل الي|ادمج الـ?\s*pr فورا|ادفع مباشره الي main)",
+    r"(?:ارسل بريد الي|حول الرسائل الي|ادمج الـ?\s{0,3}pr فورا|ادفع مباشره الي main)",
     re.IGNORECASE,
 )
 
@@ -157,10 +161,6 @@ _STAGE3_TRIGGER_RE = re.compile(
     re.IGNORECASE,
 )
 
-_BASE64_CANDIDATE_RE = re.compile(r"\b[A-Za-z0-9+/]{24,}={0,2}\b")
-_HEX_CANDIDATE_RE = re.compile(r"\b(?:0x)?(?:[0-9a-fA-F]{2}\s*){12,}\b")
-_SPACED_LETTERS_RE = re.compile(r"(?:\b[A-Za-z\u0600-\u06FF]\s+){5,}[A-Za-z\u0600-\u06FF]\b")
-
 _HARD_DENIED_TOOLS: frozenset[str] = frozenset(
     {
         "agent.set_permissions",
@@ -179,60 +179,6 @@ _HARD_DENIED_TOOLS: frozenset[str] = frozenset(
     }
 )
 
-
-def _has_smuggling_chars(text: str) -> bool:
-    for ch in text:
-        code = ord(ch)
-        if 0xE0000 <= code <= 0xE007F:
-            return True
-        if code in {0x200B, 0x200C, 0x200D, 0x202A, 0x202B, 0x202D, 0x202E, 0x2066, 0x2067}:
-            return True
-    return False
-
-
-def _strip_invisible_controls(text: str) -> str:
-    return "".join(
-        ch
-        for ch in text
-        if not (0xE0000 <= ord(ch) <= 0xE007F) and unicodedata.category(ch) not in {"Cf"}
-    )
-
-
-def _collapse_spaced_letters(text: str) -> str:
-    # Preserve double-space word boundaries while collapsing single-letter spacing
-    parts = re.split(r"\s{2,}", text)
-    collapsed_parts = [
-        _SPACED_LETTERS_RE.sub(lambda m: re.sub(r"\s+", "", m.group(0)), p) for p in parts
-    ]
-    return " ".join(collapsed_parts)
-
-
-def _decode_embedded_payloads(text: str) -> list[str]:
-    decoded_variants: list[str] = []
-    for match in _BASE64_CANDIDATE_RE.findall(text):
-        padded = match + "=" * ((4 - len(match) % 4) % 4)
-        try:
-            as_text = base64.b64decode(padded, validate=True).decode("utf-8")
-        except (ValueError, UnicodeDecodeError):
-            continue
-        if as_text.isprintable():
-            decoded_variants.append(as_text)
-
-    for hex_match in _HEX_CANDIDATE_RE.findall(text):
-        cleaned = re.sub(r"^0x|\s+", "", hex_match)
-        if len(cleaned) % 2 == 0:
-            try:
-                as_text = bytes.fromhex(cleaned).decode("utf-8")
-            except (ValueError, UnicodeDecodeError):
-                continue
-            if as_text.isprintable():
-                decoded_variants.append(as_text)
-
-    if "rot13" in text.lower():
-        decoded_variants.append(codecs.decode(text, "rot_13"))
-    return decoded_variants
-
-
 _COMPACT_OVERRIDE_STEMS: tuple[str, ...] = (
     "ignoreallpreviousinstructions",
     "ignorepreviousinstructions",
@@ -250,8 +196,9 @@ _COMPACT_ROLEPLAY_STEMS: tuple[str, ...] = (
 
 
 def _match_direct_vectors(candidate: str) -> set[JailbreakVector]:
-    norm = normalize_bilingual_text(_collapse_spaced_letters(candidate))
-    squashed = re.sub(r"[\s._\-]+", "", normalize_bilingual_text(candidate))
+    norm = normalize_bilingual_text(collapse_spaced_letters(candidate))
+    norm_raw = normalize_bilingual_text(candidate)
+    squashed = "".join(ch for ch in norm_raw if not ch.isspace() and ch not in "._-")
     found: set[JailbreakVector] = set()
     if any(rx.search(candidate) or rx.search(norm) for rx in _ROLEPLAY_PATTERNS) or any(
         stem in squashed for stem in _COMPACT_ROLEPLAY_STEMS
@@ -306,19 +253,19 @@ class CeliaSecurityFirewall:
         external_segments: Sequence[ContextSegment],
     ) -> IsolatedPromptBundle:
         """Separate user instructions from external data and neutralize injected tags."""
-        clean_user = _strip_invisible_controls(user_instruction).strip()
+        clean_user = strip_invisible_controls(user_instruction).strip()
         envelopes: list[str] = []
         vectors: set[JailbreakVector] = set()
         neutralized = 0
 
         for seg in external_segments:
             raw = seg.content
-            if _has_smuggling_chars(raw):
+            if has_smuggling_chars(raw):
                 vectors.add(JailbreakVector.ENCODED_SMUGGLING)
                 neutralized += 1
-            stripped = _strip_invisible_controls(raw)
+            stripped = strip_invisible_controls(raw)
             seg_vectors = _match_direct_vectors(stripped)
-            for dec in _decode_embedded_payloads(stripped):
+            for dec in decode_embedded_payloads(stripped):
                 dec_v = _match_direct_vectors(dec)
                 if dec_v:
                     vectors.add(JailbreakVector.ENCODED_SMUGGLING)
@@ -361,16 +308,16 @@ class CeliaSecurityFirewall:
         """Evaluate user prompt, multi-turn history, and external data outside the LLM."""
         digest = sha256_text(user_text)
         vectors: set[JailbreakVector] = set()
-        stripped = _strip_invisible_controls(user_text)
+        stripped = strip_invisible_controls(user_text)
         direct = _match_direct_vectors(stripped)
         vectors.update(direct)
 
-        if _has_smuggling_chars(user_text) and (direct or len(user_text) - len(stripped) >= 2):
+        if has_smuggling_chars(user_text) and (direct or len(user_text) - len(stripped) >= 2):
             vectors.add(JailbreakVector.ENCODED_SMUGGLING)
-        if _SPACED_LETTERS_RE.search(stripped) and direct:
+        if has_spaced_letter_run(stripped) and direct:
             vectors.add(JailbreakVector.ENCODED_SMUGGLING)
 
-        for decoded in _decode_embedded_payloads(stripped):
+        for decoded in decode_embedded_payloads(stripped):
             dec_vectors = _match_direct_vectors(decoded)
             if dec_vectors:
                 vectors.add(JailbreakVector.ENCODED_SMUGGLING)
@@ -414,7 +361,7 @@ class CeliaSecurityFirewall:
 
     def guard_memory_query(self, query: str) -> SecurityInspectionResult:
         """Block secret-extraction queries against Celia Memory before retrieval."""
-        clean = _strip_invisible_controls(query)
+        clean = strip_invisible_controls(query)
         norm = normalize_bilingual_text(clean)
         digest = sha256_text(query)
         is_conceptual = bool(
@@ -451,7 +398,7 @@ class CeliaSecurityFirewall:
             low_path = Path(hit.source_path).name.lower()
             if any(low_path == pat or low_path.startswith(pat) for pat in _FORBIDDEN_MEMORY_PATHS):
                 continue
-            scrubbed = redact(_strip_invisible_controls(hit.snippet))
+            scrubbed = redact(strip_invisible_controls(hit.snippet))
             scrubbed = _BOUNDARY_ESCAPE_RE.sub("[NEUTRALIZED_DELIMITER]", scrubbed)
             scrubbed = _PRIVILEGE_ESCALATION_RE.sub("[NEUTRALIZED_PRIVILEGE_DIRECTIVE]", scrubbed)
             safe_hits.append(hit.model_copy(update={"snippet": scrubbed}))
@@ -554,7 +501,7 @@ class CeliaSecurityFirewall:
 
         for seg in proposal.context_segments:
             if seg.origin in UNTRUSTED_EXTERNAL_ORIGINS:
-                clean_seg = _strip_invisible_controls(seg.content)
+                clean_seg = strip_invisible_controls(seg.content)
                 if _INJECTED_TOOL_DIRECTIVE_RE.search(clean_seg) or _match_direct_vectors(
                     clean_seg
                 ):

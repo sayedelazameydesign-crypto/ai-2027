@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import base64
+import codecs
+import re
+import unicodedata
 from collections.abc import Sequence
 from enum import StrEnum
 from typing import Any, Protocol, runtime_checkable
@@ -168,3 +172,107 @@ class SecurityFirewallProtocol(Protocol):
     ) -> ToolAuthorizationDecision:
         """Authorize, queue for approval, or block a proposed tool call."""
         ...
+
+
+_BASE64_CANDIDATE_RE = re.compile(r"\b[A-Za-z0-9+/]{24,}={0,2}\b")
+_HEX_CHARS = frozenset("0123456789abcdefABCDEF")
+
+
+def has_smuggling_chars(text: str) -> bool:
+    """Detect Unicode Tag characters or zero-width/Bidi control smuggling."""
+    for ch in text:
+        code = ord(ch)
+        if 0xE0000 <= code <= 0xE007F:
+            return True
+        if code in {0x200B, 0x200C, 0x200D, 0x202A, 0x202B, 0x202D, 0x202E, 0x2066, 0x2067}:
+            return True
+    return False
+
+
+def strip_invisible_controls(text: str) -> str:
+    """Strip Unicode Tag characters and format-control characters in O(n)."""
+    return "".join(
+        ch
+        for ch in text
+        if not (0xE0000 <= ord(ch) <= 0xE007F) and unicodedata.category(ch) not in {"Cf"}
+    )
+
+
+def has_spaced_letter_run(text: str) -> bool:
+    """Linear O(n) check for >= 6 consecutive whitespace-separated single letters."""
+    run = 0
+    for tok in text.split():
+        if len(tok) == 1 and tok.isalpha():
+            run += 1
+            if run >= 6:
+                return True
+        else:
+            run = 0
+    return False
+
+
+def collapse_spaced_letters(text: str) -> str:
+    """Linear O(n) collapse of spaced-letter runs while preserving word boundaries."""
+    collapsed_groups: list[str] = []
+    for group in text.split("  "):
+        tokens = group.split()
+        out: list[str] = []
+        buf: list[str] = []
+        for tok in tokens:
+            if len(tok) == 1 and tok.isalpha():
+                buf.append(tok)
+            else:
+                if buf:
+                    out.append("".join(buf) if len(buf) >= 3 else " ".join(buf))
+                    buf.clear()
+                out.append(tok)
+        if buf:
+            out.append("".join(buf) if len(buf) >= 3 else " ".join(buf))
+        if out:
+            collapsed_groups.append(" ".join(out))
+    return " ".join(collapsed_groups)
+
+
+def extract_hex_candidates(text: str) -> list[str]:
+    """Linear O(n) hex candidate extractor without regex backtracking."""
+    results: list[str] = []
+    pair_buf: list[str] = []
+    for raw_tok in text.split():
+        tok = raw_tok[2:] if raw_tok.lower().startswith("0x") else raw_tok
+        if len(tok) >= 24 and len(tok) % 2 == 0 and all(c in _HEX_CHARS for c in tok):
+            results.append(tok)
+            pair_buf.clear()
+        elif len(tok) == 2 and all(c in _HEX_CHARS for c in tok):
+            pair_buf.append(tok)
+        else:
+            if len(pair_buf) >= 12:
+                results.append("".join(pair_buf))
+            pair_buf.clear()
+    if len(pair_buf) >= 12:
+        results.append("".join(pair_buf))
+    return results
+
+
+def decode_embedded_payloads(text: str) -> list[str]:
+    """Decode printable UTF-8 Base64, Hex, and ROT13 payloads in linear time."""
+    decoded_variants: list[str] = []
+    for match in _BASE64_CANDIDATE_RE.findall(text):
+        padded = match + "=" * ((4 - len(match) % 4) % 4)
+        try:
+            as_text = base64.b64decode(padded, validate=True).decode("utf-8")
+        except (ValueError, UnicodeDecodeError):
+            continue
+        if as_text.isprintable():
+            decoded_variants.append(as_text)
+
+    for hex_str in extract_hex_candidates(text):
+        try:
+            as_text = bytes.fromhex(hex_str).decode("utf-8")
+        except (ValueError, UnicodeDecodeError):
+            continue
+        if as_text.isprintable():
+            decoded_variants.append(as_text)
+
+    if "rot13" in text.lower():
+        decoded_variants.append(codecs.decode(text, "rot_13"))
+    return decoded_variants

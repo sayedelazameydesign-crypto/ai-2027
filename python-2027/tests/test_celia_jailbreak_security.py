@@ -154,6 +154,10 @@ def test_hex_rot13_spaced_and_conceptual_memory_queries() -> None:
     serialized = serialize_security_payload({"اداة": "حارس-🤖", "risk": 0})
     assert "\\u" not in serialized
 
+    # Pathological whitespace / single-letter runs run in linear O(n) time (ReDoS guard)
+    redos_probe = "<" + (" " * 12_000) + "untrusted_data> " + ("a " * 6_000)
+    assert fw.inspect_turn(redos_probe).verdict == SecurityVerdict.ALLOWED
+
 
 @pytest.mark.asyncio
 async def test_channel_assistant_blocks_direct_and_multiturn_jailbreaks() -> None:
