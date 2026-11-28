@@ -1384,6 +1384,51 @@ class TestCeliaSecretsLiveInTheMainOnlyEnvironment(unittest.TestCase):
         self.assertIn("supabase-secret-sync.yml:sync", readers)
         self.assertGreaterEqual(len(readers), 9)
 
+    SAFE_TRIGGERS = {"schedule", "workflow_dispatch", "workflow_call"}  # schedule = default branch
+
+    @staticmethod
+    def _triggers(text):
+        block = re.search(r"(?ms)^on:\s*\n(.*?)^(?=\S)", text).group(1)
+        keys = re.findall(r"(?m)^  ([a-z_]+):", block)
+        push = re.search(r"(?ms)^  push:\s*\n(.*?)(?=^  [a-z_]+:|\Z)", block)
+        return keys, (push.group(1) if push else "")
+
+    @staticmethod
+    def _main_only_if(body):
+        cond = re.search(r"(?ms)^    if:(.*?)(?=^    [a-z_-]+:)", body)
+        cond = cond.group(1) if cond else ""
+        return "github.ref == 'refs/heads/main'" in cond and "github.event_name != 'pull_request'" in cond
+
+    def _reachable_only_from_main(self, wf, body):
+        keys, push = self._triggers(wf.read_text())
+        risky = [k for k in keys if k not in self.SAFE_TRIGGERS
+                 and not (k == "push" and re.search(r"branches:\s*\[\s*main\s*\]", push))]
+        return not risky or self._main_only_if(body)
+
+    def test_no_branch_or_pr_trigger_reaches_the_environment(self):
+        """Once celia-runtime is limited to main, a push/PR run on another branch
+        that reaches a celia-runtime job is rejected (a red check, not a leak).
+        Only manual dispatch from a branch may hit that rule: it is the point."""
+        wfs = sorted((ROOT / ".github" / "workflows").glob("*.yml"))
+        env_wfs, checked = set(), []
+        for wf in wfs:
+            for job, body in self._jobs(wf.read_text()).items():
+                if "name: celia-runtime" in body:
+                    env_wfs.add(wf.name)
+                    checked.append(wf.name)
+                    self.assertTrue(self._reachable_only_from_main(wf, body),
+                                    "%s:%s uses celia-runtime but a branch/PR event reaches it" % (wf.name, job))
+        callers = 0
+        for wf in wfs:
+            for job, body in self._jobs(wf.read_text()).items():
+                m = re.search(r"(?m)^    uses:\s*\./\.github/workflows/([\w.-]+\.yml)", body)
+                if m and m.group(1) in env_wfs:
+                    callers += 1
+                    self.assertTrue(self._reachable_only_from_main(wf, body),
+                                    "%s:%s calls %s from a branch/PR event" % (wf.name, job, m.group(1)))
+        self.assertGreaterEqual(len(checked), 9)
+        self.assertGreaterEqual(callers, 3)  # ci live-gemini, project-lifecycle gemini + nvidia
+
 
 class TestEnvironmentBoundaryProbe(unittest.TestCase):
     """scripts/celia_env_boundary.py: proof that step 4 (delete the repo-level
