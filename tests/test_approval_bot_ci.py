@@ -11,6 +11,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import sys
 import tempfile
 import types
@@ -1139,7 +1140,7 @@ class TestCrashMidCycleIsAtLeastOnce(unittest.TestCase):
 
     IDS = ("A1", "A2", "A3", "A4", "A5")
 
-    def _cycle(self, edge, sheet, state, *, live, crash_on=None):
+    def _cycle(self, edge, sheet, state, *, live, crash_on=None, now=1_800_000_000.0):
         from tests import test_approval_bot as tab
 
         original = tab.FakeTransport()
@@ -1179,7 +1180,7 @@ class TestCrashMidCycleIsAtLeastOnce(unittest.TestCase):
                 mock.patch.object(ci, "_import_bot_module", return_value=fake_module), \
                 mock.patch.object(ci, "build_sheet_credentials", return_value=object()), \
                 mock.patch.object(ci, "discover_relay", return_value=live_client), \
-                mock.patch.object(ci.time, "time", return_value=1_800_000_000.0), \
+                mock.patch.object(ci.time, "time", return_value=now), \
                 mock.patch.object(ci.celia_relay, "RelayClient",
                                   lambda base, token, post=None: real_client(base, token, edge.post)):
             path = Path(tmp) / "state.json"
@@ -1245,6 +1246,136 @@ class TestCrashMidCycleIsAtLeastOnce(unittest.TestCase):
         out = self._scenario(live=False)
         self.assertIn("stage=drain applied=0 done=true", out)
 
+    def test_drain_clock_survives_crashes_and_restarts(self):
+        """Clock x failure-save together: the anchor is set BY a run that
+        crashes mid-apply, read back from the state file by the restart, never
+        re-anchored by later crashes, and expires on the original schedule."""
+        from tests import test_approval_bot as tab
+
+        sheet = tab.FakeSheet()
+        ws = sheet.worksheet("pa_approvals")
+        tab.seed_approval(ws, approval_id="A1")
+        edge = FakeEdge()
+        edge.queue = {101: {"update_id": 101, "callback_query": {
+            "id": "q1", "data": "appr:A1:grant", "from": {"id": int(OWNER)}}}}
+        t0 = 1_800_000_000.0
+        state = {"sent": ["A1"], "offset": 101, "relay": FUNCTION}  # rolled back, never drained
+
+        rc, state, out, original = self._cycle(edge, sheet, state, live=False, crash_on="q1", now=t0)
+        self.assertEqual(rc, 1)
+        self.assertIn("stage=transport updates=drain", out)
+        self.assertEqual(state["relay_lost_at"], t0, "anchor set by the crashing run and saved")
+        self.assertEqual((state["offset"], state["relay"]), (101, FUNCTION))
+        self.assertEqual(original.polls, [])
+
+        rc, state, out, original = self._cycle(edge, sheet, state, live=False, crash_on="q1",
+                                               now=t0 + 3 * 3600)
+        self.assertEqual(rc, 1)
+        self.assertEqual(state["relay_lost_at"], t0, "a later crash never re-anchors the clock")
+        self.assertEqual(original.polls, [])
+        self.assertEqual(ws.rows[1][tab.ab.COL_STATUS], "pending")
+
+        late = t0 + ci.celia_relay.DRAIN_DEADLINE_SECONDS + 60
+        rc, state, out, original = self._cycle(edge, sheet, state, live=False, crash_on="q1", now=late)
+        self.assertEqual(rc, 0)
+        self.assertIn("stage=transport updates=abandoned", out)
+        self.assertIn("::warning title=relay-abandoned::", out)
+        self.assertEqual(original.polls, [101], "polling resumes from the SAME pointer")
+        self.assertNotIn("relay_lost_at", state)
+        self.assertEqual(ws.rows[1][tab.ab.COL_STATUS], "pending",
+                         "abandoned press: card stays pending (re-pressable), never mis-applied")
+
+    def test_drain_that_recovers_clears_the_clock(self):
+        from tests import test_approval_bot as tab
+
+        sheet = tab.FakeSheet()
+        tab.seed_approval(sheet.worksheet("pa_approvals"), approval_id="A1")
+        edge = FakeEdge()
+        edge.queue = {101: {"update_id": 101, "callback_query": {
+            "id": "q1", "data": "appr:A1:grant", "from": {"id": int(OWNER)}}}}
+        t0 = 1_800_000_000.0
+        state = {"sent": ["A1"], "offset": 101, "relay": FUNCTION}
+        _, state, _, _ = self._cycle(edge, sheet, state, live=False, crash_on="q1", now=t0)
+        rc, state, out, _ = self._cycle(edge, sheet, state, live=False, now=t0 + 3600)
+        self.assertEqual((rc, state["relay_lost_at"]), (0, t0), "applied, queue not yet confirmed empty")
+        rc, state, out, _ = self._cycle(edge, sheet, state, live=False, now=t0 + 7200)
+        self.assertIn("stage=drain applied=0 done=true", out)
+        self.assertNotIn("relay_lost_at", state)
+        self.assertNotIn("relay", state)
+
+
+class TestWorkflowPersistsFailedCycles(unittest.TestCase):
+    """The Python failure-save is only half: the workflow must upload the state
+    file after a FAILED cycle too, under the key the next run restores."""
+
+    def _steps(self):
+        text = (ROOT / ".github" / "workflows" / "approval-bot.yml").read_text()
+        return [b for b in re.split(r"\n\s*- name: ", text)[1:]]
+
+    def test_restore_then_always_save_same_path_and_key(self):
+        steps = self._steps()
+        names = [s.splitlines()[0].strip() for s in steps]
+        restore = next(i for i, s in enumerate(steps) if "actions/cache/restore@" in s)
+        run = next(i for i, n in enumerate(names) if n.startswith("Run "))
+        save = next(i for i, s in enumerate(steps) if "actions/cache/save@" in s)
+        self.assertLess(restore, run)
+        self.assertLess(run, save)
+        self.assertRegex(steps[save], r"if:\s*always\(\)")
+
+        def field(step, key):
+            return re.search(r"\n\s*%s:\s*(\S+)" % key, step).group(1)
+
+        for key in ("path", "key"):
+            self.assertEqual(field(steps[restore], key), field(steps[save], key), key)
+        self.assertIn("restore-keys", steps[restore])
+        text = "\n".join(steps)
+        self.assertNotRegex(text, r"uses:\s*actions/cache@", "implicit post-save runs on success only")
+
+
+
+
+class TestCeliaSecretsLiveInTheMainOnlyEnvironment(unittest.TestCase):
+    """Every job that reads a CELIA-chain secret declares the ``celia-runtime``
+    Environment (branch policy: main) without deployment records. Once the
+    owner moves these secrets out of repo level, a job missing the reference
+    would silently get empty values, so this is pinned, not remembered."""
+
+    NAMES = ("PA_APPROVAL_BOT_TOKEN", "TELEGRAM_BOT_TOKEN", "GEMINI_API_KEY",
+             "GROQ_API_KEY", "NVIDIA_API_KEY", "OPENROUTER_API_KEY")
+    ENV = "    environment:\n      name: celia-runtime\n      deployment: false\n"
+
+    @staticmethod
+    def _jobs(text):
+        lines = text.split("\n")
+        start = next(i for i, line in enumerate(lines) if line.rstrip() == "jobs:")
+        jobs, name, body = {}, None, []
+        for line in lines[start + 1:]:
+            m = re.match(r"^  ([A-Za-z0-9_-]+):\s*$", line)
+            if m:
+                if name:
+                    jobs[name] = "\n".join(body) + "\n"
+                name, body = m.group(1), []
+            elif name:
+                body.append(line)
+        if name:
+            jobs[name] = "\n".join(body) + "\n"
+        return jobs
+
+    def test_every_direct_reader_uses_the_environment(self):
+        readers = []
+        for wf in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
+            for job, body in self._jobs(wf.read_text()).items():
+                code = "\n".join(line for line in body.split("\n") if not line.strip().startswith("#"))
+                if not any(re.search(r"secrets\.%s\b" % n, code) for n in self.NAMES):
+                    continue
+                if re.search(r"(?m)^    uses:", code):
+                    continue  # reusable caller: the callee job's Environment secret wins
+                readers.append("%s:%s" % (wf.name, job))
+                self.assertIn(self.ENV, body, "%s:%s reads a CELIA-chain secret" % (wf.name, job))
+        self.assertIn("approval-bot.yml:bot", readers)
+        self.assertIn("supabase-secret-sync.yml:sync", readers)
+        self.assertGreaterEqual(len(readers), 9)
+
 
 class TestCeliaMemoryInSupabase(TestRealAssistantOverTelegram):
     """Integrated bot: CELIA's memory is the Supabase table; the sheet is never written."""
@@ -1260,6 +1391,29 @@ class TestCeliaMemoryInSupabase(TestRealAssistantOverTelegram):
                 reply_fn, _ = ci.build_assistant_reply_fn(None, sheet=sheet, memory_rows=[], relay=client)
                 stages = [reply_fn(_text_update(i + 1, t)) for i, t in enumerate(texts)]
         return stages, [p["text"] for _, p in posts], out.getvalue()
+
+    def test_a_concurrent_instant_save_makes_the_runner_say_not_saved(self):
+        """End to end through the real PersonalMemory: the instant path saves
+        #1 while the runner's cycle (snapshot: empty) also saves => the runner
+        must NOT reply «حفظتُ» and must NOT erase the instant row."""
+        edge, sheet = FakeEdge(), _FakeSheet()
+        loads = {"n": 0}
+        real_post = edge.post
+
+        def racing_post(url, payload, headers):
+            if payload.get("op") == "memory_load":
+                loads["n"] += 1
+                if loads["n"] == 2:  # the re-read inside save(): instant wrote meanwhile
+                    edge.memory.append({"id": 1, "kind": "personal", "text": "من سيليا الفورية",
+                                        "source": "telegram:7", "created_at": "2026-11-28T12:00:00+00:00",
+                                        "confidence": 1})
+            return real_post(url, payload, headers)
+
+        edge.post = racing_post
+        stages, sent, _ = self._cycle(edge, sheet, ["تذكّري: أفضّل الردود القصيرة"])
+        self.assertEqual(stages, ["memory_store_failed"])
+        self.assertNotIn("حفظتُ", sent[0])
+        self.assertEqual([r["text"] for r in edge.memory], ["من سيليا الفورية"])
 
     def test_remember_goes_to_supabase_not_the_sheet(self):
         edge, sheet = FakeEdge(), _FakeSheet()

@@ -234,17 +234,61 @@ def select_source(live: Optional[RelayClient], remembered: Any, lost_at: Any,
             "relay": base, "lost_at": since}
 
 
+class MemoryConflict(RuntimeError):
+    """A concurrent writer (CELIA's instant path) owns or changed the memory."""
+
+
+def _row_id(row: Dict[str, Any]) -> Optional[int]:
+    try:
+        rid = int(row.get("id"))
+    except (TypeError, ValueError):
+        return None
+    return rid if rid >= 1 else None
+
+
 class RelayMemoryBackend:
-    """``PersonalMemory`` backend over the Supabase ``celia_memory`` table."""
+    """``PersonalMemory`` backend over the Supabase ``celia_memory`` table.
+
+    ``PersonalMemory`` hands ``save`` a full snapshot, and ``memory_replace``
+    deletes every id missing from it. The snapshot was loaded at the START of
+    the cycle, so a plain replace would silently delete (or, via the same
+    ``max(id)+1``, overwrite) whatever CELIA's instant path saved meanwhile.
+    So ``save`` applies only THIS cycle's delta onto a fresh read:
+
+    * refuses outright while the function reports ``chat=instant`` (the
+      instant path owns memory writes then);
+    * re-reads, keeps everything the other writer added, drops only ids this
+      cycle deleted, adds only ids this cycle created;
+    * an id the other writer already took => :class:`MemoryConflict`, which
+      ``PersonalMemory.execute_durably`` turns into the honest "not saved,
+      retry" reply (never a false «حفظتُ»).
+
+    Residual: a write landing between the re-read and the replace (one HTTP
+    round trip) is still lost; closing that needs a server-side per-change op.
+    """
 
     def __init__(self, client: RelayClient) -> None:
         self._client = client
+        self._seen: Dict[int, Dict[str, Any]] = {}
 
     def load(self) -> List[Dict[str, Any]]:
-        return self._client.memory_load()
+        rows = self._client.memory_load()
+        self._seen = {rid: dict(r) for r in rows if (rid := _row_id(r)) is not None}
+        return rows
 
     def save(self, rows: List[Dict[str, Any]]) -> None:
-        self._client.memory_replace(rows)
+        if getattr(self._client, "chat_mode", "shadow") == "instant":
+            raise MemoryConflict("instant path owns memory writes")
+        mine = {rid: dict(r) for r in rows if (rid := _row_id(r)) is not None}
+        added = {rid: r for rid, r in mine.items() if rid not in self._seen}
+        removed = {rid for rid in self._seen if rid not in mine}
+        fresh = {rid: dict(r) for r in self._client.memory_load() if (rid := _row_id(r)) is not None}
+        if any(rid in fresh for rid in added):
+            raise MemoryConflict("id taken by a concurrent write")
+        merged = {rid: r for rid, r in fresh.items() if rid not in removed}
+        merged.update(added)
+        self._client.memory_replace([merged[k] for k in sorted(merged)])
+        self._seen = merged
 
 
 _KINDS = ("personal", "project", "procedural", "semantic")

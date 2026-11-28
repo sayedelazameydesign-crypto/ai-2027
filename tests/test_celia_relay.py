@@ -281,6 +281,55 @@ class TestDrainThenPoll(unittest.TestCase):
         self.assertEqual(polling.polls, [], "later presses must not overtake queued ones")
 
 
+def _mem(rid, text):
+    return {"id": rid, "kind": "semantic", "text": text, "source": "t",
+            "created_at": "2026-11-28T00:00:00Z", "confidence": 1}
+
+
+class TestTwoMemoryWriters(unittest.TestCase):
+    """Runner (cycle snapshot) vs instant path (writes any time): no silent loss."""
+
+    def setUp(self):
+        self.edge = FakeEdge()
+        self.edge.memory = [_mem(1, "one"), _mem(2, "two")]
+        self.client = relay.RelayClient(FUNCTION, TOKEN, self.edge.post)
+        self.backend = relay.RelayMemoryBackend(self.client)
+        self.snapshot = self.backend.load()  # start of the runner's cycle
+
+    def ids(self):
+        return [r["id"] for r in self.edge.memory]
+
+    def test_without_a_concurrent_writer_it_is_a_plain_save(self):
+        self.backend.save(self.snapshot + [_mem(3, "three")])
+        self.assertEqual(self.ids(), [1, 2, 3])
+        self.backend.save([_mem(1, "one"), _mem(3, "three")])  # forget #2
+        self.assertEqual(self.ids(), [1, 3])
+
+    def test_an_instant_insert_is_never_deleted_by_the_runner(self):
+        self.edge.memory.append(_mem(3, "saved instantly"))      # meanwhile
+        self.backend.save([_mem(2, "two")])                       # runner forgot #1
+        self.assertEqual(self.ids(), [2, 3])
+        self.assertEqual(self.edge.memory[1]["text"], "saved instantly")
+
+    def test_the_same_new_id_is_a_conflict_not_an_overwrite(self):
+        self.edge.memory.append(_mem(3, "saved instantly"))
+        with self.assertRaises(relay.MemoryConflict):
+            self.backend.save(self.snapshot + [_mem(3, "runner fact")])
+        self.assertEqual(self.edge.memory[-1]["text"], "saved instantly")
+
+    def test_an_instant_delete_is_not_resurrected(self):
+        self.edge.memory = [_mem(1, "one")]                       # #2 forgotten instantly
+        self.backend.save(self.snapshot + [_mem(3, "three")])
+        self.assertEqual(self.ids(), [1, 3])
+
+    def test_no_runner_writes_while_the_instant_path_owns_memory(self):
+        self.edge.chat = "instant"
+        self.client.fetch_updates(offset=None)                    # the cycle learns chat=instant
+        with self.assertRaises(relay.MemoryConflict):
+            self.backend.save(self.snapshot + [_mem(3, "three")])
+        self.assertEqual(self.ids(), [1, 2])
+
+
 class TestSelectSource(unittest.TestCase):
     NOW = 1_800_000_000.0
 

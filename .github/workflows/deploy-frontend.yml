@@ -46,6 +46,11 @@ concurrency:
 
 jobs:
   build:
+    # CELIA-chain secrets (bot token + free model keys) live in this Environment,
+    # usable from main only; deployment: false = no deployment records (docs/SECRETS.md).
+    environment:
+      name: celia-runtime
+      deployment: false
     runs-on: ubuntu-latest
     env:
       FRONTEND_PATH: ${{ github.event.inputs.frontend-path || 'projects/Software-Agent-Architect' }}
