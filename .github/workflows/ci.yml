@@ -673,7 +673,7 @@ jobs:
         working-directory: projects/ai.2027
         run: |
           set -euo pipefail
-          npm ci
+          npm ci --ignore-scripts
           npm run type-check
           npm test
 

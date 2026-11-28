@@ -54,6 +54,24 @@ function compareRationalSpecificityDesc(a: Candidate, b: Candidate): number {
 }
 
 /**
+ * Compare strings by Unicode code point (matching Python `str` ordering even
+ * when supplementary-plane emoji collide with U+E000..U+FFFF BMP characters,
+ * where UTF-16 `<` would diverge).
+ */
+export function compareCodePoints(a: string, b: string): number {
+  const aPoints = Array.from(a, (ch) => ch.codePointAt(0)!);
+  const bPoints = Array.from(b, (ch) => ch.codePointAt(0)!);
+  const len = Math.min(aPoints.length, bPoints.length);
+  for (let i = 0; i < len; i++) {
+    if (aPoints[i] !== bPoints[i]) {
+      return aPoints[i] < bPoints[i] ? -1 : 1;
+    }
+  }
+  if (aPoints.length === bPoints.length) return 0;
+  return aPoints.length < bPoints.length ? -1 : 1;
+}
+
+/**
  * Pure, deterministic candidate shortlisting for the Agent's `decide()` step.
  * Never calls an LLM, never executes a tool, compares exact rational ratios
  * (`wanted / declared`) via integer cross-multiplication, and breaks ties by
@@ -82,7 +100,7 @@ export function rankCandidates(
     .sort(
       (a, b) =>
         compareRationalSpecificityDesc(a, b) ||
-        (getToolId(a.tool) < getToolId(b.tool) ? -1 : 1),
+        compareCodePoints(getToolId(a.tool), getToolId(b.tool)),
     );
 }
 

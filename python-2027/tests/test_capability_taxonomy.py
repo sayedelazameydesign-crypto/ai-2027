@@ -253,6 +253,24 @@ def test_rank_candidates_specificity_tie_breaking_and_evidence() -> None:
         '],"query":{"domains":["speech"],"methods":[]}}'
     )
 
+    # Non-ASCII Arabic + Emoji + supplementary plane vs U+FF01 code-point parity with TS
+    unicode_reg = ToolCapabilityRegistry()
+    unicode_reg.register(_make_tool("محلل-نصوص-🧪", ("nlp",), ("dl",)))
+    unicode_reg.register(_make_tool("أداة-تلخيص-🤖", ("nlp",), ("rules",)))
+    unicode_reg.register(_make_tool("！-bmp-high", ("nlp",), ("rules",)))
+    unicode_reg.register(_make_tool("🤖-bot", ("nlp",), ("rules",)))
+    unicode_evidence = build_shortlist_evidence(unicode_reg, {"domains": ["nlp"]})
+    unicode_json = canonical_shortlist_json(unicode_evidence)
+    assert "\\u" not in unicode_json
+    assert unicode_json == (
+        '{"candidates":['
+        '{"declared":2,"domains":["nlp"],"methods":["rules"],"tool_id":"أداة-تلخيص-🤖","wanted":1},'
+        '{"declared":2,"domains":["nlp"],"methods":["rules"],"tool_id":"！-bmp-high","wanted":1},'
+        '{"declared":2,"domains":["nlp"],"methods":["rules"],"tool_id":"🤖-bot","wanted":1},'
+        '{"declared":3,"domains":["nlp"],"methods":["dl"],"tool_id":"محلل-نصوص-🧪","wanted":1}'
+        '],"query":{"domains":["nlp"],"methods":[]}}'
+    )
+
 
 def test_single_source_conformance_and_canonical_docs() -> None:
     repo_root = Path(__file__).resolve().parents[2]

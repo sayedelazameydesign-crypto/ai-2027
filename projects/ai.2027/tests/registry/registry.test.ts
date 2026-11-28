@@ -241,4 +241,26 @@ describe("rankCandidates & integer-only shortlist Evidence", () => {
       ),
     ).toBeCloseTo(1 / 3, 12);
   });
+
+  it("preserves unescaped UTF-8 (Arabic + emoji + supplementary vs U+FF01 ordering) identically to Python", () => {
+    const r = new ToolRegistry();
+    r.register(makeTool("محلل-نصوص-🧪", ["nlp"], ["dl"]));
+    r.register(makeTool("أداة-تلخيص-🤖", ["nlp"], ["rules"]));
+    // U+FF01 ('！') has code point 0xFF01 < 0x1F916 ('🤖'), whereas UTF-16 '<' would invert them
+    r.register(makeTool("！-bmp-high", ["nlp"], ["rules"]));
+    r.register(makeTool("🤖-bot", ["nlp"], ["rules"]));
+
+    const evidence = buildShortlistEvidence(r, { domains: ["nlp"] });
+    const canonical = canonicalShortlistJson(evidence);
+
+    expect(canonical).toBe(
+      '{"candidates":[' +
+        '{"declared":2,"domains":["nlp"],"methods":["rules"],"tool_id":"أداة-تلخيص-🤖","wanted":1},' +
+        '{"declared":2,"domains":["nlp"],"methods":["rules"],"tool_id":"！-bmp-high","wanted":1},' +
+        '{"declared":2,"domains":["nlp"],"methods":["rules"],"tool_id":"🤖-bot","wanted":1},' +
+        '{"declared":3,"domains":["nlp"],"methods":["dl"],"tool_id":"محلل-نصوص-🧪","wanted":1}' +
+        '],"query":{"domains":["nlp"],"methods":[]}}',
+    );
+    expect(canonical).not.toContain("\\u");
+  });
 });
