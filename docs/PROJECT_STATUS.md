@@ -1,0 +1,93 @@
+# AI-2027 — Live Project Status (`PROJECT_STATUS.md`)
+
+> **Canonical machine-readable source:** [`docs/evidence/registry.json`](evidence/registry.json) (validated by `python3 scripts/verify_project_evidence.py --strict`).
+> **Last Verified Date (UTC):** `2026-11-29`
+> **Verified `main` Baseline Commit:** `661b656b8630b299c6fc915d24ffceda2c79da70` (`Merge pull request #215`, 593 commits on `main`)
+> **Pull Requests on `main` at Baseline:** **`185` merged** (latest: `#215`, `#214`, `#213`, `#207`, `#204`) · **`5` closed unmerged** (`#189` duplicate of `#188`; `#195` superseded by `#204`). Always run `gh pr list --state open` for live open PRs introduced after this baseline.
+
+---
+
+## 1. Capability Status Summary (Capability-Level, Not Monolithic)
+
+Every entry in [`docs/evidence/registry.json`](evidence/registry.json) separates `implementation_status`, `proof_level`, `last_test_result`, `test_environment`, and `freshness`. Summary at baseline `661b656b8630b299c6fc915d24ffceda2c79da70`:
+
+| Capability ID | Capability | Impl. Status | Proof Level | Last Result | Environment / Bind Scope | Claim Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| `CAP-KERNEL-001` | `kernel-2027` 10 Shared Primitives + `kernel_guard` | `IMPLEMENTED` | `INTEGRATION` | `PASSED` (`152` tests) | Sandbox + GitHub Actions Ubuntu (`46279200862`) | **`PROVEN`** |
+| `CAP-KERNEL-002` | `projects/agi-system/core` Deterministic Kernel | `IMPLEMENTED` | `RUNTIME` | `PASSED` (`104` tests + HUD probe) | Local Python + Actions Ubuntu (`46279200862`) | **`PROVEN`** |
+| `CAP-PY27-ROUTER-001` | `FreeFirstRouter` & `BudgetGuard` (`MAX_SPEND=0`) | `IMPLEMENTED` | `INTEGRATION` | `PASSED` (part of `1,239` `python-2027` suite) | Python 3.10–3.14 CI (`46279200855`) | **`PROVEN`** |
+| `CAP-PY27-AUDITOR-001` | `ProtocolAuditor` (10 Rules, `<= 650` LOC gate) | `IMPLEMENTED` | `RUNTIME` | `PASSED` (`100.0%`, `10/10` across 202 files) | CLI + CI (`46279200855`) | **`PROVEN`** |
+| `CAP-PY27-STUDIO-API-001` | `AI-2027 Agent Studio` FastAPI + Bilingual Web UI | `IMPLEMENTED` | `RUNTIME` | `PASSED` (`GET /`, `/health`, `/v1/studio/status`, `/docs` = `200`) | Container bind `0.0.0.0:8080` + CI (`46279200855`) — **not** public internet prod | **`PROVEN`** |
+| `CAP-PY27-PCA-001` | Proof-Carrying Autonomy `L1–L5` (`ADR-0009`) | `IMPLEMENTED` | `INTEGRATION` | `PASSED` (`test_proof_autonomy.py` + `AgentRuntimeCore`) | Sandbox + Python 3.10–3.14 CI (`46279200855`) | **`PROVEN`** |
+| `CAP-PY27-CAUSAL-MEM-001` | Epistemic `CausalExperienceMemory` (`ADR-0009`) | `IMPLEMENTED` | `UNIT` | `PASSED` (`test_causal_memory.py`, 99% module cov.) | Sandbox + Python 3.10–3.14 CI (`46279200855`) | **`PROVEN`** |
+| `CAP-PY27-RADAR-001` | `Research Radar v2` (19 DOI-verified papers + audit chain) | `IMPLEMENTED` | `RUNTIME` | `PASSED` (`19` synced, `93` hash-chained events, HTTP `200`) | Container `0.0.0.0:8080` + CI (`46279200855`) | **`PROVEN`** |
+| `CAP-PY27-EXP-RUNNER-001` | Isolated Experiment Runner (`research_experiment.py`) | `IMPLEMENTED` | `INTEGRATION` | `PASSED` (isolated child RSS/CPU/FS supervisor) | Python 3.10–3.14 CI (`46279200855`) | **`PROVEN`** |
+| `CAP-PY27-SECURITY-001` | `CeliaSecurityFirewall` & Integer `SecurityEvidenceLedger` | `IMPLEMENTED` | `RUNTIME` | `PASSED` (`POST /v1/security/run-suite` = `200`, `0` breaches) | Container `0.0.0.0:8080` + CI (`46279200855`) | **`PROVEN`** |
+| `CAP-PY27-RAG-LEXICAL-001` | `CeliaMemoryStore` SQLite Lexical RAG | `IMPLEMENTED` | `RUNTIME` | `PASSED` (`80` docs / `1,464` chunks indexed) | Local SQLite + CI (`46279200855`) | **`PROVEN`** |
+| `CAP-PY27-OLLAMA-LIVE-001` | Live Local `Ollama` Neural Inference & Embeddings | `IMPLEMENTED` | `UNIT` | `NOT_RUN` (no local `ollama` daemon in CI/sandbox) | Readiness probe tested offline only | **`DECLARED`** |
+| `CAP-PY27-ACADEMY-001` | `ClaudeAcademyConnector` & MCP Stdio Server | `IMPLEMENTED` | `INTEGRATION` | `PASSED` (hermetic transport + stdio framing tests) | Actions Ubuntu (`46279200855`, `46279200862`) | **`PROVEN`** |
+| `CAP-MEM-L1-001` | Evidence-Gated Stdlib L1 Memory (`memory/`) | `IMPLEMENTED` | `RUNTIME` | `PASSED` (`19` tests; `recall@3 = 0.688`, `0/7` FP) | Sandbox + Actions Ubuntu (`46279200862`) | **`PROVEN`** |
+| `CAP-FLEET-001` | `fleet-2027` Durable Multi-Agent Coordinator | `IMPLEMENTED` | `INTEGRATION` | `PASSED` (`285` tests) | Actions Ubuntu (`46274107930`, zero code drift to `661b656`) | **`PROVEN`** |
+| `CAP-CELIA-RT-001` | `celia_runtime` Cross-OS Runtime & Self-Healing (`ADR-0008`) | `IMPLEMENTED` | `RUNTIME` | `PASSED` (`26` local tests + Linux & Windows live workflows) | Sandbox + Actions Ubuntu & Windows (`46270815426`, zero drift) | **`PROVEN`** |
+| `CAP-SUBSTRATE-UNIT-001` | `agent-substrate` Controller & Structural Kubeconfig Gate | `IMPLEMENTED` | `UNIT` | `PASSED` (`48` tests) | Sandbox + Actions Ubuntu (`46279200862`) | **`PROVEN`** |
+| `CAP-SUBSTRATE-K8S-LIVE-001` | `agent-substrate` Live Kubernetes Cluster Execution | `IMPLEMENTED` | `NONE` | `NOT_RUN` (no live K8s cluster attached) | Unverified against live cluster | **`DECLARED`** |
+| `CAP-CONN-GATE-001` | `connectors-hub` Loopback Auth, Schema & Approval Gate | `IMPLEMENTED` | `INTEGRATION` | `PASSED` (Python 3.11 & 3.12 CI jobs) | Loopback `127.0.0.1` in Actions (`46279200862`) | **`PROVEN`** |
+| `CAP-CONN-PROVIDERS-001` | `connectors-hub` External SaaS Provider Adapters | `SIMULATED_BACKEND` | `UNIT` | `PASSED` (mock HTTP providers only) | Hermetic mocks (`46279200862`); no live SaaS OAuth reads | **`SIMULATED`** |
+| `CAP-HUD-LIVE-001` | `live-agent` + `command-hud` + 100-Attack Red-Team | `IMPLEMENTED` | `RUNTIME` | `PASSED` (`19` HUD tests + `17/17` HTTP smoke + `100` attacks / `0` breaches) | Loopback `127.0.0.1` in Actions (`46279200862`) | **`PROVEN`** |
+| `CAP-UI-GATEWAY-001` | `workspace-ui` Local Loopback Credential Proxy | `IMPLEMENTED` | `INTEGRATION` | `PASSED` (`4` contract tests + real loopback Vite gateway job) | Loopback `127.0.0.1` only (`46279200862`) | **`PROVEN`** |
+| `CAP-EDGE-SIGNER-001` | `worker/approval-worker` Ed25519 Signing Core (`ADR-0006`) | `IMPLEMENTED` | `UNIT` | `PASSED` (`3` Node tests + Python interop) | Node 20 + Python (`46279200862`); live CF Worker not probed | **`PROVEN`** |
+| `CAP-SUPABASE-EDGE-001` | `supabase/functions` (`celia-telegram`, `ycloud-webhook`) | `PARTIAL` | `UNIT` | `PASSED` (Deno parity vectors in `46279200862`; owner Supabase DBs `INACTIVE`) | Deno CI (`46279200862`); cloud deployment inactive | **`DECLARED`** |
+| `CAP-BOT-CORE-001` | Telegram Approval Bot & Governed Executor Core | `IMPLEMENTED` | `UNIT` | `PASSED` (`test_approval_bot`, `test_approval_bot_ci`, `test_governed_executor`) | Hermetic stdlib CI (`46279200862`) | **`PROVEN`** |
+| `CAP-BOT-SCHEDULED-001` | Scheduled `approval-bot.yml` 5-Min Live Cycle | `IMPLEMENTED` | `RUNTIME` | **`FAILED`** (`Run (fail-closed preflight; secrets stay in env only)`) | GitHub Actions `celia-runtime` env (`46254589644`) | **`FAILED`** |
+| `CAP-PAGES-BUILD-001` | `website/` Static Build & GitHub Pages Artifact | `IMPLEMENTED` | `INTEGRATION` | `PASSED` (`1` Node contract suite + `pages.yml` deploy `46274107869`, API `status: "built"`) | Actions Ubuntu (`46274107869`, zero `website/` drift to `661b656`) | **`PROVEN`** |
+| `CAP-PAGES-PUBLIC-HTTP-001` | Public HTTPS Delivery of `github.io/ai-2027/` | `IMPLEMENTED` | `PRODUCTION` | `PASSED` on `0ae58ee2...` (`46239509132`), **prior to** `website/showcase.html` update in `909be528...` | Public internet via `live-egress-audit.yml` (blocked from Arena sandbox) | **`STALE`** |
+| `CAP-ARCHIVE-48-001` | `projects/*` 48-Repository Upstream Archive | `ARCHIVED_MIRROR` | `STATIC` | `PASSED` (`command-hud/audit.py`: `1 PROVEN`, `40 DECLARED`, `6 SIMULATED`, `1 FAILED`, `4,034` files) | Read-only local filesystem inspection | **`DECLARED`** |
+
+---
+
+## 2. Latest Verified GitHub Actions Runs on `main`
+
+| Workflow | Run ID | Run `headSha` | Conclusion | Timestamp (UTC) | Run URL |
+| --- | --- | --- | --- | --- | --- |
+| `Evidence-First CI` | `46279200862` | `661b656b8630b299c6fc915d24ffceda2c79da70` | `success` | `2026-11-29T15:34:44Z` | <https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200862> |
+| `Python 2027 Protocol CI` | `46279200855` | `661b656b8630b299c6fc915d24ffceda2c79da70` | `success` | `2026-11-29T15:34:44Z` | <https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200855> |
+| `CodeQL` | `46279200836` | `661b656b8630b299c6fc915d24ffceda2c79da70` | `success` | `2026-11-29T15:34:44Z` | <https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200836> |
+| `Deploy static site to GitHub Pages` | `46274107869` | `909be52805b4bb802cc976ae7e69104a8a18696c` | `success` | `2026-11-29T14:40:18Z` | <https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46274107869> |
+| `Fleet 2027 · durable agents` | `46274107930` | `909be52805b4bb802cc976ae7e69104a8a18696c` | `success` | `2026-11-29T14:40:18Z` | <https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46274107930> |
+| `CELIA Multi-Environment Runtime` | `46270815426` | `2b3f6ca5828595840666240caeddf2d9a24307fb` | `success` | `2026-11-29T14:04:34Z` | <https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46270815426> |
+| `Linux + sudo tooling tests` | `46270815261` | `2b3f6ca5828595840666240caeddf2d9a24307fb` | `success` | `2026-11-29T14:04:34Z` | <https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46270815261> |
+| `Watchdog · 24x7` | `46260903839` | `c66ec509736f98d3dc4ad3f90413f24cade976d7` | `success` | `2026-11-29T12:10:45Z` | <https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46260903839> |
+| **`Approval bot · Telegram (free tier)`** | `46254589644` | `c66ec509736f98d3dc4ad3f90413f24cade976d7` | **`failure`** | `2026-11-29T10:54:27Z` | <https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46254589644> |
+| `Windows environment check` | `46248603714` | `f9aa2f7a6265cc10aedcb9010a343b9f98fdd05c` | `success` | `2026-11-29T09:40:58Z` | <https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46248603714> |
+| `Live egress audit` | `46239509132` | `0ae58ee2d9b7b1d85a1569b9f81f7d1b6048d896` | `success` | `2026-11-29T07:46:18Z` | <https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46239509132> |
+| `Ember beat` | `46238106523` | `0ae58ee2d9b7b1d85a1569b9f81f7d1b6048d896` | `success` | `2026-11-29T07:27:47Z` | <https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46238106523> |
+
+---
+
+## 3. Runtime vs. Production Distinctions & Open Operational Issues
+
+1. **Container/Local Runtime != Public Production Deployment:**
+   - `AI-2027 Agent Studio` (`ai2027-py27 studio --host 0.0.0.0 --port 8080`) was booted and verified over HTTP (`200 OK` across `/`, `/health`, `/v1/studio/status`, `/v1/research/papers`, `/v1/security/run-suite`, `/docs`) inside the development container (`0.0.0.0:8080`). That proves `RUNTIME` execution, **not** internet-facing authenticated production deployment.
+   - `live-agent`, `command-hud`, `connectors-hub`, and `workspace-ui` bind strictly to loopback (`127.0.0.1`) by design.
+2. **GitHub Pages Build vs. Public HTTP Content Verification:**
+   - `pages.yml` run `46274107869` succeeded on `909be52805b4bb802cc976ae7e69104a8a18696c` (`gh api repos/.../pages` reports `status: "built"`), proving `CAP-PAGES-BUILD-001` (`INTEGRATION`).
+   - However, `website/showcase.html` changed in `909be528...` *after* the most recent `live-egress-audit.yml` run (`46239509132` on `0ae58ee2...`), and Arena sandboxes disallow outbound HTTP to `*.github.io`. Therefore `CAP-PAGES-PUBLIC-HTTP-001` (`PRODUCTION`) is marked **`STALE`** until the next scheduled `live-egress-audit.yml` run verifies HTTP `200` + content on the updated commit.
+3. **Scheduled `approval-bot.yml` Preflight Failure (`CAP-BOT-SCHEDULED-001`):**
+   - Scheduled cron run `46254589644` failed at step `"Run (fail-closed preflight; secrets stay in env only)"` in the `celia-runtime` GitHub Environment. Core bot logic and redaction/signature gates remain `PROVEN` at `UNIT` level (`CAP-BOT-CORE-001`); configuring or repairing the `celia-runtime` environment secrets/variables on GitHub is required for scheduled live Telegram cycles.
+4. **Owner-Only GitHub & Cloud Governance Items (Tracked in `docs/GOVERNANCE.md`):**
+   - Updating the `Protect main` ruleset's bogus `docs/GOVERNANCE.md` status-check context to the real CI check names requires repository owner UI permissions (`403` for automation tokens).
+   - Four owner Supabase projects remain `INACTIVE` (paused by cost policy), and Vercel secondary mirror authorization remains unconfigured.
+
+---
+
+## 4. Historical Snapshot Documents (Preserved, Not Current `HEAD`)
+
+In accordance with repository governance, historical audit and inventory documents are **preserved unmodified** as dated records. Agents must **not** treat their numbers as current `HEAD` metrics:
+
+| Historical Document | Snapshot Date / Commit | Why Its Numbers Differ from Current `HEAD` (`661b656`) |
+| --- | --- | --- |
+| [`AUDIT.md`](../AUDIT.md) | `2026-11-17` (`091de66`) | Post-merge archive identity audit (`3,967` files before `D-1..D-3` and subsequent archive tooling). |
+| [`docs/GROUND-TRUTH-2026-11-17.md`](GROUND-TRUTH-2026-11-17.md) & [`2026-11-18.md`](GROUND-TRUTH-2026-11-18.md) | `2026-11-17` / `2026-11-18` | Early Phase-1 baseline (`295` tests at the time). |
+| [`docs/ROADMAP-2027.md`](ROADMAP-2027.md) | `2026-11-17` | Initial Ember/Agent-Card roadmap (`86` kernel / `17` memory tests then; superseded for active planning by [`docs/ROADMAP.md`](ROADMAP.md)). |
+| [`docs/ENGINEERING-INVENTORY-2027.md`](ENGINEERING-INVENTORY-2027.md) & [`docs/OVERVIEW-2027.md`](OVERVIEW-2027.md) | `2026-11-22` (`7a81083`) | Recorded `832` `python-2027` tests, `18` workflows, and `5` ADRs before PRs `#185`–`#215` expanded `python-2027` to `1,239` tests, `30+` workflows, and `10` ADR files. |
+| [`docs/OPERATIONAL-EVIDENCE.md`](OPERATIONAL-EVIDENCE.md) | `2026-11-24` (`f0fa3c88`, branch `arena/0c4ea391`) | Ran on a bare Python host without `python-2027` virtualenv installed, recording `python2027_suite` as `BLOCKED`. |
