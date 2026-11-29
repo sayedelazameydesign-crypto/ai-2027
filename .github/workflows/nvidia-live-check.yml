@@ -32,6 +32,11 @@ concurrency:
 
 jobs:
   nvidia-live-check:
+    # CELIA-chain secrets (bot token + free model keys) live in this Environment,
+    # usable from main only; deployment: false = no deployment records (docs/SECRETS.md).
+    environment:
+      name: celia-runtime
+      deployment: false
     name: One tiny NVIDIA NIM request
     runs-on: ubuntu-latest
     timeout-minutes: 5

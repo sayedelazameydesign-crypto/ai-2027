@@ -210,6 +210,11 @@ jobs:
           '
 
   live-actions-keys:
+    # CELIA-chain secrets (bot token + free model keys) live in this Environment,
+    # usable from main only; deployment: false = no deployment records (docs/SECRETS.md).
+    environment:
+      name: celia-runtime
+      deployment: false
     # Security gate matching docs/SECRETS.md: credentials never run on pull_request
     # or untrusted branches, are passed solely via step env:, and never printed.
     name: Free-First live routing · existing Actions secrets (main only)
