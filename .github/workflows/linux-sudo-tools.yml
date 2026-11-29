@@ -1,0 +1,63 @@
+name: Linux + sudo tooling tests
+
+# Hermetic (no-network) tests for the operator environment provisioners:
+#   - scripts/setup_linux_sudo.sh  (ADR context: sudo toolkit)
+#   - scripts/setup_rdp.sh         (ADR 0007: xrdp/RDP operator access)
+# Both ship offline pytest-free unittest suites that exercise --help, --dry-run,
+# --check and (when present) visudo validation, so this job needs no credentials
+# or external services.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/setup_linux_sudo.sh'
+      - 'scripts/test_setup_linux_sudo.py'
+      - 'scripts/setup_rdp.sh'
+      - 'scripts/test_setup_rdp.py'
+      - 'docs/adr/0007-rdp-operator-access.md'
+      - '.github/workflows/linux-sudo-tools.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/setup_linux_sudo.sh'
+      - 'scripts/test_setup_linux_sudo.py'
+      - 'scripts/setup_rdp.sh'
+      - 'scripts/test_setup_rdp.py'
+      - 'docs/adr/0007-rdp-operator-access.md'
+      - '.github/workflows/linux-sudo-tools.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-sudo-tools-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline-tests:
+    name: Offline provisioner tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PATH: "/usr/sbin:/usr/local/sbin:$PATH"
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6
+        with:
+          python-version: "3.11"
+      - name: Ensure sudo/visudo are present (for the validation test)
+        run: |
+          if ! command -v visudo >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y sudo
+          fi
+          echo "visudo: $(command -v visudo || echo none)"
+          sh -n scripts/setup_linux_sudo.sh && echo "setup_linux_sudo.sh: syntax OK"
+          sh -n scripts/setup_rdp.sh && echo "setup_rdp.sh: syntax OK"
+      - name: Run offline tests
+        run: |
+          python3 scripts/test_setup_linux_sudo.py -v
+          python3 scripts/test_setup_rdp.py -v
