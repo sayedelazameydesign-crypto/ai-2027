@@ -9,11 +9,13 @@ on:
     branches: [main]
     paths:
       - "python-2027/**"
+      - "protocol/**"
       - ".github/workflows/python-2027.yml"
   pull_request:
     branches: [main]
     paths:
       - "python-2027/**"
+      - "protocol/**"
       - ".github/workflows/python-2027.yml"
   workflow_dispatch:
     inputs:

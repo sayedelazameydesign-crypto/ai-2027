@@ -57,6 +57,9 @@ _ALLOWED_READ_TYPES: dict[ConnectorId, frozenset[str]] = {
     ConnectorId.NOTION: frozenset({"page"}),
     ConnectorId.SUPABASE: frozenset({"row"}),
     ConnectorId.VERCEL: frozenset({"project"}),
+    ConnectorId.CLAUDE_ACADEMY: frozenset(
+        {"course", "lesson", "tutorial", "use_case", "catalog", "document"}
+    ),
 }
 
 
@@ -697,6 +700,29 @@ async def _read_vercel(
     )
 
 
+async def _read_claude_academy(
+    request: ReadRequest,
+    client: httpx.AsyncClient,
+    settings: Settings,
+    vault: CredentialVault,
+) -> Any:
+    from .claude_academy_connector import ALLOWED_KINDS, ClaudeAcademyConnector
+
+    _ = (settings, vault)
+    adapter = ClaudeAcademyConnector(client=client)
+    if request.resource_type == "catalog":
+        filter_kind = (
+            request.resource_id
+            if request.resource_id in ALLOWED_KINDS
+            else None
+        )
+        return {
+            "source": "Claude Academy",
+            "items": await adapter.list_content(kind=filter_kind),
+        }
+    return await adapter.get_content(request.resource_id)
+
+
 async def read_one(
     request: ReadRequest,
     *,
@@ -729,6 +755,7 @@ async def read_one(
         ConnectorId.NOTION: _read_notion,
         ConnectorId.SUPABASE: _read_supabase,
         ConnectorId.VERCEL: _read_vercel,
+        ConnectorId.CLAUDE_ACADEMY: _read_claude_academy,
     }
     data = await dispatch[request.connector](request, client, settings, vault)
     try:

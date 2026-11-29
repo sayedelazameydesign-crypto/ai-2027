@@ -523,6 +523,28 @@ async def search_one(
         return await _search_supabase(spec, request, client, settings, vault)
     if connector == ConnectorId.VERCEL:
         return await _search_vercel(spec, request, client, settings, vault)
+    if connector == ConnectorId.CLAUDE_ACADEMY:
+        from .claude_academy_connector import ClaudeAcademyConnector
+
+        adapter = ClaudeAcademyConnector(client=client)
+        items = await adapter.search(request.query, limit=request.limit)
+        academy_results: list[SearchResult] = []
+        for item in items:
+            result = _result(
+                connector,
+                item.get("id") or item.get("path") or item.get("url"),
+                item.get("title") or "Claude Academy",
+                url=item.get("url"),
+                snippet=item.get("snippet") or item.get("summary"),
+                metadata={
+                    k: v
+                    for k, v in item.items()
+                    if k in {"kind", "product", "sha256"} and v is not None
+                },
+            )
+            if result:
+                academy_results.append(result)
+        return academy_results
     raise ProviderError("unsupported", "Search is not implemented for this connector")
 
 

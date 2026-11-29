@@ -1,0 +1,40 @@
+name: Claude Academy MCP live probe
+
+# Stage-0 live verification for src/connectors/claude_academy.py against
+# https://academy.claude.com/mcp. Strictly READ-ONLY and AUTHLESS ($0 cost,
+# zero secrets required): verifies initialize, tools/list, search_academy,
+# get_content, and list_content.
+
+on:
+  push:
+    branches: [arena/ce461ba2-ai-2027]
+    paths:
+      - src/connectors/claude_academy.py
+      - scripts/claude_academy_live_probe.py
+      - tests/test_claude_academy_connector.py
+      - .github/workflows/claude-academy-live-probe.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: claude-academy-live-probe
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    name: Stage-0 read-only MCP probe ($0, no auth)
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6
+        with:
+          python-version: "3.12"
+
+      - name: Run live Stage-0 MCP probe against academy.claude.com/mcp
+        run: python3 scripts/claude_academy_live_probe.py --out /tmp/claude_academy_evidence.json

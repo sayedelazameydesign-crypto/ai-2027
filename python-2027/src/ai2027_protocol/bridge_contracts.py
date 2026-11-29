@@ -65,6 +65,13 @@ _CONNECTOR_METADATA: tuple[tuple[str, str, str, str, tuple[str, ...]], ...] = (
         ("Explicit allowlisted table reads; no blind global search",),
     ),
     ("vercel", "Vercel", "vercel", "VERCEL_TOKEN", ("Deployment status & preview metadata",)),
+    (
+        "claude_academy",
+        "Claude Academy",
+        "anthropic_mcp",
+        "NONE",
+        ("Public read-only MCP at https://academy.claude.com/mcp; zero auth, $0",),
+    ),
 )
 
 

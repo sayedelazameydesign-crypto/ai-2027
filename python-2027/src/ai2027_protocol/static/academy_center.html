@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Celia Learning &amp; Research Center · CELIA.SH 2027</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #131b33;
+      --border: #253258;
+      --text: #eef2ff;
+      --muted: #9aa7cc;
+      --accent: #38bdf8;
+      --ok: #34d399;
+      --warn: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    header {
+      padding: 1.5rem 2rem;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(135deg, #111936 0%, #0b1020 100%);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+    .badges { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .badge {
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--accent);
+    }
+    main { max-width: 1220px; margin: 0 auto; padding: 1.5rem; display: grid; gap: 1.5rem; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.25rem;
+    }
+    h1, h2, h3 { margin-top: 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
+    .stat {
+      padding: 0.9rem;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+    }
+    .controls { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    input, button {
+      padding: 0.65rem 0.9rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 0.95rem;
+    }
+    input { flex: 1; min-width: 240px; background: #0d1428; color: var(--text); }
+    button {
+      background: var(--accent);
+      color: #061224;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    pre {
+      white-space: pre-wrap;
+      background: #090e1d;
+      padding: 1rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Celia Learning &amp; Research Center</h1>
+      <div style="color: var(--muted)">مركز سيليا للتعلّم والبحث الهندسي · Claude Academy MCP × AI-2027</div>
+    </div>
+    <div class="badges">
+      <span class="badge">MCP Read-Only</span>
+      <span class="badge">بدون Anthropic API Key</span>
+      <span class="badge" id="spend-badge">MAX_SPEND_USD = $0.00</span>
+      <a class="badge" href="/studio">Agent Studio ←</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>ابحثي أو ادرسي من Claude Academy بالعربية</h2>
+      <div class="controls">
+        <input id="query-input" placeholder="مثال: ابحثي عن دروس بناء MCP Servers وAgent Skills..." />
+        <button onclick="runSearch()">بحث وتلخيص عربي</button>
+      </div>
+      <div class="controls">
+        <input id="study-input" placeholder="مسار أو رابط دورة من academy.claude.com (مثل /courses/introduction-to-model-context-protocol)" />
+        <button onclick="runStudy()">قراءة وشرح الدرس</button>
+      </div>
+      <pre id="live-output" hidden></pre>
+    </section>
+
+    <section class="card">
+      <h2>مستوى إتقان المعرفة (DISCOVERED → VERIFIED → ADOPTED)</h2>
+      <div class="grid" id="mastery-grid"></div>
+    </section>
+
+    <section class="card">
+      <h2>المنهج التدريبي المعتمد لبناء AI-2027 (5 مستويات)</h2>
+      <div class="grid" id="curriculum-grid"></div>
+    </section>
+
+    <section class="card">
+      <h2>الدروس المحفوظة والملخصات العربية والتجارب والأدلة</h2>
+      <div class="grid" id="records-grid"></div>
+    </section>
+
+    <section class="card">
+      <h2>الأفكار المحوّلة إلى تحسينات مقترحة للنظام (بأدلة SHA-256)</h2>
+      <div class="grid" id="improvements-grid"></div>
+    </section>
+  </main>
+
+  <script>
+    async function loadCenter() {
+      const resp = await fetch('/v1/academy/center');
+      const data = await resp.json();
+      document.getElementById('spend-badge').textContent =
+        `الإنفاق الفعلي: $${data.budget.spent_usd.toFixed(2)} / السقف $${data.budget.max_spend_usd.toFixed(2)}`;
+
+      const mastery = document.getElementById('mastery-grid');
+      mastery.innerHTML = Object.entries(data.mastery_counts).map(([k, v]) =>
+        `<div class="stat"><strong>${k.toUpperCase()}</strong><div style="font-size:1.5rem;color:var(--ok)">${v}</div></div>`
+      ).join('');
+
+      const curr = document.getElementById('curriculum-grid');
+      curr.innerHTML = data.curriculum.map(item =>
+        `<div class="stat">
+          <h3>${item.title_ar}</h3>
+          <div style="color:var(--muted)">${item.title_en} · ${item.lessons_count} دروس (${item.duration_hint_ar})</div>
+          <p>${item.focus_ar}</p>
+          <a href="${item.url}" target="_blank" rel="noopener noreferrer">فتح الدورة في Claude Academy ↗</a>
+        </div>`
+      ).join('');
+
+      const recs = document.getElementById('records-grid');
+      recs.innerHTML = data.records.length ? data.records.map(r =>
+        `<div class="stat">
+          <h3>${r.title}</h3>
+          <div style="color:var(--warn)">الحالة: ${r.learning_status.toUpperCase()} | موثّق بتجربة: ${r.verified ? 'نعم ✓' : 'قيد التجربة'}</div>
+          <p>${(r.summary_ar || '').slice(0, 260)}</p>
+          <div style="font-size:0.8rem;color:var(--muted)">SHA-256: ${r.content_sha256.slice(0, 16)}…</div>
+          <a href="${r.source_url}" target="_blank" rel="noopener noreferrer">المصدر الرسمي ↗</a>
+        </div>`
+      ).join('') : '<div style="color:var(--muted)">لا توجد دروس محفوظة بعد — ابدئي بالبحث أعلاه.</div>';
+
+      const imps = document.getElementById('improvements-grid');
+      imps.innerHTML = data.verified_improvements.length ? data.verified_improvements.map(i =>
+        `<div class="stat">
+          <h3>${i.title}</h3>
+          <p>${i.proposal}</p>
+          <div style="font-size:0.8rem;color:var(--ok)">Evidence SHA-256: ${i.evidence_sha256.slice(0, 16)}…</div>
+          <a href="${i.source_url}" target="_blank" rel="noopener noreferrer">رابط الدرس ↗</a>
+        </div>`
+      ).join('') : '<div style="color:var(--muted)">تظهر التحسينات المقترحة هنا فور اجتياز تجارب Sandbox.</div>';
+    }
+
+    async function runSearch() {
+      const q = document.getElementById('query-input').value.trim();
+      if (!q) return;
+      const out = document.getElementById('live-output');
+      out.hidden = false;
+      out.textContent = 'جارٍ البحث في Claude Academy والتلخيص بالعربية ($0)...';
+      const resp = await fetch('/v1/academy/search', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({query: q})
+      });
+      const data = await resp.json();
+      out.textContent = data.explanation_ar || JSON.stringify(data, null, 2);
+      await loadCenter();
+    }
+
+    async function runStudy() {
+      const target = document.getElementById('study-input').value.trim();
+      if (!target) return;
+      const out = document.getElementById('live-output');
+      out.hidden = false;
+      out.textContent = 'جارٍ قراءة المحتوى من academy.claude.com/mcp وتوليد الشرح العربي...';
+      const resp = await fetch('/v1/academy/study', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({path_or_url: target})
+      });
+      const data = await resp.json();
+      out.textContent = data.explanation_ar || JSON.stringify(data, null, 2);
+      await loadCenter();
+    }
+
+    loadCenter();
+  </script>
+</body>
+</html>

@@ -28,6 +28,7 @@ _CONNECTOR_ENV_VARS: dict[str, str] = {
     "notion": "NOTION_TOKEN",
     "supabase": "SUPABASE_URL",
     "vercel": "VERCEL_TOKEN",
+    "claude_academy": "NONE",
 }
 
 
@@ -98,6 +99,8 @@ class LiveConnectorClient:
         if connector not in _CONNECTOR_ENV_VARS:
             raise SecurityValidationError(f"Unsupported connector {connector!r}.")
         env_var = _CONNECTOR_ENV_VARS[connector]
+        if env_var == "NONE":
+            return "PUBLIC_NO_AUTH", env_var
         val = os.environ.get(env_var, "").strip()
         return (val or None), env_var
 
@@ -326,6 +329,26 @@ class LiveConnectorClient:
                 if isinstance(row, dict)
             ]
 
+        if cid == "claude_academy":
+            from .academy_connector import AcademyConnectorError, ClaudeAcademyConnector
+
+            try:
+                items = await ClaudeAcademyConnector(client=self._injected_client).search(
+                    query, limit=limit
+                )
+            except AcademyConnectorError as exc:
+                raise ValueError(str(exc)) from exc
+            return [
+                ConnectorSearchItem(
+                    connector="claude_academy",
+                    item_id=item.item_id,
+                    title=item.title,
+                    url=item.url,
+                    snippet=item.summary or None,
+                )
+                for item in items
+            ]
+
         raise ValueError(
             f"Read-only search for {cid!r} requires explicit provider parameters; "
             "use connector.inspect or connector.propose_action."
@@ -372,6 +395,22 @@ class LiveConnectorClient:
                 headers={"Authorization": f"Bearer {token}"},
             )
             return str(data.get("name") or resource_id), data
+
+        if cid == "claude_academy":
+            from .academy_connector import AcademyConnectorError, ClaudeAcademyConnector
+
+            adapter = ClaudeAcademyConnector(client=self._injected_client)
+            try:
+                if resource_id == "catalog" or resource_id.startswith("catalog:"):
+                    kind_arg = resource_id.split(":", 1)[1] if ":" in resource_id else None
+                    cat_items = await adapter.list_content(kind=kind_arg)
+                    return "Claude Academy Catalog", {
+                        "items": [item.model_dump() for item in cat_items]
+                    }
+                doc = await adapter.get_content(resource_id)
+                return doc.title, doc.model_dump()
+            except AcademyConnectorError as exc:
+                raise ValueError(str(exc)) from exc
 
         raise ValueError(
             f"Live direct read is not configured for {cid!r} resource {resource_id!r}."

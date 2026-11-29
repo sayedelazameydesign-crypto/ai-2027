@@ -478,6 +478,30 @@ class SearchTests(unittest.IsolatedAsyncioTestCase):
                     200,
                     json={"projects": [{"id": "project-1", "name": "Vercel result"}]},
                 )
+            if request.url.host == "academy.claude.com" and path == "/mcp":
+                return httpx.Response(
+                    200,
+                    json={
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "result": {
+                            "content": [
+                                {
+                                    "type": "text",
+                                    "text": json.dumps(
+                                        [
+                                            {
+                                                "title": "Introduction to MCP",
+                                                "url": "https://academy.claude.com/courses/introduction-to-model-context-protocol",
+                                                "kind": "course",
+                                            }
+                                        ]
+                                    ),
+                                }
+                            ]
+                        },
+                    },
+                )
             raise AssertionError(f"Unexpected mocked path: {path}")
 
         found: set[ConnectorId] = set()
@@ -766,6 +790,27 @@ class ReadTests(unittest.IsolatedAsyncioTestCase):
                 return httpx.Response(
                     200, json={"id": "prj-1", "name": "Vercel project"}
                 )
+            if request.url.host == "academy.claude.com":
+                return httpx.Response(
+                    200,
+                    json={
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "result": {
+                            "content": [
+                                {
+                                    "type": "text",
+                                    "text": json.dumps(
+                                        {
+                                            "title": "Introduction to MCP",
+                                            "url": "https://academy.claude.com/courses/introduction-to-model-context-protocol",
+                                        }
+                                    ),
+                                }
+                            ]
+                        },
+                    },
+                )
             raise AssertionError(f"Unexpected mocked read URL: {request.url}")
 
         requests = [
@@ -835,6 +880,11 @@ class ReadTests(unittest.IsolatedAsyncioTestCase):
                 connector=ConnectorId.VERCEL,
                 resource_type="project",
                 resource_id="prj-1",
+            ),
+            ReadRequest(
+                connector=ConnectorId.CLAUDE_ACADEMY,
+                resource_type="course",
+                resource_id="/courses/introduction-to-model-context-protocol",
             ),
         ]
         results = []
@@ -913,7 +963,7 @@ class ApiTests(unittest.IsolatedAsyncioTestCase):
                 headers = {"Authorization": "Bearer local-test-token"}
                 catalog = await client.get("/v1/connectors", headers=headers)
                 self.assertEqual(catalog.status_code, 200)
-                self.assertEqual(len(catalog.json()), 12)
+                self.assertEqual(len(catalog.json()), 13)
                 self.assertTrue(all(item["read_supported"] for item in catalog.json()))
 
                 read_response = await client.post(
