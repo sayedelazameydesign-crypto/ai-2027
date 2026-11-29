@@ -310,7 +310,7 @@ function Get-WindowsEnvironmentReport {
                 $checks.Add((ConvertTo-CheckRecord -Name 'windows-os' -Status 'PASS' -Category 'windows' -Message $msg -Detail $osDetail))
             }
             elseif ($buildNumber -ge 18362) {
-                $msg = '{0} build {1} — upgrade to build 19041+ recommended for full WSL2 support.' -f $osInfo.Caption, $buildNumber
+                $msg = '{0} build {1} -- upgrade to build 19041+ recommended for full WSL2 support.' -f $osInfo.Caption, $buildNumber
                 $checks.Add((ConvertTo-CheckRecord -Name 'windows-os' -Status 'WARN' -Category 'windows' -Message $msg -Detail $osDetail))
             }
             else {
@@ -426,12 +426,12 @@ function Get-WindowsEnvironmentReport {
             }
             if ($spec.Required) {
                 $missingRequired.Add($spec.Name)
-                $msg = '{0} not found — required for {1} (not auto-installed).' -f $spec.Name, $spec.Purpose
+                $msg = '{0} not found -- required for {1} (not auto-installed).' -f $spec.Name, $spec.Purpose
                 $checks.Add((ConvertTo-CheckRecord -Name $spec.Name -Status 'FAIL' -Category 'requirements' -Message $msg -Detail $absentDetail))
             }
             else {
                 $missingOptional.Add($spec.Name)
-                $msg = '{0} not found — optional for {1} (not auto-installed).' -f $spec.Name, $spec.Purpose
+                $msg = '{0} not found -- optional for {1} (not auto-installed).' -f $spec.Name, $spec.Purpose
                 $checks.Add((ConvertTo-CheckRecord -Name $spec.Name -Status 'WARN' -Category 'requirements' -Message $msg -Detail $absentDetail))
             }
             continue
@@ -545,7 +545,7 @@ function Get-WindowsEnvironmentReport {
             autoModified  = $false
             distributions = @()
         }
-        $msg = 'wsl.exe not found — WSL2 is optional and Windows components are never auto-enabled.'
+        $msg = 'wsl.exe not found -- WSL2 is optional and Windows components are never auto-enabled.'
         $checks.Add((ConvertTo-CheckRecord -Name 'wsl2' -Status 'WARN' -Category 'wsl' -Message $msg -Detail $wslAbsentDetail))
     }
     else {
@@ -570,7 +570,7 @@ function Get-WindowsEnvironmentReport {
             }
             elseif ($distros.Count -gt 0) {
                 $distroNames = ($distros | ForEach-Object -Process { '{0} (WSL{1})' -f $_.name, $_.version }) -join ', '
-                $msg = 'WSL1 distribution(s) detected ({0}); WSL2 recommended — not auto-upgraded.' -f $distroNames
+                $msg = 'WSL1 distribution(s) detected ({0}); WSL2 recommended -- not auto-upgraded.' -f $distroNames
                 $checks.Add((ConvertTo-CheckRecord -Name 'wsl2' -Status 'WARN' -Category 'wsl' -Message $msg -Detail $wslDetail))
             }
             else {

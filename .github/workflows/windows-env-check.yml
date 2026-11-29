@@ -131,12 +131,16 @@ jobs:
           Import-Module -Name PSScriptAnalyzer -Force -ErrorAction Stop
           $issues = @(Invoke-ScriptAnalyzer -Path scripts/setup_windows_environment.ps1 -Severity @('Error', 'Warning'))
           if ($issues.Count -gt 0) {
-            $issues | Format-Table -AutoSize
+            foreach ($issue in $issues) {
+              Write-Host ("::error title=PSScriptAnalyzer::{0}:{1} [{2}] {3}" -f $issue.ScriptName, $issue.Line, $issue.RuleName, $issue.Message)
+            }
             throw "PSScriptAnalyzer reported $($issues.Count) issue(s) in setup_windows_environment.ps1"
           }
           $testIssues = @(Invoke-ScriptAnalyzer -Path scripts/test_setup_windows_environment.Tests.ps1 -Severity @('Error'))
           if ($testIssues.Count -gt 0) {
-            $testIssues | Format-Table -AutoSize
+            foreach ($issue in $testIssues) {
+              Write-Host ("::error title=PSScriptAnalyzer::{0}:{1} [{2}] {3}" -f $issue.ScriptName, $issue.Line, $issue.RuleName, $issue.Message)
+            }
             throw "PSScriptAnalyzer reported $($testIssues.Count) error(s) in test_setup_windows_environment.Tests.ps1"
           }
           Write-Host 'PSScriptAnalyzer: clean (0 Error, 0 Warning)'
@@ -148,9 +152,18 @@ jobs:
           Import-Module -Name Pester -MinimumVersion 5.0.0 -Force -ErrorAction Stop
           $cfg = New-PesterConfiguration
           $cfg.Run.Path = 'scripts/test_setup_windows_environment.Tests.ps1'
+          $cfg.Run.PassThru = $true
+          $cfg.Run.Exit = $false
           $cfg.Output.Verbosity = 'Detailed'
-          $cfg.Run.Exit = $true
-          Invoke-Pester -Configuration $cfg
+          $result = Invoke-Pester -Configuration $cfg
+          if ($result.FailedCount -gt 0 -or $result.Result -ne 'Passed') {
+            foreach ($failedTest in @($result.Failed)) {
+              $errText = ($failedTest.ErrorRecord.Exception.Message -replace '\r?\n', ' ')
+              Write-Host ("::error title=Pester::{0} -> {1}" -f $failedTest.ExpandedPath, $errText)
+            }
+            throw "Pester failed: $($result.FailedCount) failed out of $($result.TotalCount)"
+          }
+          Write-Host ("Pester: {0}/{1} passed ({2} skipped)" -f $result.PassedCount, $result.TotalCount, $result.SkippedCount)
 
       - name: Run read-only environment check (report artifact)
         shell: pwsh
@@ -179,7 +192,7 @@ jobs:
           )
 
       - name: Upload report
-        if: always()
+        if: always() && hashFiles('windows-env-report.json') != ''
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6
         with:
           name: windows-env-report
