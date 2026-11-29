@@ -15,7 +15,6 @@ import json
 import os
 import shutil
 import subprocess
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -78,23 +77,21 @@ class SetupSudoTests(unittest.TestCase):
         self.assertIn("setup_linux_sudo check", r.stdout)
 
     def test_generated_sudoers_passes_visudo(self):
-        if shutil.which("visudo") is None:
+        visudo = shutil.which("visudo") or (
+            "/usr/sbin/visudo" if os.path.isfile("/usr/sbin/visudo") else None
+        )
+        if visudo is None:
             self.skipTest("visudo not available")
         r = _run(["--dry-run", "--user", "agent", "--passwordless"])
         self.assertEqual(r.returncode, 0, r.stderr)
         sudoers = r.stdout.split(MARKER, 1)[1]
-        with tempfile.NamedTemporaryFile("w", suffix=".sudoers", delete=False) as f:
-            f.write(sudoers)
-            path = f.name
-        try:
-            v = subprocess.run(
-                ["visudo", "-c", "-f", path],
-                capture_output=True,
-                text=True,
-            )
-            self.assertEqual(v.returncode, 0, v.stderr + v.stdout)
-        finally:
-            os.unlink(path)
+        v = subprocess.run(
+            [visudo, "-c", "-f", "-"],
+            input=sudoers,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(v.returncode, 0, v.stderr + v.stdout)
 
 
 if __name__ == "__main__":
