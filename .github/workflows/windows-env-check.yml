@@ -1,0 +1,73 @@
+name: Windows environment check
+
+# Read-only Windows bootstrap checker (scripts/setup_windows_environment.ps1).
+# PR gates enforced here: PSScriptAnalyzer clean, Pester pass, read-only proven,
+# zero secret leakage, no main modification. Runs on windows-latest (PowerShell
+# is preinstalled). No paid services are used.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/setup_windows_environment.ps1'
+      - 'scripts/test_setup_windows_environment.Tests.ps1'
+      - '.github/workflows/windows-env-check.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/setup_windows_environment.ps1'
+      - 'scripts/test_setup_windows_environment.Tests.ps1'
+      - '.github/workflows/windows-env-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-env-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze-and-test:
+    name: PSScriptAnalyzer + Pester (read-only)
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        with:
+          persist-credentials: false
+
+      - name: Install PSScriptAnalyzer + Pester
+        shell: pwsh
+        run: |
+          Install-Module -Name PSScriptAnalyzer -Force -Scope CurrentUser -AllowClobber
+          Install-Module -Name Pester -Force -Scope CurrentUser -MinimumVersion 5.0.0 -AllowClobber
+          Import-Module Pester, PSScriptAnalyzer
+
+      - name: PSScriptAnalyzer
+        shell: pwsh
+        run: |
+          $issues = Invoke-ScriptAnalyzer -Path scripts/setup_windows_environment.ps1 -Severity @('Error', 'Warning')
+          $issues | Format-Table -AutoSize
+          if ($issues) { throw "PSScriptAnalyzer reported $($issues.Count) issue(s)" }
+          Write-Host 'PSScriptAnalyzer: clean'
+
+      - name: Pester tests
+        shell: pwsh
+        run: |
+          $cfg = New-PesterConfiguration
+          $cfg.Run.Path = 'scripts/test_setup_windows_environment.Tests.ps1'
+          $cfg.Output.Verbosity = 'Detailed'
+          $cfg.Run.Exit = $true
+          Invoke-Pester -Configuration $cfg
+
+      - name: Run read-only environment check (report artifact)
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/setup_windows_environment.ps1 -ReportPath windows-env-report.json
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@b4b15b8c7c6ac21ea08fcf65892d2ee8f75cf882  # v4
+        with:
+          name: windows-env-report
+          path: windows-env-report.json
