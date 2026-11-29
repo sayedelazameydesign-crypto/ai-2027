@@ -14,6 +14,7 @@ Separates **automatic sandbox verification** (`SANDBOX_VERIFIED`) from
 
 from __future__ import annotations
 
+from contextlib import closing
 from dataclasses import dataclass
 from enum import Enum
 import json
@@ -124,13 +125,27 @@ class CapabilityRegistry:
             Path(self._db_target).parent.mkdir(parents=True, exist_ok=True)
         self._conn = sqlite3.connect(self._db_target, check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
+        self._closed = False
         if self._db_target != ":memory:":
-            self._conn.execute("PRAGMA journal_mode=WAL;")
-        self._conn.execute("PRAGMA synchronous=NORMAL;")
+            with closing(self._conn.cursor()) as cur:
+                cur.execute("PRAGMA journal_mode=WAL;")
+        with closing(self._conn.cursor()) as cur:
+            cur.execute("PRAGMA synchronous=NORMAL;")
         self._init_schema()
 
     def close(self) -> None:
-        """Close the underlying SQLite connection deterministically (Windows-safe)."""
+        """Close the underlying SQLite connection deterministically (Windows NTFS safe)."""
+        if self._closed:
+            return
+        self._closed = True
+        if self._db_target != ":memory:":
+            try:
+                with closing(self._conn.cursor()) as cur:
+                    cur.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+                    cur.execute("PRAGMA journal_mode=DELETE;")
+                self._conn.commit()
+            except sqlite3.Error:
+                pass
         self._conn.close()
 
     def __enter__(self) -> CapabilityRegistry:
@@ -195,81 +210,82 @@ class CapabilityRegistry:
         pip_json = canonical_json([s.to_dict() for s in gated_pip_suggestions])
 
         existing = self._fetch_raw(capability_name)
-        if existing is None:
-            self._conn.execute(
-                """
-                INSERT INTO capabilities (
-                    capability_name, task_description, code, code_sha256, status,
-                    source_url, stdlib_only, gated_pip_json, success_count, failure_count,
-                    approved_by, approved_code_sha256, approved_at, approval_note,
-                    ledger_receipt_sha256, created_at, last_verified_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 0, '', '', '', '', ?, ?, ?)
-                """,
-                (
-                    capability_name,
-                    redact(task_description.strip()),
-                    code,
-                    digest,
-                    CapabilityStatus.SANDBOX_VERIFIED.value,
-                    source_url.strip(),
-                    1 if stdlib_only else 0,
-                    pip_json,
-                    ledger_receipt_sha256,
-                    now,
-                    now,
-                ),
-            )
-        else:
-            same_approved_digest = (
-                existing["status"] == CapabilityStatus.PROMOTED.value
-                and existing["approved_code_sha256"] == digest
-            )
-            next_status = (
-                CapabilityStatus.PROMOTED.value
-                if same_approved_digest
-                else CapabilityStatus.SANDBOX_VERIFIED.value
-            )
-            approved_by = existing["approved_by"] if same_approved_digest else ""
-            approved_sha = existing["approved_code_sha256"] if same_approved_digest else ""
-            approved_at = existing["approved_at"] if same_approved_digest else ""
-            approval_note = existing["approval_note"] if same_approved_digest else ""
+        with closing(self._conn.cursor()) as cur:
+            if existing is None:
+                cur.execute(
+                    """
+                    INSERT INTO capabilities (
+                        capability_name, task_description, code, code_sha256, status,
+                        source_url, stdlib_only, gated_pip_json, success_count, failure_count,
+                        approved_by, approved_code_sha256, approved_at, approval_note,
+                        ledger_receipt_sha256, created_at, last_verified_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 0, '', '', '', '', ?, ?, ?)
+                    """,
+                    (
+                        capability_name,
+                        redact(task_description.strip()),
+                        code,
+                        digest,
+                        CapabilityStatus.SANDBOX_VERIFIED.value,
+                        source_url.strip(),
+                        1 if stdlib_only else 0,
+                        pip_json,
+                        ledger_receipt_sha256,
+                        now,
+                        now,
+                    ),
+                )
+            else:
+                same_approved_digest = (
+                    existing["status"] == CapabilityStatus.PROMOTED.value
+                    and existing["approved_code_sha256"] == digest
+                )
+                next_status = (
+                    CapabilityStatus.PROMOTED.value
+                    if same_approved_digest
+                    else CapabilityStatus.SANDBOX_VERIFIED.value
+                )
+                approved_by = existing["approved_by"] if same_approved_digest else ""
+                approved_sha = existing["approved_code_sha256"] if same_approved_digest else ""
+                approved_at = existing["approved_at"] if same_approved_digest else ""
+                approval_note = existing["approval_note"] if same_approved_digest else ""
 
-            self._conn.execute(
-                """
-                UPDATE capabilities
-                   SET task_description = ?,
-                       code = ?,
-                       code_sha256 = ?,
-                       status = ?,
-                       source_url = ?,
-                       stdlib_only = ?,
-                       gated_pip_json = ?,
-                       success_count = success_count + 1,
-                       approved_by = ?,
-                       approved_code_sha256 = ?,
-                       approved_at = ?,
-                       approval_note = ?,
-                       ledger_receipt_sha256 = ?,
-                       last_verified_at = ?
-                 WHERE capability_name = ?
-                """,
-                (
-                    redact(task_description.strip()),
-                    code,
-                    digest,
-                    next_status,
-                    source_url.strip(),
-                    1 if stdlib_only else 0,
-                    pip_json,
-                    approved_by,
-                    approved_sha,
-                    approved_at,
-                    approval_note,
-                    ledger_receipt_sha256,
-                    now,
-                    capability_name,
-                ),
-            )
+                cur.execute(
+                    """
+                    UPDATE capabilities
+                       SET task_description = ?,
+                           code = ?,
+                           code_sha256 = ?,
+                           status = ?,
+                           source_url = ?,
+                           stdlib_only = ?,
+                           gated_pip_json = ?,
+                           success_count = success_count + 1,
+                           approved_by = ?,
+                           approved_code_sha256 = ?,
+                           approved_at = ?,
+                           approval_note = ?,
+                           ledger_receipt_sha256 = ?,
+                           last_verified_at = ?
+                     WHERE capability_name = ?
+                    """,
+                    (
+                        redact(task_description.strip()),
+                        code,
+                        digest,
+                        next_status,
+                        source_url.strip(),
+                        1 if stdlib_only else 0,
+                        pip_json,
+                        approved_by,
+                        approved_sha,
+                        approved_at,
+                        approval_note,
+                        ledger_receipt_sha256,
+                        now,
+                        capability_name,
+                    ),
+                )
         self._conn.commit()
         rec = self.get_record(capability_name)
         if rec is None:  # pragma: no cover - defensive
@@ -304,25 +320,26 @@ class CapabilityRegistry:
             )
 
         now = utc_now()
-        self._conn.execute(
-            """
-            UPDATE capabilities
-               SET status = ?,
-                   approved_by = ?,
-                   approved_code_sha256 = ?,
-                   approved_at = ?,
-                   approval_note = ?
-             WHERE capability_name = ?
-            """,
-            (
-                CapabilityStatus.PROMOTED.value,
-                clean_approver,
-                rec.code_sha256,
-                now,
-                redact(note.strip()),
-                capability_name,
-            ),
-        )
+        with closing(self._conn.cursor()) as cur:
+            cur.execute(
+                """
+                UPDATE capabilities
+                   SET status = ?,
+                       approved_by = ?,
+                       approved_code_sha256 = ?,
+                       approved_at = ?,
+                       approval_note = ?
+                 WHERE capability_name = ?
+                """,
+                (
+                    CapabilityStatus.PROMOTED.value,
+                    clean_approver,
+                    rec.code_sha256,
+                    now,
+                    redact(note.strip()),
+                    capability_name,
+                ),
+            )
         self._conn.commit()
         promoted = self.get_record(capability_name)
         if promoted is None:  # pragma: no cover
@@ -335,17 +352,18 @@ class CapabilityRegistry:
         rec = self.get_record(capability_name, verify_digest=False)
         if rec is None:
             raise CapabilityGovernanceError(f"Unknown capability: {capability_name!r}")
-        self._conn.execute(
-            """
-            UPDATE capabilities
-               SET status = ?,
-                   approved_by = '',
-                   approved_code_sha256 = '',
-                   approval_note = ?
-             WHERE capability_name = ?
-            """,
-            (CapabilityStatus.QUARANTINED.value, redact(reason.strip()), capability_name),
-        )
+        with closing(self._conn.cursor()) as cur:
+            cur.execute(
+                """
+                UPDATE capabilities
+                   SET status = ?,
+                       approved_by = '',
+                       approved_code_sha256 = '',
+                       approval_note = ?
+                 WHERE capability_name = ?
+                """,
+                (CapabilityStatus.QUARANTINED.value, redact(reason.strip()), capability_name),
+            )
         self._conn.commit()
         updated = self.get_record(capability_name, verify_digest=False)
         if updated is None:  # pragma: no cover
@@ -356,25 +374,26 @@ class CapabilityRegistry:
         """Update execution counters after a zero-token reuse run."""
         require_safe_id(capability_name, where="CapabilityRegistry.capability_name")
         now = utc_now()
-        if succeeded:
-            self._conn.execute(
-                """
-                UPDATE capabilities
-                   SET success_count = success_count + 1,
-                       last_verified_at = ?
-                 WHERE capability_name = ?
-                """,
-                (now, capability_name),
-            )
-        else:
-            self._conn.execute(
-                """
-                UPDATE capabilities
-                   SET failure_count = failure_count + 1
-                 WHERE capability_name = ?
-                """,
-                (capability_name,),
-            )
+        with closing(self._conn.cursor()) as cur:
+            if succeeded:
+                cur.execute(
+                    """
+                    UPDATE capabilities
+                       SET success_count = success_count + 1,
+                           last_verified_at = ?
+                     WHERE capability_name = ?
+                    """,
+                    (now, capability_name),
+                )
+            else:
+                cur.execute(
+                    """
+                    UPDATE capabilities
+                       SET failure_count = failure_count + 1
+                     WHERE capability_name = ?
+                    """,
+                    (capability_name,),
+                )
         self._conn.commit()
 
     def get_reusable_capability(
@@ -416,14 +435,16 @@ class CapabilityRegistry:
         return record
 
     def list_capabilities(self, *, status: CapabilityStatus | None = None) -> tuple[CapabilityRecord, ...]:
-        if status is None:
-            cur = self._conn.execute("SELECT * FROM capabilities ORDER BY capability_name ASC")
-        else:
-            cur = self._conn.execute(
-                "SELECT * FROM capabilities WHERE status = ? ORDER BY capability_name ASC",
-                (status.value,),
-            )
-        return tuple(self._row_to_record(r) for r in cur.fetchall())
+        with closing(self._conn.cursor()) as cur:
+            if status is None:
+                cur.execute("SELECT * FROM capabilities ORDER BY capability_name ASC")
+            else:
+                cur.execute(
+                    "SELECT * FROM capabilities WHERE status = ? ORDER BY capability_name ASC",
+                    (status.value,),
+                )
+            rows = cur.fetchall()
+        return tuple(self._row_to_record(r) for r in rows)
 
     def build_approval_card(self, capability_name: str) -> ApprovalNotificationCard:
         """Build a redacted Human-in-the-Loop Telegram approval card for an unpromoted draft."""
@@ -462,34 +483,37 @@ class CapabilityRegistry:
 
     def save_scout_solution(self, solution: ScoutSolution) -> None:
         payload_json = canonical_json(solution.to_dict())
-        self._conn.execute(
-            """
-            INSERT INTO scout_cache (gap_key, payload_json, cached_at)
-            VALUES (?, ?, ?)
-            ON CONFLICT(gap_key) DO UPDATE SET
-                payload_json = excluded.payload_json,
-                cached_at = excluded.cached_at
-            """,
-            (solution.gap_key, payload_json, utc_now()),
-        )
+        with closing(self._conn.cursor()) as cur:
+            cur.execute(
+                """
+                INSERT INTO scout_cache (gap_key, payload_json, cached_at)
+                VALUES (?, ?, ?)
+                ON CONFLICT(gap_key) DO UPDATE SET
+                    payload_json = excluded.payload_json,
+                    cached_at = excluded.cached_at
+                """,
+                (solution.gap_key, payload_json, utc_now()),
+            )
         self._conn.commit()
 
     def load_scout_solution(self, gap_key: str) -> ScoutSolution | None:
-        cur = self._conn.execute(
-            "SELECT payload_json FROM scout_cache WHERE gap_key = ?",
-            (gap_key,),
-        )
-        row = cur.fetchone()
+        with closing(self._conn.cursor()) as cur:
+            cur.execute(
+                "SELECT payload_json FROM scout_cache WHERE gap_key = ?",
+                (gap_key,),
+            )
+            row = cur.fetchone()
         if row is None:
             return None
         return ScoutSolution.from_dict(json.loads(str(row["payload_json"])))
 
     def _fetch_raw(self, capability_name: str) -> sqlite3.Row | None:
-        cur = self._conn.execute(
-            "SELECT * FROM capabilities WHERE capability_name = ?",
-            (capability_name,),
-        )
-        return cur.fetchone()
+        with closing(self._conn.cursor()) as cur:
+            cur.execute(
+                "SELECT * FROM capabilities WHERE capability_name = ?",
+                (capability_name,),
+            )
+            return cur.fetchone()
 
     @staticmethod
     def _row_to_record(row: sqlite3.Row) -> CapabilityRecord:

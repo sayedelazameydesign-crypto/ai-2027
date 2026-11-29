@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import argparse
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import sys
@@ -45,6 +45,7 @@ class _LoopbackDemoHandler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
+            self.send_header("Connection", "close")
             self.end_headers()
             self.wfile.write(body)
             return
@@ -60,6 +61,7 @@ class _LoopbackDemoHandler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
+            self.send_header("Connection", "close")
             self.end_headers()
             self.wfile.write(body)
             return
@@ -71,6 +73,7 @@ class _LoopbackDemoHandler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
+        self.send_header("Connection", "close")
         self.end_headers()
         self.wfile.write(body)
 
@@ -102,7 +105,8 @@ def _cmd_verify_multi_env(as_json: bool) -> int:
     gateway = PermissionGateway(auto_ceiling=PermissionLevel.SANDBOX_EXEC)
     orchestrator = TaskOrchestrator(manager=manager, permissions=gateway)
 
-    server = HTTPServer(("127.0.0.1", 0), _LoopbackDemoHandler)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _LoopbackDemoHandler)
+    server.daemon_threads = True
     port = server.server_address[1]
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -232,7 +236,8 @@ def _cmd_verify_self_healing(as_json: bool) -> int:
             "```\n"
         )
 
-    server = HTTPServer(("127.0.0.1", 0), _LoopbackDemoHandler)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _LoopbackDemoHandler)
+    server.daemon_threads = True
     port = server.server_address[1]
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()

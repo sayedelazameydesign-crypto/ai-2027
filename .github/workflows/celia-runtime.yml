@@ -167,9 +167,22 @@ jobs:
         run: |
           import subprocess, sys
           for suite in ("celia_runtime/test_runtime.py", "celia_runtime/test_self_healing.py"):
-              rc = subprocess.call([sys.executable, suite])
-              if rc != 0:
-                  raise SystemExit(rc)
+              res = subprocess.run(
+                  [sys.executable, suite, "-v"],
+                  capture_output=True,
+                  encoding="utf-8",
+                  errors="replace",
+              )
+              print(res.stdout)
+              print(res.stderr, file=sys.stderr)
+              if res.returncode != 0:
+                  tail = " | ".join(
+                      line.strip()
+                      for line in (res.stderr + "\n" + res.stdout).splitlines()[-12:]
+                      if line.strip()
+                  )
+                  print(f"::error title=Windows test failure ({suite})::{tail}", flush=True)
+                  raise SystemExit(res.returncode)
 
       - name: Verify live Windows + PowerShell + Browser + Python + Self-Healing workflow
         shell: python
