@@ -211,6 +211,74 @@ def evaluate_freshness(
     return ("FRESH", "within_policy_and_zero_drift")
 
 
+def _load_evidence_artifact_runs(
+    art_file: Path, art_rel: str
+) -> tuple[str, dict[str, tuple[str, str]], list[str]]:
+    actual_digest = sha256_file(art_file)
+    art_errors: list[str] = []
+    try:
+        parsed_art = json.loads(art_file.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, ValueError) as exc:
+        return actual_digest, {}, [f"evidence artifact {art_rel!r} invalid JSON: {exc}"]
+    if not isinstance(parsed_art, dict):
+        return actual_digest, {}, [f"evidence artifact {art_rel!r} root must be a JSON object"]
+
+    _scan_forbidden_keys(parsed_art, f"artifact({art_rel})", art_errors)
+    raw_runs = parsed_art.get("github_actions_runs_on_main")
+    if not isinstance(raw_runs, list):
+        art_errors.append(
+            f"evidence artifact {art_rel!r} must contain list 'github_actions_runs_on_main'"
+        )
+        return actual_digest, {}, art_errors
+
+    run_map: dict[str, tuple[str, str]] = {}
+    for r_idx, r in enumerate(raw_runs):
+        if not isinstance(r, dict):
+            art_errors.append(
+                f"evidence artifact {art_rel!r} github_actions_runs_on_main[{r_idx}] must be an object"
+            )
+            continue
+        rid = str(r.get("run_id", ""))
+        rsha = str(r.get("head_sha", ""))
+        rconc = r.get("conclusion")
+        if (
+            not RUN_ID_RE.match(rid)
+            or not SHA40_RE.match(rsha)
+            or not isinstance(rconc, str)
+            or not rconc.strip()
+        ):
+            art_errors.append(
+                f"evidence artifact {art_rel!r} github_actions_runs_on_main[{r_idx}] missing valid run_id/head_sha/conclusion"
+            )
+            continue
+        if rid in run_map:
+            art_errors.append(
+                f"evidence artifact {art_rel!r} contains duplicate run_id {rid}"
+            )
+            continue
+        run_map[rid] = (rsha, rconc)
+    return actual_digest, run_map, art_errors
+
+
+def _extract_roadmap_priorities(repo_root: Path) -> list[dict[str, Any]]:
+    roadmap_path = repo_root / "docs" / "ROADMAP.md"
+    if not roadmap_path.is_file():
+        return []
+    priorities: list[dict[str, Any]] = []
+    current: dict[str, Any] | None = None
+    for raw_line in roadmap_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if line.startswith("### Priority "):
+            current = {"title": line.removeprefix("### ").strip(), "items": []}
+            priorities.append(current)
+        elif line.startswith("### ") or line.startswith("## "):
+            current = None
+        elif current is not None and re.match(r"^[0-9]+\.\s+", line):
+            cleaned = re.sub(r"^[0-9]+\.\s+", "", line)
+            current["items"].append(cleaned)
+    return priorities
+
+
 def validate_repository(
     repo_root: Path = ROOT,
     *,
@@ -357,18 +425,17 @@ def validate_repository(
         art_rel = str(ver.get("evidence_artifact_path", ""))
         art_sha = str(ver.get("evidence_artifact_sha256", ""))
         art_file = _safe_rel_path(repo_root, art_rel)
+        if not (art_rel.startswith("docs/evidence/reports/") and art_rel.endswith(".json")):
+            errors.append(
+                f"{prefix}: evidence_artifact_path must reside under docs/evidence/reports/*.json, got {art_rel!r}"
+            )
         if art_file is None or not art_file.is_file():
             errors.append(f"{prefix}: missing evidence_artifact_path {art_rel!r}")
             runs_by_id: dict[str, tuple[str, str]] = {}
         else:
             if art_rel not in artifact_cache:
-                actual_digest = sha256_file(art_file)
-                parsed_art = json.loads(art_file.read_text(encoding="utf-8"))
-                run_map = {
-                    str(r["run_id"]): (str(r["head_sha"]), str(r.get("conclusion", "")))
-                    for r in parsed_art.get("github_actions_runs_on_main", [])
-                    if isinstance(r, dict) and "run_id" in r and "head_sha" in r
-                }
+                actual_digest, run_map, art_errs = _load_evidence_artifact_runs(art_file, art_rel)
+                errors.extend(art_errs)
                 artifact_cache[art_rel] = (actual_digest, run_map)
             actual_digest, runs_by_id = artifact_cache[art_rel]
             if not SHA64_RE.match(art_sha) or actual_digest != art_sha:
@@ -386,32 +453,31 @@ def validate_repository(
             expected_url = f"https://github.com/{repo_slug}/actions/runs/{run_id_str}"
             if run_url != expected_url:
                 errors.append(f"{prefix}: workflow_run_url must equal {expected_url!r}")
-            if not isinstance(run_sha, str) or not SHA40_RE.match(run_sha):
+            run_sha_valid = isinstance(run_sha, str) and bool(SHA40_RE.match(run_sha))
+            if not run_sha_valid:
                 errors.append(f"{prefix}: run_head_sha must be 40-hex when workflow_run_id is set")
+            elif run_sha != v_sha:
+                errors.append(
+                    f"{prefix}: run_head_sha ({run_sha}) must equal verified_commit_sha ({v_sha})"
+                )
+            if run_id_str not in runs_by_id:
+                errors.append(
+                    f"{prefix}: workflow_run_id {run_id_str} not present in evidence artifact {art_rel!r}"
+                )
             else:
-                if run_sha != v_sha:
+                recorded_sha, recorded_conclusion = runs_by_id[run_id_str]
+                if run_sha_valid and recorded_sha != run_sha:
                     errors.append(
-                        f"{prefix}: run_head_sha ({run_sha}) must equal verified_commit_sha ({v_sha})"
+                        f"{prefix}: run_head_sha {run_sha} disagrees with artifact run {run_id_str}"
                     )
-                if runs_by_id:
-                    if run_id_str not in runs_by_id:
-                        errors.append(
-                            f"{prefix}: workflow_run_id {run_id_str} not present in evidence artifact"
-                        )
-                    else:
-                        recorded_sha, recorded_conclusion = runs_by_id[run_id_str]
-                        if recorded_sha != run_sha:
-                            errors.append(
-                                f"{prefix}: run_head_sha {run_sha} disagrees with artifact run {run_id_str}"
-                            )
-                        if res == "passed" and recorded_conclusion != "success":
-                            errors.append(
-                                f"{prefix}: result=='passed' contradicts workflow run {run_id_str} conclusion {recorded_conclusion!r}"
-                            )
-                        if res == "failed" and recorded_conclusion == "success":
-                            errors.append(
-                                f"{prefix}: result=='failed' contradicts workflow run {run_id_str} conclusion 'success'"
-                            )
+                if res == "passed" and recorded_conclusion != "success":
+                    errors.append(
+                        f"{prefix}: result=='passed' contradicts workflow run {run_id_str} conclusion {recorded_conclusion!r}"
+                    )
+                if res == "failed" and recorded_conclusion == "success":
+                    errors.append(
+                        f"{prefix}: result=='failed' contradicts workflow run {run_id_str} conclusion 'success'"
+                    )
         elif run_url is not None or run_sha is not None:
             errors.append(f"{prefix}: run_url/run_head_sha must be null when workflow_run_id is null")
 
@@ -541,6 +607,7 @@ def build_onboarding_brief(repo_root: Path = ROOT) -> dict[str, Any]:
         "stale_capabilities": by_claim["STALE"],
         "local_or_container_runtime_proven": local_runtime,
         "public_production_proven_now": prod_verified,
+        "roadmap_priorities": _extract_roadmap_priorities(repo_root),
         "protected_invariants": [
             "MAX_SPEND_USD = 0.0 (BudgetGuard zero-spend default)",
             "Never modify main directly or merge PRs without explicit owner approval",

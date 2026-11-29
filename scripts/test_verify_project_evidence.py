@@ -122,6 +122,8 @@ class ProjectMemoryEvidenceTests(unittest.TestCase):
         self.assertTrue(any("CAP-BOT-SCHEDULED-001" in item for item in brief["failed_capabilities"]))
         self.assertTrue(any("CAP-PAGES-PUBLIC-HTTP-001" in item for item in brief["stale_capabilities"]))
         self.assertIn("working_tree_clean", brief)
+        self.assertEqual(len(brief["roadmap_priorities"]), 3)
+        self.assertTrue(all(p["items"] for p in brief["roadmap_priorities"]))
         self.assertGreaterEqual(len(brief["protected_invariants"]), 5)
 
     def test_fail01_rejects_mismatched_run_head_sha_and_verified_commit_sha(self) -> None:
@@ -183,6 +185,83 @@ class ProjectMemoryEvidenceTests(unittest.TestCase):
         self.assertFalse(res["ok"])
         self.assertTrue(
             any("PROVEN requires a verified CI workflow_run_id" in e for e in res["errors"]),
+            msg=res["errors"],
+        )
+
+    def test_rejects_fabricated_workflow_run_id_with_populated_or_empty_runs_map(self) -> None:
+        # Subcase A: Populated github_actions_runs_on_main + fabricated workflow_run_id
+        tmp_a, base_a, reg_a = self._build_fixture_repo()
+        self.addCleanup(tmp_a.cleanup)
+        mutated_a = copy.deepcopy(reg_a)
+        fake_id = "99999999999"
+        mutated_a["capabilities"][0]["verification"]["workflow_run_id"] = fake_id
+        mutated_a["capabilities"][0]["verification"]["workflow_run_url"] = (
+            f"https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/{fake_id}"
+        )
+        mutated_a["capabilities"][0]["verification"]["result"] = "passed"
+        mutated_a["capabilities"][0]["claim_status"] = "PROVEN"
+        (base_a / "docs/evidence/registry.json").write_text(json.dumps(mutated_a), encoding="utf-8")
+
+        res_a = vpe.validate_repository(base_a, as_of=dt.date(2026, 11, 29), check_git=False)
+        self.assertFalse(res_a["ok"])
+        self.assertTrue(
+            any(f"workflow_run_id {fake_id} not present in evidence artifact" in e for e in res_a["errors"]),
+            msg=res_a["errors"],
+        )
+
+        # Subcase B (Empty-map bypass regression): github_actions_runs_on_main == [] with matching SHA-256
+        tmp_b, base_b, reg_b = self._build_fixture_repo()
+        self.addCleanup(tmp_b.cleanup)
+        report_path = base_b / "docs/evidence/reports/2026-11-29-baseline-verification.json"
+        rep_obj = json.loads(report_path.read_text(encoding="utf-8"))
+        rep_obj["github_actions_runs_on_main"] = []
+        report_path.write_text(json.dumps(rep_obj, indent=2), encoding="utf-8")
+        empty_runs_digest = vpe.sha256_file(report_path)
+
+        mutated_b = copy.deepcopy(reg_b)
+        for cap in mutated_b["capabilities"]:
+            cap["verification"]["evidence_artifact_sha256"] = empty_runs_digest
+        mutated_b["capabilities"][0]["verification"]["workflow_run_id"] = fake_id
+        mutated_b["capabilities"][0]["verification"]["workflow_run_url"] = (
+            f"https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/{fake_id}"
+        )
+        mutated_b["capabilities"][0]["verification"]["result"] = "passed"
+        mutated_b["capabilities"][0]["claim_status"] = "PROVEN"
+        (base_b / "docs/evidence/registry.json").write_text(json.dumps(mutated_b), encoding="utf-8")
+
+        res_b = vpe.validate_repository(base_b, as_of=dt.date(2026, 11, 29), check_git=False)
+        self.assertFalse(res_b["ok"])
+        self.assertTrue(
+            any(f"workflow_run_id {fake_id} not present in evidence artifact" in e for e in res_b["errors"]),
+            msg=res_b["errors"],
+        )
+
+    def test_rejects_duplicate_or_malformed_runs_in_evidence_artifact(self) -> None:
+        tmp, base, reg = self._build_fixture_repo()
+        self.addCleanup(tmp.cleanup)
+        report_path = base / "docs/evidence/reports/2026-11-29-baseline-verification.json"
+        rep_obj = json.loads(report_path.read_text(encoding="utf-8"))
+        # Attempt to shadow failed run 46254589644 by appending a duplicate entry with conclusion='success'
+        rep_obj["github_actions_runs_on_main"].append(
+            {
+                "workflow_name": "Shadowed run",
+                "run_id": "46254589644",
+                "head_sha": "c66ec509736f98d3dc4ad3f90413f24cade976d7",
+                "conclusion": "success",
+            }
+        )
+        report_path.write_text(json.dumps(rep_obj, indent=2), encoding="utf-8")
+        dup_digest = vpe.sha256_file(report_path)
+
+        mutated = copy.deepcopy(reg)
+        for cap in mutated["capabilities"]:
+            cap["verification"]["evidence_artifact_sha256"] = dup_digest
+        (base / "docs/evidence/registry.json").write_text(json.dumps(mutated), encoding="utf-8")
+
+        res = vpe.validate_repository(base, as_of=dt.date(2026, 11, 29), check_git=False)
+        self.assertFalse(res["ok"])
+        self.assertTrue(
+            any("duplicate run_id 46254589644" in e for e in res["errors"]),
             msg=res["errors"],
         )
 
