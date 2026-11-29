@@ -167,7 +167,20 @@ def _git_has_code_drift(
         timeout=15,
         check=False,
     )
-    return proc.returncode != 0
+    if proc.returncode != 0:
+        return True
+    if target_ref == "HEAD":
+        wt_proc = subprocess.run(
+            ["git", "status", "--porcelain", "--", *safe_paths],
+            cwd=repo_root,
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+        )
+        if wt_proc.returncode != 0 or bool(wt_proc.stdout.strip()):
+            return True
+    return False
 
 
 def evaluate_freshness(
@@ -181,7 +194,6 @@ def evaluate_freshness(
     """Return ('FRESH' | 'STALE', reason) using proof-type + code-drift rules."""
     ver = cap["verification"]
     pol = cap["freshness_policy"]
-    mode = pol["mode"]
     max_age = int(pol["max_age_days"])
     verified_date = dt.date.fromisoformat(ver["verified_at"])
     age_days = (as_of - verified_date).days
@@ -191,7 +203,7 @@ def evaluate_freshness(
         return ("STALE", f"age_exceeded({age_days}d>{max_age}d)")
 
     if check_git and pol.get("requires_zero_code_drift", True):
-        anchor = ver.get("run_head_sha") if mode == "LIVE_STATE_COUPLED" else ver.get("verified_commit_sha")
+        anchor = ver.get("run_head_sha") or ver.get("verified_commit_sha")
         if isinstance(anchor, str) and SHA40_RE.match(anchor):
             watched = list(cap["source"].get("watched_paths", []))
             if _git_has_code_drift(repo_root, anchor, target_ref, watched):
@@ -272,7 +284,7 @@ def validate_repository(
         return {"ok": False, "errors": errors, "warnings": warnings, "capability_count": 0}
 
     seen_ids: set[str] = set()
-    artifact_cache: dict[str, tuple[str, dict[str, str]]] = {}
+    artifact_cache: dict[str, tuple[str, dict[str, tuple[str, str]]]] = {}
     subsystem_counts: dict[str, int] = {}
     status_counts: dict[str, int] = {k: 0 for k in CLAIM_STATUSES}
 
@@ -347,13 +359,13 @@ def validate_repository(
         art_file = _safe_rel_path(repo_root, art_rel)
         if art_file is None or not art_file.is_file():
             errors.append(f"{prefix}: missing evidence_artifact_path {art_rel!r}")
-            runs_by_id: dict[str, str] = {}
+            runs_by_id: dict[str, tuple[str, str]] = {}
         else:
             if art_rel not in artifact_cache:
                 actual_digest = sha256_file(art_file)
                 parsed_art = json.loads(art_file.read_text(encoding="utf-8"))
                 run_map = {
-                    str(r["run_id"]): str(r["head_sha"])
+                    str(r["run_id"]): (str(r["head_sha"]), str(r.get("conclusion", "")))
                     for r in parsed_art.get("github_actions_runs_on_main", [])
                     if isinstance(r, dict) and "run_id" in r and "head_sha" in r
                 }
@@ -368,17 +380,38 @@ def validate_repository(
         run_url = ver.get("workflow_run_url")
         run_sha = ver.get("run_head_sha")
         if run_id is not None:
-            if not RUN_ID_RE.match(str(run_id)):
+            run_id_str = str(run_id)
+            if not RUN_ID_RE.match(run_id_str):
                 errors.append(f"{prefix}: invalid workflow_run_id {run_id!r}")
-            expected_url = f"https://github.com/{repo_slug}/actions/runs/{run_id}"
+            expected_url = f"https://github.com/{repo_slug}/actions/runs/{run_id_str}"
             if run_url != expected_url:
                 errors.append(f"{prefix}: workflow_run_url must equal {expected_url!r}")
             if not isinstance(run_sha, str) or not SHA40_RE.match(run_sha):
                 errors.append(f"{prefix}: run_head_sha must be 40-hex when workflow_run_id is set")
-            elif runs_by_id and runs_by_id.get(str(run_id)) != run_sha:
-                errors.append(
-                    f"{prefix}: run_head_sha {run_sha} disagrees with artifact run {run_id}"
-                )
+            else:
+                if run_sha != v_sha:
+                    errors.append(
+                        f"{prefix}: run_head_sha ({run_sha}) must equal verified_commit_sha ({v_sha})"
+                    )
+                if runs_by_id:
+                    if run_id_str not in runs_by_id:
+                        errors.append(
+                            f"{prefix}: workflow_run_id {run_id_str} not present in evidence artifact"
+                        )
+                    else:
+                        recorded_sha, recorded_conclusion = runs_by_id[run_id_str]
+                        if recorded_sha != run_sha:
+                            errors.append(
+                                f"{prefix}: run_head_sha {run_sha} disagrees with artifact run {run_id_str}"
+                            )
+                        if res == "passed" and recorded_conclusion != "success":
+                            errors.append(
+                                f"{prefix}: result=='passed' contradicts workflow run {run_id_str} conclusion {recorded_conclusion!r}"
+                            )
+                        if res == "failed" and recorded_conclusion == "success":
+                            errors.append(
+                                f"{prefix}: result=='failed' contradicts workflow run {run_id_str} conclusion 'success'"
+                            )
         elif run_url is not None or run_sha is not None:
             errors.append(f"{prefix}: run_url/run_head_sha must be null when workflow_run_id is null")
 
@@ -420,6 +453,10 @@ def validate_repository(
                 errors.append(f"{prefix}: PROVEN requires behavioral proof_level, got {proof!r}")
             if res != "passed" or int(ver.get("test_count", 0)) < 1:
                 errors.append(f"{prefix}: PROVEN requires result=='passed' and test_count>=1")
+            if run_id is None or not isinstance(run_sha, str) or not SHA40_RE.match(run_sha):
+                errors.append(
+                    f"{prefix}: PROVEN requires a verified CI workflow_run_id and 40-hex run_head_sha"
+                )
             if freshness != "FRESH":
                 errors.append(f"{prefix}: PROVEN entry is actually {freshness} ({reason})")
         elif claim == "SIMULATED":
@@ -463,6 +500,20 @@ def build_onboarding_brief(repo_root: Path = ROOT) -> dict[str, Any]:
         text=True,
         check=False,
     )
+    origin_main_proc = subprocess.run(
+        ["git", "rev-parse", "origin/main"],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    wt_proc = subprocess.run(
+        ["git", "status", "--porcelain"],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
     by_claim: dict[str, list[str]] = {k: [] for k in sorted(CLAIM_STATUSES)}
     local_runtime: list[str] = []
     prod_verified: list[str] = []
@@ -479,6 +530,8 @@ def build_onboarding_brief(repo_root: Path = ROOT) -> dict[str, Any]:
         "evidence_registry_valid": validation["ok"],
         "current_branch": branch_proc.stdout.strip(),
         "current_head_sha": head_proc.stdout.strip(),
+        "origin_main_sha": origin_main_proc.stdout.strip() if origin_main_proc.returncode == 0 else None,
+        "working_tree_clean": wt_proc.returncode == 0 and not wt_proc.stdout.strip(),
         "verified_main_baseline_sha": reg["baseline_commit_sha"],
         "counts_by_claim_status": {k: len(v) for k, v in by_claim.items()},
         "proven_capabilities": by_claim["PROVEN"],

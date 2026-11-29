@@ -121,9 +121,72 @@ class ProjectMemoryEvidenceTests(unittest.TestCase):
         self.assertEqual(brief["public_production_proven_now"], [])
         self.assertTrue(any("CAP-BOT-SCHEDULED-001" in item for item in brief["failed_capabilities"]))
         self.assertTrue(any("CAP-PAGES-PUBLIC-HTTP-001" in item for item in brief["stale_capabilities"]))
+        self.assertIn("working_tree_clean", brief)
         self.assertGreaterEqual(len(brief["protected_invariants"]), 5)
 
-    def test_code_drift_and_shallow_clone_policies_are_enforced_honestly(self) -> None:
+    def test_fail01_rejects_mismatched_run_head_sha_and_verified_commit_sha(self) -> None:
+        tmp, base, reg = self._build_fixture_repo()
+        self.addCleanup(tmp.cleanup)
+        mutated = copy.deepcopy(reg)
+        mutated["capabilities"][0]["verification"]["verified_commit_sha"] = (
+            "661b656b8630b299c6fc915d24ffceda2c79da70"
+        )
+        mutated["capabilities"][0]["verification"]["workflow_run_id"] = "46238106523"
+        mutated["capabilities"][0]["verification"]["workflow_run_url"] = (
+            "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46238106523"
+        )
+        mutated["capabilities"][0]["verification"]["run_head_sha"] = (
+            "0ae58ee2d9b7b1d85a1569b9f81f7d1b6048d896"
+        )
+        (base / "docs/evidence/registry.json").write_text(json.dumps(mutated), encoding="utf-8")
+
+        res = vpe.validate_repository(base, as_of=dt.date(2026, 11, 29), check_git=False)
+        self.assertFalse(res["ok"])
+        self.assertTrue(
+            any("must equal verified_commit_sha" in e for e in res["errors"]),
+            msg=res["errors"],
+        )
+
+    def test_fail02_rejects_failed_workflow_run_claimed_as_passed_proven(self) -> None:
+        tmp, base, reg = self._build_fixture_repo()
+        self.addCleanup(tmp.cleanup)
+        mutated = copy.deepcopy(reg)
+        failed_sha = "c66ec509736f98d3dc4ad3f90413f24cade976d7"
+        mutated["capabilities"][0]["verification"]["verified_commit_sha"] = failed_sha
+        mutated["capabilities"][0]["verification"]["workflow_run_id"] = "46254589644"
+        mutated["capabilities"][0]["verification"]["workflow_run_url"] = (
+            "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46254589644"
+        )
+        mutated["capabilities"][0]["verification"]["run_head_sha"] = failed_sha
+        mutated["capabilities"][0]["verification"]["result"] = "passed"
+        mutated["capabilities"][0]["claim_status"] = "PROVEN"
+        (base / "docs/evidence/registry.json").write_text(json.dumps(mutated), encoding="utf-8")
+
+        res = vpe.validate_repository(base, as_of=dt.date(2026, 11, 29), check_git=False)
+        self.assertFalse(res["ok"])
+        self.assertTrue(
+            any("contradicts workflow run 46254589644 conclusion 'failure'" in e for e in res["errors"]),
+            msg=res["errors"],
+        )
+
+    def test_fail03_rejects_proven_capability_without_ci_workflow_run(self) -> None:
+        tmp, base, reg = self._build_fixture_repo()
+        self.addCleanup(tmp.cleanup)
+        mutated = copy.deepcopy(reg)
+        mutated["capabilities"][0]["verification"]["workflow_run_id"] = None
+        mutated["capabilities"][0]["verification"]["workflow_run_url"] = None
+        mutated["capabilities"][0]["verification"]["run_head_sha"] = None
+        mutated["capabilities"][0]["claim_status"] = "PROVEN"
+        (base / "docs/evidence/registry.json").write_text(json.dumps(mutated), encoding="utf-8")
+
+        res = vpe.validate_repository(base, as_of=dt.date(2026, 11, 29), check_git=False)
+        self.assertFalse(res["ok"])
+        self.assertTrue(
+            any("PROVEN requires a verified CI workflow_run_id" in e for e in res["errors"]),
+            msg=res["errors"],
+        )
+
+    def test_code_drift_working_tree_and_shallow_clone_policies_are_enforced_honestly(self) -> None:
         tmp, base, reg = self._build_fixture_repo()
         self.addCleanup(tmp.cleanup)
 
@@ -140,27 +203,41 @@ class ProjectMemoryEvidenceTests(unittest.TestCase):
         git("commit", "-m", "initial")
         c1 = git("rev-parse", "HEAD")
 
+        report_path = base / "docs/evidence/reports/2026-11-29-baseline-verification.json"
+        rep_obj = json.loads(report_path.read_text(encoding="utf-8"))
+        for r in rep_obj["github_actions_runs_on_main"]:
+            r["head_sha"] = c1
+        report_path.write_text(json.dumps(rep_obj, indent=2), encoding="utf-8")
+        new_report_digest = vpe.sha256_file(report_path)
+
         mutated = copy.deepcopy(reg)
         mutated["baseline_commit_sha"] = c1
         for cap in mutated["capabilities"]:
             cap["verification"]["verified_commit_sha"] = c1
-            cap["verification"]["workflow_run_id"] = None
-            cap["verification"]["workflow_run_url"] = None
-            cap["verification"]["run_head_sha"] = None
+            cap["verification"]["evidence_artifact_sha256"] = new_report_digest
+            if cap["verification"]["workflow_run_id"] is not None:
+                cap["verification"]["run_head_sha"] = c1
             if cap["claim_status"] == "STALE":
                 cap["claim_status"] = "PROVEN"
         (base / "docs/evidence/registry.json").write_text(json.dumps(mutated), encoding="utf-8")
-        git("add", "docs/evidence/registry.json")
-        git("commit", "-m", "pin registry to c1")
+        git("add", "docs/evidence/reports/2026-11-29-baseline-verification.json", "docs/evidence/registry.json")
+        git("commit", "-m", "pin registry and report runs to c1")
 
         clean = vpe.validate_repository(
             base, as_of=dt.date(2026, 11, 29), check_git=True, require_full_git=True
         )
         self.assertTrue(clean["ok"], msg=clean["errors"])
 
-        # Modify a watched path of CAP-KERNEL-001 -> must fail PROVEN due to code drift!
+        # WARN-02: Uncommitted working-tree edit to a watched path must be caught BEFORE commit!
         watched_file = base / "scripts/kernel_guard.py"
-        watched_file.write_text("# drifted\n", encoding="utf-8")
+        watched_file.write_text("# uncommitted working tree edit\n", encoding="utf-8")
+        dirty_wt = vpe.validate_repository(
+            base, as_of=dt.date(2026, 11, 29), check_git=True, require_full_git=True
+        )
+        self.assertFalse(dirty_wt["ok"])
+        self.assertTrue(any("code_drift_since_" in e for e in dirty_wt["errors"]))
+
+        # Committed code drift on watched path must also fail PROVEN!
         git("add", "scripts/kernel_guard.py")
         git("commit", "-m", "drift watched path")
         drifted = vpe.validate_repository(
@@ -168,6 +245,14 @@ class ProjectMemoryEvidenceTests(unittest.TestCase):
         )
         self.assertFalse(drifted["ok"])
         self.assertTrue(any("code_drift_since_" in e for e in drifted["errors"]))
+
+        # Reset watched path back to c1 in a new clean branch state to test shallow clone
+        git("checkout", c1, "--", "scripts/kernel_guard.py")
+        git("commit", "-m", "restore watched path to c1 state")
+        restored = vpe.validate_repository(
+            base, as_of=dt.date(2026, 11, 29), check_git=True, require_full_git=True
+        )
+        self.assertTrue(restored["ok"], msg=restored["errors"])
 
         # Shallow clone of base (`--depth 1`) passes default check_git=True (like ci.yml)
         # while refusing --require-full-git (like evidence-verification.yml).

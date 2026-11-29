@@ -477,7 +477,7 @@
       "id": "CAP-PY27-RAG-LEXICAL-001",
       "name": "CeliaMemoryStore Persistent SQLite Lexical RAG",
       "subsystem": "python-2027",
-      "summary": "Indexes repository docs into SQLite chunks with deterministic lexical fallback retrieval.",
+      "summary": "Indexes repository docs (80 files / 1,464 chunks) into SQLite with deterministic lexical fallback retrieval.",
       "implementation_status": "IMPLEMENTED",
       "proof_level": "RUNTIME",
       "claim_status": "PROVEN",
@@ -494,7 +494,7 @@
         "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200855",
         "run_head_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
         "result": "passed",
-        "test_count": 1464,
+        "test_count": 12,
         "verified_at": "2026-11-29",
         "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
         "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
