@@ -1,6 +1,6 @@
 # Research Radar 2027 — verified research-to-system protocol
 
-**Status:** v2 continuous registry implemented in `python-2027`; human-triggered, read-only at the source boundary, and seeded with 15 primary-source-verified papers (`12 core_12` + `3 next_wave`) in `research/verified_candidates.json`.
+**Status:** v2 continuous registry implemented in `python-2027`; human-triggered, read-only at the source boundary, and seeded with 19 primary-source-verified papers (`12 core_12` + `3 next_wave` + `4 pca_2026`) in `research/verified_candidates.json`.
 
 **Decision:** use the free arXiv Atom API (`export.arxiv.org`) for topic-constrained discovery and exact arXiv resolution, OpenAlex (`api.openalex.org`) for primary DOI lookup and peer-review cross-checks, and Crossref (`api.crossref.org`) as a free read-only DOI fallback. Search results are never silently saved, PDFs are never downloaded or stored, and a paper is never an automatic production change.
 
@@ -41,30 +41,30 @@ configured topic (research/topics.toml)
 - **No arbitrary URLs or PDF downloads:** ingestion accepts only canonical arXiv IDs, DOIs, or `https://doi.org/<DOI>` links. Full-text PDFs are never fetched or stored in this phase.
 - **Bounded upstream transport:** HTTPS only, redirects disabled, environment proxies ignored, 512 KB payload ceiling, per-host rate guard, bounded local response cache, and at most one bounded retry on HTTP `429` or `500..504` (never retrying redirects or client errors).
 
-### CELIA.SH 2027 subsystem taxonomy and curated 12+3 registry
+### CELIA.SH 2027 subsystem taxonomy and curated 12+3+4 registry
 
 Verified papers are classified along two orthogonal axes stored in `ResearchCuration` (kept cleanly separated from immutable upstream `ResearchPaper` facts and bound into the SQLite audit hash chain):
 
 - **Primary classification (`ResearchClassification`):** `Architecture`, `Algorithm`, `Benchmark`, `Security`, `Memory`.
 - **Target CELIA.SH subsystems (`CeliaComponent`):**
   - `CELIA Cognitive Core`: `ReAct` (`2210.03629v3`), `Toolformer` (`2302.04761v1`)
-  - `Computer Runtime`: `OSWorld` (`2404.07972v2`)
+  - `Computer Runtime`: `OSWorld` (`2404.07972v2`), `OSWorld 2.0` (`2606.29537v2`), `WindowsWorld` (`2604.27776v1`, Findings of ACL 2026)
   - `Browser Runtime`: `WebArena` (`2307.13854v4`), `BrowserGym` (`2412.05467v4`)
   - `Coding Engine`: `SWE-agent` (`2405.15793v3`), `Agentless` (`2407.01489v2`), `SemAgent` (`2506.16650v1`)
-  - `Memory OS`: `LongMemEval` (`2410.10813v2`), `A-Mem` (`2502.12110v11`)
+  - `Memory OS`: `LongMemEval` (`2410.10813v2`), `A-Mem` (`2502.12110v11`), `AMA-Bench` (`2602.22769v4`, ICML 2026)
   - `Skill Evolution`: `Voyager` (`2305.16291v2`)
-  - `Security Gateway`: `AgentDojo` (`2406.13352v3`), `Agent Security Bench (ASB)` (`2410.02644v4`)
+  - `Security Gateway`: `AgentDojo` (`2406.13352v3`), `Agent Security Bench (ASB)` (`2410.02644v4`), `AgentDyn` (`2602.03117v3`)
   - `Scientific Intelligence`: `PaperBench` (`2504.01848v3`)
-  - `Evaluation Engine`: `SWE-bench` (`2310.06770v3`), `OSWorld` (`2404.07972v2`), `WebArena` (`2307.13854v4`)
+  - `Evaluation Engine`: `SWE-bench` (`2310.06770v3`), `OSWorld` (`2404.07972v2`), `WebArena` (`2307.13854v4`), `OSWorld 2.0` (`2606.29537v2`), `WindowsWorld` (`2604.27776v1`), `AMA-Bench` (`2602.22769v4`), `AgentDyn` (`2602.03117v3`)
 
 ### Benchmark contamination and preprint governance
 
 - **SWE-bench contamination caution:** `SWE-bench` (and `SWE-bench Verified` / `SWE-bench Lite`) draws on public GitHub repositories with documented pretraining/post-training memorization and issue-description leakage risks. Never treat a `SWE-bench Verified` score alone as proof of Coding Engine superiority; pair with fresh/uncontaminated local repository tasks and all four local verification gates.
-- **Explicit preprint & license labeling:** `SemAgent` (`2506.16650v1`) is recorded honestly as `preprint` under `CC-BY-NC-SA-4.0`. Unrefereed preprints are never labeled `peer_reviewed`, and restrictive licenses forbid copying paper text/artifacts into commercial builds.
+- **Explicit preprint & license labeling:** `SemAgent` (`2506.16650v1`, `CC-BY-NC-SA-4.0`), `OSWorld 2.0` (`2606.29537v2`), and `AgentDyn` (`2602.03117v3`) are recorded honestly as `preprint` rather than `peer_reviewed` (whereas `WindowsWorld` at Findings of ACL 2026 and `AMA-Bench` at ICML 2026 are verified `peer_reviewed`). Unrefereed preprints are never labeled `peer_reviewed`, and restrictive licenses forbid copying paper text/artifacts into commercial builds.
 
 ### Continuous registry CLI and FastAPI routes
 
-`research/verified_candidates.json` stores the versioned 15-paper manifest and synchronizes idempotently into `.ai2027_studio/research.sqlite3` (SQLite schema v2 with automatic migration from v1):
+`research/verified_candidates.json` stores the versioned 19-paper manifest (`12 core_12` + `3 next_wave` + `4 pca_2026`) and synchronizes idempotently into `.ai2027_studio/research.sqlite3` (SQLite schema v2 with automatic migration from v1):
 
 ```bash
 python -m ai2027_protocol.research_catalog sync

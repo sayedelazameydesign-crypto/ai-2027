@@ -69,10 +69,11 @@ class CeliaComponent(StrEnum):
 
 
 class IntakeWave(StrEnum):
-    """Phased intake wave ordering foundational vs follow-on research."""
+    """Phased intake wave ordering foundational, follow-on, and 2026 PCA research."""
 
     CORE_12 = "core_12"
     NEXT_WAVE = "next_wave"
+    PCA_2026 = "pca_2026"
 
 
 class ResearchCuration(StrictModel):
