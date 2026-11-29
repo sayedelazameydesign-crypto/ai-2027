@@ -179,7 +179,8 @@ jobs:
 
           out = subprocess.check_output(
               [sys.executable, "-m", "celia_runtime", "verify-multi-env", "--json"],
-              text=True,
+              encoding="utf-8",
+              errors="replace",
           )
           Path("celia-windows-report.json").write_text(out, encoding="utf-8")
           data = json.loads(out)
@@ -194,7 +195,8 @@ jobs:
 
           heal_out = subprocess.check_output(
               [sys.executable, "-m", "celia_runtime", "verify-self-healing", "--json"],
-              text=True,
+              encoding="utf-8",
+              errors="replace",
           )
           Path("celia-windows-self-healing.json").write_text(heal_out, encoding="utf-8")
           heal = json.loads(heal_out)

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 import sqlite3
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -333,6 +335,25 @@ class SelfHealingEndToEndTests(unittest.TestCase):
                 os.environ.pop(secret_key_name, None)
             else:
                 os.environ[secret_key_name] = old_val
+
+    def test_cli_verify_self_healing_utf8_under_cp1252_stream(self) -> None:
+        env = dict(os.environ)
+        env["PYTHONIOENCODING"] = "cp1252"
+        completed = subprocess.run(
+            [sys.executable, "-m", "celia_runtime", "verify-self-healing", "--json"],
+            cwd=str(REPO_ROOT),
+            env=env,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            timeout=30,
+            check=False,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr.decode("utf-8", errors="replace"))
+        parsed = json.loads(completed.stdout.decode("utf-8"))
+        self.assertTrue(parsed["first_run"]["ok"])
+        self.assertTrue(parsed["unpromoted_blocked_from_prod"])
+        self.assertEqual(parsed["llm_calls_during_reuse"], 0)
+        self.assertIn("طلب اعتماد", parsed["first_run"]["pending_approval_card"]["message_ar"])
 
 
 if __name__ == "__main__":
