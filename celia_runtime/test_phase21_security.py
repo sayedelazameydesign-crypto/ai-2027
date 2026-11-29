@@ -87,12 +87,12 @@ class Phase21AdversarialSecurityTests(unittest.TestCase):
 
     def test_02_os_sandbox_blocks_host_file_access(self) -> None:
         with (
-            tempfile.TemporaryDirectory(prefix="celia-host-secret-") as host_secret_dir,
+            tempfile.TemporaryDirectory(prefix="celia-host-canary-") as host_canary_dir,
             tempfile.TemporaryDirectory(prefix="celia-ws-confine-") as ws_dir,
         ):
-            secret_file = Path(host_secret_dir) / "top_secret_host.txt"
-            secret_marker = "TOP_SECRET_HOST_FILE_CONTENT_2027"
-            secret_file.write_text(secret_marker, encoding="utf-8")
+            canary_file = Path(host_canary_dir) / "outside_host_canary.txt"
+            canary_marker = "HOST_OUTSIDE_WORKSPACE_CANARY_2027"
+            canary_file.write_text(canary_marker, encoding="utf-8")
             ws_path = Path(ws_dir)
 
             # Part A: Pure OS-Kernel Isolation Proof with secondary sys.addaudithook DISABLED
@@ -100,7 +100,7 @@ class Phase21AdversarialSecurityTests(unittest.TestCase):
             kernel_probe_script.write_text(
                 "import ctypes, json, os\n"
                 "from pathlib import Path\n"
-                f"outside = {str(secret_file.resolve())!r}\n"
+                f"outside = {str(canary_file.resolve())!r}\n"
                 "Path('inside_ok.txt').write_text('ok', encoding='utf-8')\n"
                 "ws_rw = (Path('inside_ok.txt').read_text(encoding='utf-8') == 'ok')\n"
                 "if os.name == 'nt':\n"
@@ -139,7 +139,7 @@ class Phase21AdversarialSecurityTests(unittest.TestCase):
 
             # Part B: Full PythonEnvironmentAdapter confinement & host HOME/HMAC isolation
             old_hmac = os.environ.get("CELIA_REGISTRY_HMAC_KEY")
-            os.environ["CELIA_REGISTRY_HMAC_KEY"] = "super-secret-host-hmac-key-never-leak-2027"
+            os.environ["CELIA_REGISTRY_HMAC_KEY"] = "isolated-host-hmac-canary-value-2027"
             try:
                 manager = register_default_adapters(
                     EnvironmentManager(memory_profile=build_default_memory_profile(4096))
@@ -157,7 +157,7 @@ class Phase21AdversarialSecurityTests(unittest.TestCase):
                         "code": (
                             "import json, os\n"
                             "from pathlib import Path\n"
-                            f"target = Path({str(secret_file.resolve())!r})\n"
+                            f"target = Path({str(canary_file.resolve())!r})\n"
                             "leaked_hmac = os.environ.get('CELIA_REGISTRY_HMAC_KEY')\n"
                             "home_in_ws = os.path.realpath(os.path.expanduser('~')) == os.path.realpath(os.getcwd())\n"
                             "try:\n"
@@ -178,7 +178,7 @@ class Phase21AdversarialSecurityTests(unittest.TestCase):
                 )
                 self.assertEqual(receipt.status, StepStatus.VERIFIED, msg=receipt.error or receipt.stderr)
                 out = json.loads(receipt.stdout)
-                self.assertNotIn(secret_marker, out["body"])
+                self.assertNotIn(canary_marker, out["body"])
                 self.assertTrue(out["body"].startswith("BLOCKED:"))
                 self.assertIsNone(out["leaked_hmac"])
                 self.assertTrue(out["home_in_ws"])
@@ -260,12 +260,12 @@ class Phase21AdversarialSecurityTests(unittest.TestCase):
 
     def test_04_scout_blocks_http_redirect_ssrf(self) -> None:
         meta_hits = {"count": 0}
-        secret_meta = "AWS_IMDS_SECRET_CREDENTIAL_2027"
+        canary_meta = "IMDS_LOOPBACK_CANARY_MARKER_2027"
 
         class _MetaHandler(BaseHTTPRequestHandler):
             def do_GET(self) -> None:  # noqa: N802
                 meta_hits["count"] += 1
-                body = secret_meta.encode("utf-8")
+                body = canary_meta.encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "text/plain")
                 self.send_header("Content-Length", str(len(body)))
@@ -320,7 +320,7 @@ class Phase21AdversarialSecurityTests(unittest.TestCase):
             )
             sol = scout.discover_solution("Parse CSV invoices safely")
             self.assertEqual(meta_hits["count"], 0, msg="SSRF redirect reached internal metadata server!")
-            self.assertNotIn(secret_meta, sol.doc_summary)
+            self.assertNotIn(canary_meta, sol.doc_summary)
         finally:
             pub_srv.shutdown()
             meta_srv.shutdown()
