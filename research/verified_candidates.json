@@ -1,0 +1,1230 @@
+{
+  "manifest_version": 2,
+  "generated_on": "2026-11-29",
+  "policy_note": "Metadata and abstracts only from free official academic sources ($0 spend, zero PDFs). Papers are knowledge, architecture, algorithm, and benchmark inputs for isolated sandbox experiments — never automatic production modifications.",
+  "entries": [
+    {
+      "paper": {
+        "paper_key": "doi:10.48550/arxiv.2210.03629",
+        "source": "arxiv",
+        "source_id": "2210.03629v3",
+        "arxiv_id": "2210.03629v3",
+        "doi": "10.48550/arxiv.2210.03629",
+        "title": "ReAct: Synergizing Reasoning and Acting in Language Models",
+        "abstract": "While large language models (LLMs) have demonstrated impressive capabilities across tasks in language understanding and interactive decision making, their abilities for reasoning (e.g. chain-of-thought prompting) and acting (e.g. action plan generation) have primarily been studied as separate topics. In this paper, we explore the use of LLMs to generate both reasoning traces and task-specific actions in an interleaved manner, allowing for greater synergy between the two: reasoning traces help the model induce, track, and update action plans as well as handle exceptions, while actions allow it to interface with external sources, such as knowledge bases or environments, to gather additional information. We apply our approach, named ReAct, to a diverse set of language and decision making tasks and demonstrate its effectiveness over state-of-the-art baselines, as well as improved human interpretability and trustworthiness over methods without reasoning or acting components. Concretely, on question answering (HotpotQA) and fact verification (Fever), ReAct overcomes issues of hallucination and error propagation prevalent in chain-of-thought reasoning by interacting with a simple Wikipedia API, and generates human-like task-solving trajectories that are more interpretable than baselines without reasoning traces. On two interactive decision making benchmarks (ALFWorld and WebShop), ReAct outperforms imitation and reinforcement learning methods by an absolute success rate of 34% and 10% respectively, while being prompted with only one or two in-context examples. Project site with code: https://react-lm.github.io",
+        "published_at": "2022-10-06",
+        "categories": [
+          "cs.CL",
+          "cs.AI",
+          "cs.LG"
+        ],
+        "authors": [
+          "Shunyu Yao",
+          "Jeffrey Zhao",
+          "Dian Yu",
+          "Nan Du",
+          "Izhak Shafran",
+          "Karthik Narasimhan",
+          "Yuan Cao"
+        ],
+        "source_url": "https://arxiv.org/abs/2210.03629v3",
+        "publication_year": 2022,
+        "venue": "International Conference on Learning Representations (ICLR 2023)",
+        "peer_review_status": "peer_reviewed",
+        "open_access_url": "https://arxiv.org/abs/2210.03629",
+        "license": "http://creativecommons.org/licenses/by/4.0/",
+        "research_category": "Architecture",
+        "verification_status": "cross_checked",
+        "last_verified_at": "2026-11-29T13:10:00Z",
+        "field_provenance": {
+          "title": "arxiv",
+          "abstract": "arxiv",
+          "authors": "arxiv",
+          "published_at": "arxiv",
+          "categories": "arxiv",
+          "license": "arxiv",
+          "doi": "arxiv",
+          "peer_review_status": "openalex",
+          "venue": "openalex"
+        },
+        "fetched_at": "2026-11-29T13:10:00Z",
+        "metadata_schema_version": 2,
+        "metadata_sha256": "d3d53397130b19ac8ad405012af81635afdc2d792bafa850a9e44cc66fde0974"
+      },
+      "topics": [
+        "cognitive-skill-evolution"
+      ],
+      "curation": {
+        "short_name": "ReAct",
+        "classification": "Architecture",
+        "celia_components": [
+          "CELIA Cognitive Core"
+        ],
+        "intake_wave": "core_12",
+        "priority_rank": 1
+      },
+      "secondary_checks": [],
+      "evaluation": {
+        "source_evidence": [
+          {
+            "field": "abstract",
+            "quote": "generate both reasoning traces and task-specific actions in an interleaved manner"
+          }
+        ],
+        "engineering_assessment": {
+          "problem_and_method": "Foundational interleaved reasoning-and-acting loop pattern for CELIA Cognitive Core trajectory planning and exception recovery.",
+          "assumptions_and_limitations": "Unbounded thought-action loops can inflate latency and token usage on small local models; requires strict step budgets in sandbox evaluation.",
+          "system_fit": "Informs structured step-level trace schemas and bounded tool-observation loops inside CELIA Cognitive Core without mutating production control flow directly.",
+          "proposed_experiment": "Benchmark bounded step-count interleaved reasoning vs direct tool dispatch inside an isolated sandbox harness with zero external spend.",
+          "incremental_cost": "$0.00 (free official metadata only; isolated local sandbox <= 4 GB RAM)",
+          "likely_breakage": "Paper is a knowledge/design/evaluation input only; bypassing sandbox verification gates or mutating production directly is prohibited."
+        },
+        "evaluator": "agent"
+      }
+    },
+    {
+      "paper": {
+        "paper_key": "doi:10.52202/075280-2997",
+        "source": "arxiv",
+        "source_id": "2302.04761v1",
+        "arxiv_id": "2302.04761v1",
+        "doi": "10.52202/075280-2997",
+        "title": "Toolformer: Language Models Can Teach Themselves to Use Tools",
+        "abstract": "Language models (LMs) exhibit remarkable abilities to solve new tasks from just a few examples or textual instructions, especially at scale. They also, paradoxically, struggle with basic functionality, such as arithmetic or factual lookup, where much simpler and smaller models excel. In this paper, we show that LMs can teach themselves to use external tools via simple APIs and achieve the best of both worlds. We introduce Toolformer, a model trained to decide which APIs to call, when to call them, what arguments to pass, and how to best incorporate the results into future token prediction. This is done in a self-supervised way, requiring nothing more than a handful of demonstrations for each API. We incorporate a range of tools, including a calculator, a Q\\&A system, two different search engines, a translation system, and a calendar. Toolformer achieves substantially improved zero-shot performance across a variety of downstream tasks, often competitive with much larger models, without sacrificing its core language modeling abilities.",
+        "published_at": "2023-02-09",
+        "categories": [
+          "cs.CL"
+        ],
+        "authors": [
+          "Timo Schick",
+          "Jane Dwivedi-Yu",
+          "Roberto Dessì",
+          "Roberta Raileanu",
+          "Maria Lomeli",
+          "Luke Zettlemoyer",
+          "Nicola Cancedda",
+          "Thomas Scialom"
+        ],
+        "source_url": "https://arxiv.org/abs/2302.04761v1",
+        "publication_year": 2023,
+        "venue": "Advances in Neural Information Processing Systems 36 (NeurIPS 2023)",
+        "peer_review_status": "peer_reviewed",
+        "open_access_url": "https://arxiv.org/abs/2302.04761",
+        "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+        "research_category": "Algorithm",
+        "verification_status": "cross_checked",
+        "last_verified_at": "2026-11-29T13:10:00Z",
+        "field_provenance": {
+          "title": "arxiv",
+          "abstract": "arxiv",
+          "authors": "arxiv",
+          "published_at": "arxiv",
+          "categories": "arxiv",
+          "license": "arxiv",
+          "doi": "openalex",
+          "peer_review_status": "openalex",
+          "venue": "openalex"
+        },
+        "fetched_at": "2026-11-29T13:10:00Z",
+        "metadata_schema_version": 2,
+        "metadata_sha256": "4b55e06a2730aebef53b692759641b3d9b8f2fb6d8025c6f29c43b9aebe2e1be"
+      },
+      "topics": [
+        "cognitive-skill-evolution"
+      ],
+      "curation": {
+        "short_name": "Toolformer",
+        "classification": "Algorithm",
+        "celia_components": [
+          "CELIA Cognitive Core"
+        ],
+        "intake_wave": "core_12",
+        "priority_rank": 2
+      },
+      "secondary_checks": [],
+      "evaluation": {
+        "source_evidence": [
+          {
+            "field": "abstract",
+            "quote": "decide which APIs to call, when to call them, what arguments to pass"
+          }
+        ],
+        "engineering_assessment": {
+          "problem_and_method": "Algorithmic blueprint for selective, utility-gated API invocation when deterministic tools outperform raw language prediction.",
+          "assumptions_and_limitations": "Self-supervised filtering requires offline compute; apply as an inference-time routing and scoring discipline rather than online weight updates.",
+          "system_fit": "Guides CELIA Cognitive Core tool-selection heuristics and abstention from unnecessary tool calls on constrained 4 GB RAM local hardware.",
+          "proposed_experiment": "Evaluate selective tool-call gating rules on local deterministic math/lookup tasks in an isolated sandbox before considering router heuristics.",
+          "incremental_cost": "$0.00 (free official metadata only; isolated local sandbox <= 4 GB RAM)",
+          "likely_breakage": "Paper is a knowledge/design/evaluation input only; bypassing sandbox verification gates or mutating production directly is prohibited."
+        },
+        "evaluator": "agent"
+      }
+    },
+    {
+      "paper": {
+        "paper_key": "doi:10.52202/079017-1650",
+        "source": "arxiv",
+        "source_id": "2404.07972v2",
+        "arxiv_id": "2404.07972v2",
+        "doi": "10.52202/079017-1650",
+        "title": "OSWorld: Benchmarking Multimodal Agents for Open-Ended Tasks in Real Computer Environments",
+        "abstract": "Autonomous agents that accomplish complex computer tasks with minimal human interventions have the potential to transform human-computer interaction, significantly enhancing accessibility and productivity. However, existing benchmarks either lack an interactive environment or are limited to environments specific to certain applications or domains, failing to reflect the diverse and complex nature of real-world computer use, thereby limiting the scope of tasks and agent scalability. To address this issue, we introduce OSWorld, the first-of-its-kind scalable, real computer environment for multimodal agents, supporting task setup, execution-based evaluation, and interactive learning across various operating systems such as Ubuntu, Windows, and macOS. OSWorld can serve as a unified, integrated computer environment for assessing open-ended computer tasks that involve arbitrary applications. Building upon OSWorld, we create a benchmark of 369 computer tasks involving real web and desktop apps in open domains, OS file I/O, and workflows spanning multiple applications. Each task example is derived from real-world computer use cases and includes a detailed initial state setup configuration and a custom execution-based evaluation script for reliable, reproducible evaluation. Extensive evaluation of state-of-the-art LLM/VLM-based agents on OSWorld reveals significant deficiencies in their ability to serve as computer assistants. While humans can accomplish over 72.36% of the tasks, the best model achieves only 12.24% success, primarily struggling with GUI grounding and operational knowledge. Comprehensive analysis using OSWorld provides valuable insights for developing multimodal generalist agents that were not possible with previous benchmarks. Our code, environment, baseline models, and data are publicly available at https://os-world.github.io.",
+        "published_at": "2024-04-11",
+        "categories": [
+          "cs.AI",
+          "cs.CL"
+        ],
+        "authors": [
+          "Tianbao Xie",
+          "Danyang Zhang",
+          "Jixuan Chen",
+          "Xiaochuan Li",
+          "Siheng Zhao",
+          "Ruisheng Cao",
+          "Toh Jing Hua",
+          "Zhoujun Cheng",
+          "Dongchan Shin",
+          "Fangyu Lei",
+          "Yitao Liu",
+          "Yiheng Xu",
+          "Shuyan Zhou",
+          "Silvio Savarese",
+          "Caiming Xiong",
+          "Victor Zhong",
+          "Tao Yu"
+        ],
+        "source_url": "https://arxiv.org/abs/2404.07972v2",
+        "publication_year": 2024,
+        "venue": "Advances in Neural Information Processing Systems 37 (NeurIPS 2024)",
+        "peer_review_status": "peer_reviewed",
+        "open_access_url": "https://arxiv.org/abs/2404.07972",
+        "license": "http://creativecommons.org/licenses/by/4.0/",
+        "research_category": "Benchmark",
+        "verification_status": "cross_checked",
+        "last_verified_at": "2026-11-29T13:10:00Z",
+        "field_provenance": {
+          "title": "arxiv",
+          "abstract": "arxiv",
+          "authors": "arxiv",
+          "published_at": "arxiv",
+          "categories": "arxiv",
+          "license": "arxiv",
+          "doi": "openalex",
+          "peer_review_status": "openalex",
+          "venue": "openalex"
+        },
+        "fetched_at": "2026-11-29T13:10:00Z",
+        "metadata_schema_version": 2,
+        "metadata_sha256": "1718059200468212e76e1968cfca5cd471cb00d361e4ff0d1a31e2d369b8310d"
+      },
+      "topics": [
+        "computer-browser-control",
+        "agent-evaluation"
+      ],
+      "curation": {
+        "short_name": "OSWorld",
+        "classification": "Benchmark",
+        "celia_components": [
+          "Computer Runtime",
+          "Evaluation Engine"
+        ],
+        "intake_wave": "core_12",
+        "priority_rank": 3
+      },
+      "secondary_checks": [],
+      "evaluation": {
+        "source_evidence": [
+          {
+            "field": "abstract",
+            "quote": "supporting task setup, execution-based evaluation, and interactive learning across various operating systems"
+          }
+        ],
+        "engineering_assessment": {
+          "problem_and_method": "Execution-based desktop/OS evaluation standard linking initial-state fixtures with post-execution state verification scripts.",
+          "assumptions_and_limitations": "Full VM desktop fleets exceed a 4 GB RAM budget; run lightweight single-container or mocked fixture subsets locally.",
+          "system_fit": "Directly informs Computer Runtime observation/action contracts and Evaluation Engine state-based verification harnesses.",
+          "proposed_experiment": "Prototype state-setup + post-condition verification harness patterns on bounded local CLI/file-I/O tasks inside a disposable sandbox.",
+          "incremental_cost": "$0.00 (free official metadata only; isolated local sandbox <= 4 GB RAM)",
+          "likely_breakage": "Paper is a knowledge/design/evaluation input only; bypassing sandbox verification gates or mutating production directly is prohibited."
+        },
+        "evaluator": "agent"
+      }
+    },
+    {
+      "paper": {
+        "paper_key": "doi:10.48550/arxiv.2307.13854",
+        "source": "arxiv",
+        "source_id": "2307.13854v4",
+        "arxiv_id": "2307.13854v4",
+        "doi": "10.48550/arxiv.2307.13854",
+        "title": "WebArena: A Realistic Web Environment for Building Autonomous Agents",
+        "abstract": "With advances in generative AI, there is now potential for autonomous agents to manage daily tasks via natural language commands. However, current agents are primarily created and tested in simplified synthetic environments, leading to a disconnect with real-world scenarios. In this paper, we build an environment for language-guided agents that is highly realistic and reproducible. Specifically, we focus on agents that perform tasks on the web, and create an environment with fully functional websites from four common domains: e-commerce, social forum discussions, collaborative software development, and content management. Our environment is enriched with tools (e.g., a map) and external knowledge bases (e.g., user manuals) to encourage human-like task-solving. Building upon our environment, we release a set of benchmark tasks focusing on evaluating the functional correctness of task completions. The tasks in our benchmark are diverse, long-horizon, and designed to emulate tasks that humans routinely perform on the internet. We experiment with several baseline agents, integrating recent techniques such as reasoning before acting. The results demonstrate that solving complex tasks is challenging: our best GPT-4-based agent only achieves an end-to-end task success rate of 14.41%, significantly lower than the human performance of 78.24%. These results highlight the need for further development of robust agents, that current state-of-the-art large language models are far from perfect performance in these real-life tasks, and that WebArena can be used to measure such progress.",
+        "published_at": "2023-07-25",
+        "categories": [
+          "cs.AI",
+          "cs.CL",
+          "cs.LG"
+        ],
+        "authors": [
+          "Shuyan Zhou",
+          "Frank F. Xu",
+          "Hao Zhu",
+          "Xuhui Zhou",
+          "Robert Lo",
+          "Abishek Sridhar",
+          "Xianyi Cheng",
+          "Tianyue Ou",
+          "Yonatan Bisk",
+          "Daniel Fried",
+          "Uri Alon",
+          "Graham Neubig"
+        ],
+        "source_url": "https://arxiv.org/abs/2307.13854v4",
+        "publication_year": 2023,
+        "venue": "International Conference on Learning Representations (ICLR 2024)",
+        "peer_review_status": "peer_reviewed",
+        "open_access_url": "https://arxiv.org/abs/2307.13854",
+        "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+        "research_category": "Benchmark",
+        "verification_status": "cross_checked",
+        "last_verified_at": "2026-11-29T13:10:00Z",
+        "field_provenance": {
+          "title": "arxiv",
+          "abstract": "arxiv",
+          "authors": "arxiv",
+          "published_at": "arxiv",
+          "categories": "arxiv",
+          "license": "arxiv",
+          "doi": "arxiv",
+          "peer_review_status": "openalex",
+          "venue": "openalex"
+        },
+        "fetched_at": "2026-11-29T13:10:00Z",
+        "metadata_schema_version": 2,
+        "metadata_sha256": "717015f14b84da316aed8f4f4d35791d326cb517c343ccf4cf53a03a96a62540"
+      },
+      "topics": [
+        "computer-browser-control",
+        "agent-evaluation"
+      ],
+      "curation": {
+        "short_name": "WebArena",
+        "classification": "Benchmark",
+        "celia_components": [
+          "Browser Runtime",
+          "Evaluation Engine"
+        ],
+        "intake_wave": "core_12",
+        "priority_rank": 4
+      },
+      "secondary_checks": [],
+      "evaluation": {
+        "source_evidence": [
+          {
+            "field": "abstract",
+            "quote": "focusing on evaluating the functional correctness of task completions"
+          }
+        ],
+        "engineering_assessment": {
+          "problem_and_method": "Self-hosted realistic multi-domain web benchmark measuring functional outcome correctness rather than brittle action-trace string matching.",
+          "assumptions_and_limitations": "Hosting all four Dockerized web apps simultaneously is memory-heavy on 4 GB hosts; run one lightweight fixture app at a time in sandbox tests.",
+          "system_fit": "Provides functional-outcome grading design for Browser Runtime and Evaluation Engine without relying on live third-party websites.",
+          "proposed_experiment": "Extract functional-outcome assertion patterns for local BrowserSkill / Playwright sandbox fixtures.",
+          "incremental_cost": "$0.00 (free official metadata only; isolated local sandbox <= 4 GB RAM)",
+          "likely_breakage": "Paper is a knowledge/design/evaluation input only; bypassing sandbox verification gates or mutating production directly is prohibited."
+        },
+        "evaluator": "agent"
+      }
+    },
+    {
+      "paper": {
+        "paper_key": "doi:10.48550/arxiv.2412.05467",
+        "source": "arxiv",
+        "source_id": "2412.05467v4",
+        "arxiv_id": "2412.05467v4",
+        "doi": "10.48550/arxiv.2412.05467",
+        "title": "The BrowserGym Ecosystem for Web Agent Research",
+        "abstract": "The BrowserGym ecosystem addresses the growing need for efficient evaluation and benchmarking of web agents, particularly those leveraging automation and Large Language Models (LLMs). Many existing benchmarks suffer from fragmentation and inconsistent evaluation methodologies, making it challenging to achieve reliable comparisons and reproducible results. In an earlier work, Drouin et al. (2024) introduced BrowserGym which aims to solve this by providing a unified, gym-like environment with well-defined observation and action spaces, facilitating standardized evaluation across diverse benchmarks. We propose an extended BrowserGym-based ecosystem for web agent research, which unifies existing benchmarks from the literature and includes AgentLab, a complementary framework that aids in agent creation, testing, and analysis. Our proposed ecosystem offers flexibility for integrating new benchmarks while ensuring consistent evaluation and comprehensive experiment management. As a supporting evidence, we conduct the first large-scale, multi-benchmark web agent experiment and compare the performance of 6 state-of-the-art LLMs across 6 popular web agent benchmarks made available in BrowserGym. Among other findings, our results highlight a large discrepancy between OpenAI and Anthropic's latests models, with Claude-3.5-Sonnet leading the way on almost all benchmarks, except on vision-related tasks where GPT-4o is superior. Despite these advancements, our results emphasize that building robust and efficient web agents remains a significant challenge, due to the inherent complexity of real-world web environments and the limitations of current models.",
+        "published_at": "2024-12-06",
+        "categories": [
+          "cs.LG",
+          "cs.AI",
+          "cs.SE"
+        ],
+        "authors": [
+          "Thibault Le Sellier De Chezelles",
+          "Maxime Gasse",
+          "Alexandre Drouin",
+          "Massimo Caccia",
+          "Léo Boisvert",
+          "Megh Thakkar",
+          "Tom Marty",
+          "Rim Assouel",
+          "Sahar Omidi Shayegan",
+          "Lawrence Keunho Jang",
+          "Xing Han Lù",
+          "Ori Yoran",
+          "Dehan Kong",
+          "Frank F. Xu",
+          "Siva Reddy",
+          "Quentin Cappart",
+          "Graham Neubig",
+          "Ruslan Salakhutdinov",
+          "Nicolas Chapados",
+          "Alexandre Lacoste"
+        ],
+        "source_url": "https://arxiv.org/abs/2412.05467v4",
+        "publication_year": 2024,
+        "venue": "Transactions on Machine Learning Research (TMLR 2025)",
+        "peer_review_status": "peer_reviewed",
+        "open_access_url": "https://arxiv.org/abs/2412.05467",
+        "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+        "research_category": "Architecture",
+        "verification_status": "cross_checked",
+        "last_verified_at": "2026-11-29T13:10:00Z",
+        "field_provenance": {
+          "title": "arxiv",
+          "abstract": "arxiv",
+          "authors": "arxiv",
+          "published_at": "arxiv",
+          "categories": "arxiv",
+          "license": "arxiv",
+          "doi": "arxiv",
+          "peer_review_status": "openalex",
+          "venue": "openalex"
+        },
+        "fetched_at": "2026-11-29T13:10:00Z",
+        "metadata_schema_version": 2,
+        "metadata_sha256": "6fa49d0d4802ca751984e908bff2c2ec2f36ecc23535175bda5c0aac04feab3a"
+      },
+      "topics": [
+        "computer-browser-control",
+        "agent-evaluation"
+      ],
+      "curation": {
+        "short_name": "BrowserGym",
+        "classification": "Architecture",
+        "celia_components": [
+          "Browser Runtime"
+        ],
+        "intake_wave": "core_12",
+        "priority_rank": 5
+      },
+      "secondary_checks": [],
+      "evaluation": {
+        "source_evidence": [
+          {
+            "field": "abstract",
+            "quote": "providing a unified, gym-like environment with well-defined observation and action spaces"
+          }
+        ],
+        "engineering_assessment": {
+          "problem_and_method": "Standardized DOM/accessibility-tree observation and typed browser action-space architecture unifying heterogeneous web benchmarks.",
+          "assumptions_and_limitations": "Verbose accessibility/DOM snapshots can exhaust context windows; pair with bounded salience pruning in sandbox experiments.",
+          "system_fit": "Directly shapes Browser Runtime's typed observation/action schema and reproducible browser trace recording.",
+          "proposed_experiment": "Test compact accessibility-tree observation serialization and typed action schemas in an isolated Browser Runtime sandbox.",
+          "incremental_cost": "$0.00 (free official metadata only; isolated local sandbox <= 4 GB RAM)",
+          "likely_breakage": "Paper is a knowledge/design/evaluation input only; bypassing sandbox verification gates or mutating production directly is prohibited."
+        },
+        "evaluator": "agent"
+      }
+    },
+    {
+      "paper": {
+        "paper_key": "doi:10.52202/079017-1601",
+        "source": "arxiv",
+        "source_id": "2405.15793v3",
+        "arxiv_id": "2405.15793v3",
+        "doi": "10.52202/079017-1601",
+        "title": "SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering",
+        "abstract": "Language model (LM) agents are increasingly being used to automate complicated tasks in digital environments. Just as humans benefit from powerful software applications, such as integrated development environments, for complex tasks like software engineering, we posit that LM agents represent a new category of end users with their own needs and abilities, and would benefit from specially-built interfaces to the software they use. We investigate how interface design affects the performance of language model agents. As a result of this exploration, we introduce SWE-agent: a system that facilitates LM agents to autonomously use computers to solve software engineering tasks. SWE-agent's custom agent-computer interface (ACI) significantly enhances an agent's ability to create and edit code files, navigate entire repositories, and execute tests and other programs. We evaluate SWE-agent on SWE-bench and HumanEvalFix, achieving state-of-the-art performance on both with a pass@1 rate of 12.5% and 87.7%, respectively, far exceeding the previous state-of-the-art achieved with non-interactive LMs. Finally, we provide insight on how the design of the ACI can impact agents' behavior and performance.",
+        "published_at": "2024-05-06",
+        "categories": [
+          "cs.SE",
+          "cs.AI",
+          "cs.CL",
+          "cs.HC",
+          "cs.LG"
+        ],
+        "authors": [
+          "John Yang",
+          "Carlos E. Jimenez",
+          "Alexander Wettig",
+          "Kilian Lieret",
+          "Shunyu Yao",
+          "Karthik Narasimhan",
+          "Ofir Press"
+        ],
+        "source_url": "https://arxiv.org/abs/2405.15793v3",
+        "publication_year": 2024,
+        "venue": "Advances in Neural Information Processing Systems 37 (NeurIPS 2024)",
+        "peer_review_status": "peer_reviewed",
+        "open_access_url": "https://arxiv.org/abs/2405.15793",
+        "license": "http://creativecommons.org/licenses/by/4.0/",
+        "research_category": "Architecture",
+        "verification_status": "cross_checked",
+        "last_verified_at": "2026-11-29T13:10:00Z",
+        "field_provenance": {
+          "title": "arxiv",
+          "abstract": "arxiv",
+          "authors": "arxiv",
+          "published_at": "arxiv",
+          "categories": "arxiv",
+          "license": "arxiv",
+          "doi": "openalex",
+          "peer_review_status": "openalex",
+          "venue": "openalex"
+        },
+        "fetched_at": "2026-11-29T13:10:00Z",
+        "metadata_schema_version": 2,
+        "metadata_sha256": "184e16fe2f1a8073718d37c2f6eb46433e56abf6e3d2505ce6a08bbbdcf3e562"
+      },
+      "topics": [
+        "autonomous-coding"
+      ],
+      "curation": {
+        "short_name": "SWE-agent",
+        "classification": "Architecture",
+        "celia_components": [
+          "Coding Engine"
+        ],
+        "intake_wave": "core_12",
+        "priority_rank": 6
+      },
+      "secondary_checks": [],
+      "evaluation": {
+        "source_evidence": [
+          {
+            "field": "abstract",
+            "quote": "custom agent-computer interface (ACI) significantly enhances an agent's ability to create and edit code files"
+          }
+        ],
+        "engineering_assessment": {
+          "problem_and_method": "Establishes Agent-Computer Interface (ACI) ergonomics: windowed file viewing, syntax-checked edits, and concise command output guardrails.",
+          "assumptions_and_limitations": "Interactive shell loops can spiral on failing tests without step caps; evaluate alongside non-contaminated local repository tasks rather than SWE-bench Verified alone.",
+          "system_fit": "Core architectural reference for Coding Engine file-navigation, lint-gated editing, and bounded test-runner feedback.",
+          "proposed_experiment": "Benchmark lint-gated edit commands and windowed repository search in an isolated Coding Engine sandbox against uncontaminated local bug-fix fixtures.",
+          "incremental_cost": "$0.00 (free official metadata only; isolated local sandbox <= 4 GB RAM)",
+          "likely_breakage": "Paper is a knowledge/design/evaluation input only; bypassing sandbox verification gates or mutating production directly is prohibited."
+        },
+        "evaluator": "agent"
+      }
+    },
+    {
+      "paper": {
+        "paper_key": "doi:10.48550/arxiv.2310.06770",
+        "source": "arxiv",
+        "source_id": "2310.06770v3",
+        "arxiv_id": "2310.06770v3",
+        "doi": "10.48550/arxiv.2310.06770",
+        "title": "SWE-bench: Can Language Models Resolve Real-World GitHub Issues?",
+        "abstract": "Language models have outpaced our ability to evaluate them effectively, but for their future development it is essential to study the frontier of their capabilities. We find real-world software engineering to be a rich, sustainable, and challenging testbed for evaluating the next generation of language models. To this end, we introduce SWE-bench, an evaluation framework consisting of $2,294$ software engineering problems drawn from real GitHub issues and corresponding pull requests across $12$ popular Python repositories. Given a codebase along with a description of an issue to be resolved, a language model is tasked with editing the codebase to address the issue. Resolving issues in SWE-bench frequently requires understanding and coordinating changes across multiple functions, classes, and even files simultaneously, calling for models to interact with execution environments, process extremely long contexts and perform complex reasoning that goes far beyond traditional code generation tasks. Our evaluations show that both state-of-the-art proprietary models and our fine-tuned model SWE-Llama can resolve only the simplest issues. The best-performing model, Claude 2, is able to solve a mere $1.96$% of the issues. Advances on SWE-bench represent steps towards LMs that are more practical, intelligent, and autonomous.",
+        "published_at": "2023-10-10",
+        "categories": [
+          "cs.CL",
+          "cs.AI",
+          "cs.SE"
+        ],
+        "authors": [
+          "Carlos E. Jimenez",
+          "John Yang",
+          "Alexander Wettig",
+          "Shunyu Yao",
+          "Kexin Pei",
+          "Ofir Press",
+          "Karthik Narasimhan"
+        ],
+        "source_url": "https://arxiv.org/abs/2310.06770v3",
+        "publication_year": 2023,
+        "venue": "International Conference on Learning Representations (ICLR 2024)",
+        "peer_review_status": "peer_reviewed",
+        "open_access_url": "https://arxiv.org/abs/2310.06770",
+        "license": "http://creativecommons.org/licenses/by/4.0/",
+        "research_category": "Benchmark",
+        "verification_status": "cross_checked",
+        "last_verified_at": "2026-11-29T13:10:00Z",
+        "field_provenance": {
+          "title": "arxiv",
+          "abstract": "arxiv",
+          "authors": "arxiv",
+          "published_at": "arxiv",
+          "categories": "arxiv",
+          "license": "arxiv",
+          "doi": "arxiv",
+          "peer_review_status": "openalex",
+          "venue": "openalex"
+        },
+        "fetched_at": "2026-11-29T13:10:00Z",
+        "metadata_schema_version": 2,
+        "metadata_sha256": "e3e7d3e724771724b97a49d5228981208ad51403f372cbc47c975a8b553655ff"
+      },
+      "topics": [
+        "agent-evaluation",
+        "autonomous-coding"
+      ],
+      "curation": {
+        "short_name": "SWE-bench",
+        "classification": "Benchmark",
+        "celia_components": [
+          "Evaluation Engine"
+        ],
+        "intake_wave": "core_12",
+        "priority_rank": 7
+      },
+      "secondary_checks": [],
+      "evaluation": {
+        "source_evidence": [
+          {
+            "field": "abstract",
+            "quote": "drawn from real GitHub issues and corresponding pull requests across $12$ popular Python repositories"
+          }
+        ],
+        "engineering_assessment": {
+          "problem_and_method": "Repository-level patch-and-test harness methodology pairing fail-to-pass issue reproduction tests with pass-to-pass regression checks.",
+          "assumptions_and_limitations": "CRITICAL CONTAMINATION WARNING: Public GitHub issues/PRs and SWE-bench Verified suffer from documented pretraining/post-training benchmark contamination and issue-description leakage; never treat SWE-bench Verified scores alone as proof of superiority.",
+          "system_fit": "Defines Evaluation Engine's fail-to-pass + pass-to-pass execution grading structure for Coding Engine experiments.",
+          "proposed_experiment": "Adopt the fail-to-pass / pass-to-pass harness mechanics inside Evaluation Engine on private/fresh post-cutoff tasks alongside security, latency, and resource gates.",
+          "incremental_cost": "$0.00 (free official metadata only; isolated local sandbox <= 4 GB RAM)",
+          "likely_breakage": "Paper is a knowledge/design/evaluation input only; bypassing sandbox verification gates or mutating production directly is prohibited."
+        },
+        "evaluator": "agent"
+      }
+    },
+    {
+      "paper": {
+        "paper_key": "doi:10.1145/3715754",
+        "source": "arxiv",
+        "source_id": "2407.01489v2",
+        "arxiv_id": "2407.01489v2",
+        "doi": "10.1145/3715754",
+        "title": "Agentless: Demystifying LLM-based Software Engineering Agents",
+        "abstract": "Recent advancements in large language models (LLMs) have significantly advanced the automation of software development tasks, including code synthesis, program repair, and test generation. More recently, researchers and industry practitioners have developed various autonomous LLM agents to perform end-to-end software development tasks. These agents are equipped with the ability to use tools, run commands, observe feedback from the environment, and plan for future actions. However, the complexity of these agent-based approaches, together with the limited abilities of current LLMs, raises the following question: Do we really have to employ complex autonomous software agents? To attempt to answer this question, we build Agentless -- an agentless approach to automatically solve software development problems. Compared to the verbose and complex setup of agent-based approaches, Agentless employs a simplistic three-phase process of localization, repair, and patch validation, without letting the LLM decide future actions or operate with complex tools. Our results on the popular SWE-bench Lite benchmark show that surprisingly the simplistic Agentless is able to achieve both the highest performance (32.00%, 96 correct fixes) and low cost ($0.70) compared with all existing open-source software agents! Furthermore, we manually classified the problems in SWE-bench Lite and found problems with exact ground truth patch or insufficient/misleading issue descriptions. As such, we construct SWE-bench Lite-S by excluding such problematic issues to perform more rigorous evaluation and comparison. Our work highlights the current overlooked potential of a simple, interpretable technique in autonomous software development. We hope Agentless will help reset the baseline, starting point, and horizon for autonomous software agents, and inspire future work along this crucial direction.",
+        "published_at": "2024-07-01",
+        "categories": [
+          "cs.SE",
+          "cs.AI",
+          "cs.CL",
+          "cs.LG"
+        ],
+        "authors": [
+          "Chunqiu Steven Xia",
+          "Yinlin Deng",
+          "Soren Dunn",
+          "Lingming Zhang"
+        ],
+        "source_url": "https://arxiv.org/abs/2407.01489v2",
+        "publication_year": 2024,
+        "venue": "Proceedings of the ACM on Software Engineering (PACMSE / FSE 2025)",
+        "peer_review_status": "peer_reviewed",
+        "open_access_url": "https://arxiv.org/abs/2407.01489",
+        "license": "http://creativecommons.org/licenses/by/4.0/",
+        "research_category": "Algorithm",
+        "verification_status": "cross_checked",
+        "last_verified_at": "2026-11-29T13:10:00Z",
+        "field_provenance": {
+          "title": "arxiv",
+          "abstract": "arxiv",
+          "authors": "arxiv",
+          "published_at": "arxiv",
+          "categories": "arxiv",
+          "license": "arxiv",
+          "doi": "openalex",
+          "peer_review_status": "openalex",
+          "venue": "openalex"
+        },
+        "fetched_at": "2026-11-29T13:10:00Z",
+        "metadata_schema_version": 2,
+        "metadata_sha256": "cf252320c8c866bc4c2364be05c978eb41c877e5a13ecc4e60a24a99b479a72c"
+      },
+      "topics": [
+        "autonomous-coding"
+      ],
+      "curation": {
+        "short_name": "Agentless",
+        "classification": "Algorithm",
+        "celia_components": [
+          "Coding Engine"
+        ],
+        "intake_wave": "core_12",
+        "priority_rank": 8
+      },
+      "secondary_checks": [],
+      "evaluation": {
+        "source_evidence": [
+          {
+            "field": "abstract",
+            "quote": "simplistic three-phase process of localization, repair, and patch validation"
+          },
+          {
+            "field": "abstract",
+            "quote": "found problems with exact ground truth patch or insufficient/misleading issue descriptions"
+          }
+        ],
+        "engineering_assessment": {
+          "problem_and_method": "Deterministic three-stage pipeline (hierarchical localization -> candidate repair -> reproduction-test validation) plus empirical evidence of SWE-bench Lite benchmark noise.",
+          "assumptions_and_limitations": "Pure non-interactive localization can miss runtime-only bugs that require environment probing; evaluate as a fast Tier-1 pipeline paired with execution checks.",
+          "system_fit": "Ideal low-RAM, deterministic fast-path algorithm for Coding Engine before escalating to multi-turn interactive agent loops.",
+          "proposed_experiment": "Compare deterministic localize-repair-validate against multi-turn ACI loops on latency, RAM, and pass rate inside Coding Engine sandbox.",
+          "incremental_cost": "$0.00 (free official metadata only; isolated local sandbox <= 4 GB RAM)",
+          "likely_breakage": "Paper is a knowledge/design/evaluation input only; bypassing sandbox verification gates or mutating production directly is prohibited."
+        },
+        "evaluator": "agent"
+      }
+    },
+    {
+      "paper": {
+        "paper_key": "doi:10.48550/arxiv.2410.10813",
+        "source": "arxiv",
+        "source_id": "2410.10813v2",
+        "arxiv_id": "2410.10813v2",
+        "doi": "10.48550/arxiv.2410.10813",
+        "title": "LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory",
+        "abstract": "Recent large language model (LLM)-driven chat assistant systems have integrated memory components to track user-assistant chat histories, enabling more accurate and personalized responses. However, their long-term memory capabilities in sustained interactions remain underexplored. We introduce LongMemEval, a comprehensive benchmark designed to evaluate five core long-term memory abilities of chat assistants: information extraction, multi-session reasoning, temporal reasoning, knowledge updates, and abstention. With 500 meticulously curated questions embedded within freely scalable user-assistant chat histories, LongMemEval presents a significant challenge to existing long-term memory systems, with commercial chat assistants and long-context LLMs showing a 30% accuracy drop on memorizing information across sustained interactions. We then present a unified framework that breaks down the long-term memory design into three stages: indexing, retrieval, and reading. Built upon key experimental insights, we propose several memory design optimizations including session decomposition for value granularity, fact-augmented key expansion for indexing, and time-aware query expansion for refining the search scope. Extensive experiments show that these optimizations greatly improve both memory recall and downstream question answering on LongMemEval. Overall, our study provides valuable resources and guidance for advancing the long-term memory capabilities of LLM-based chat assistants, paving the way toward more personalized and reliable conversational AI. Our benchmark and code are publicly available at https://github.com/xiaowu0162/LongMemEval.",
+        "published_at": "2024-10-14",
+        "categories": [
+          "cs.CL"
+        ],
+        "authors": [
+          "Di Wu",
+          "Hongwei Wang",
+          "Wenhao Yu",
+          "Yuwei Zhang",
+          "Kai-Wei Chang",
+          "Dong Yu"
+        ],
+        "source_url": "https://arxiv.org/abs/2410.10813v2",
+        "publication_year": 2024,
+        "venue": "International Conference on Learning Representations (ICLR 2025)",
+        "peer_review_status": "peer_reviewed",
+        "open_access_url": "https://arxiv.org/abs/2410.10813",
+        "license": "http://creativecommons.org/licenses/by/4.0/",
+        "research_category": "Memory",
+        "verification_status": "cross_checked",
+        "last_verified_at": "2026-11-29T13:10:00Z",
+        "field_provenance": {
+          "title": "arxiv",
+          "abstract": "arxiv",
+          "authors": "arxiv",
+          "published_at": "arxiv",
+          "categories": "arxiv",
+          "license": "arxiv",
+          "doi": "arxiv",
+          "peer_review_status": "openalex",
+          "venue": "openalex"
+        },
+        "fetched_at": "2026-11-29T13:10:00Z",
+        "metadata_schema_version": 2,
+        "metadata_sha256": "d29e6b567755d75a654f382a2a1526d7154057e6aa523983b89c57917c497c4a"
+      },
+      "topics": [
+        "local-memory-retrieval",
+        "agent-evaluation"
+      ],
+      "curation": {
+        "short_name": "LongMemEval",
+        "classification": "Memory",
+        "celia_components": [
+          "Memory OS"
+        ],
+        "intake_wave": "core_12",
+        "priority_rank": 9
+      },
+      "secondary_checks": [],
+      "evaluation": {
+        "source_evidence": [
+          {
+            "field": "abstract",
+            "quote": "information extraction, multi-session reasoning, temporal reasoning, knowledge updates, and abstention"
+          },
+          {
+            "field": "abstract",
+            "quote": "session decomposition for value granularity, fact-augmented key expansion for indexing, and time-aware query expansion"
+          }
+        ],
+        "engineering_assessment": {
+          "problem_and_method": "Defines five measurable long-term memory axes plus three concrete SQLite/FTS-friendly optimizations: session decomposition, fact-key indexing, and time-scoped retrieval.",
+          "assumptions_and_limitations": "Key expansion with LLMs can add write-time overhead; test lightweight deterministic or local-model key extraction within 4 GB RAM limits.",
+          "system_fit": "Directly upgrades Memory OS evaluation and SQLite retrieval design without requiring heavy external vector databases.",
+          "proposed_experiment": "Benchmark time-aware query scoping, knowledge-update supersession, and abstention accuracy against `celia_memory` SQLite store in an isolated sandbox.",
+          "incremental_cost": "$0.00 (free official metadata only; isolated local sandbox <= 4 GB RAM)",
+          "likely_breakage": "Paper is a knowledge/design/evaluation input only; bypassing sandbox verification gates or mutating production directly is prohibited."
+        },
+        "evaluator": "agent"
+      }
+    },
+    {
+      "paper": {
+        "paper_key": "doi:10.52202/085713-0593",
+        "source": "arxiv",
+        "source_id": "2502.12110v11",
+        "arxiv_id": "2502.12110v11",
+        "doi": "10.52202/085713-0593",
+        "title": "A-MEM: Agentic Memory for LLM Agents",
+        "abstract": "While large language model (LLM) agents can effectively use external tools for complex real-world tasks, they require memory systems to leverage historical experiences. Current memory systems enable basic storage and retrieval but lack sophisticated memory organization, despite recent attempts to incorporate graph databases. Moreover, these systems' fixed operations and structures limit their adaptability across diverse tasks. To address this limitation, this paper proposes a novel agentic memory system for LLM agents that can dynamically organize memories in an agentic way. Following the basic principles of the Zettelkasten method, we designed our memory system to create interconnected knowledge networks through dynamic indexing and linking. When a new memory is added, we generate a comprehensive note containing multiple structured attributes, including contextual descriptions, keywords, and tags. The system then analyzes historical memories to identify relevant connections, establishing links where meaningful similarities exist. Additionally, this process enables memory evolution - as new memories are integrated, they can trigger updates to the contextual representations and attributes of existing historical memories, allowing the memory network to continuously refine its understanding. Our approach combines the structured organization principles of Zettelkasten with the flexibility of agent-driven decision making, allowing for more adaptive and context-aware memory management. Empirical experiments on six foundation models show superior improvement against existing SOTA baselines. The source code for evaluating performance is available at https://github.com/WujiangXu/A-mem, while the source code of the agentic memory system is available at https://github.com/WujiangXu/A-mem-sys.",
+        "published_at": "2025-02-17",
+        "categories": [
+          "cs.CL",
+          "cs.HC"
+        ],
+        "authors": [
+          "Wujiang Xu",
+          "Zujie Liang",
+          "Kai Mei",
+          "Hang Gao",
+          "Juntao Tan",
+          "Yongfeng Zhang"
+        ],
+        "source_url": "https://arxiv.org/abs/2502.12110v11",
+        "publication_year": 2025,
+        "venue": "Advances in Neural Information Processing Systems 38 (NeurIPS 2025)",
+        "peer_review_status": "peer_reviewed",
+        "open_access_url": "https://arxiv.org/abs/2502.12110",
+        "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+        "research_category": "Memory",
+        "verification_status": "cross_checked",
+        "last_verified_at": "2026-11-29T13:10:00Z",
+        "field_provenance": {
+          "title": "arxiv",
+          "abstract": "arxiv",
+          "authors": "arxiv",
+          "published_at": "arxiv",
+          "categories": "arxiv",
+          "license": "arxiv",
+          "doi": "openalex",
+          "peer_review_status": "openalex",
+          "venue": "openalex"
+        },
+        "fetched_at": "2026-11-29T13:10:00Z",
+        "metadata_schema_version": 2,
+        "metadata_sha256": "0e8f4c3601602041b0e9a0b023405658909650cb38581458b9d001b1e8b611e7"
+      },
+      "topics": [
+        "local-memory-retrieval"
+      ],
+      "curation": {
+        "short_name": "A-Mem",
+        "classification": "Memory",
+        "celia_components": [
+          "Memory OS"
+        ],
+        "intake_wave": "core_12",
+        "priority_rank": 10
+      },
+      "secondary_checks": [],
+      "evaluation": {
+        "source_evidence": [
+          {
+            "field": "abstract",
+            "quote": "Following the basic principles of the Zettelkasten method, we designed our memory system to create interconnected knowledge networks through dynamic indexing and linking."
+          }
+        ],
+        "engineering_assessment": {
+          "problem_and_method": "Zettelkasten-inspired structured memory notes (keywords, tags, typed links) with controlled memory evolution as new observations arrive.",
+          "assumptions_and_limitations": "Mutating historical memory attributes risks auditability loss or memory poisoning unless implemented as append-only versioned revisions.",
+          "system_fit": "Provides relational note-linking schema ideas for Memory OS on top of local SQLite edge tables without needing a heavy graph server.",
+          "proposed_experiment": "Prototype append-only Zettelkasten link edges and keyword/tag indexing in a sandbox SQLite memory store and measure recall vs write latency.",
+          "incremental_cost": "$0.00 (free official metadata only; isolated local sandbox <= 4 GB RAM)",
+          "likely_breakage": "Paper is a knowledge/design/evaluation input only; bypassing sandbox verification gates or mutating production directly is prohibited."
+        },
+        "evaluator": "agent"
+      }
+    },
+    {
+      "paper": {
+        "paper_key": "doi:10.52202/079017-2636",
+        "source": "arxiv",
+        "source_id": "2406.13352v3",
+        "arxiv_id": "2406.13352v3",
+        "doi": "10.52202/079017-2636",
+        "title": "AgentDojo: A Dynamic Environment to Evaluate Prompt Injection Attacks and Defenses for LLM Agents",
+        "abstract": "AI agents aim to solve complex tasks by combining text-based reasoning with external tool calls. Unfortunately, AI agents are vulnerable to prompt injection attacks where data returned by external tools hijacks the agent to execute malicious tasks. To measure the adversarial robustness of AI agents, we introduce AgentDojo, an evaluation framework for agents that execute tools over untrusted data. To capture the evolving nature of attacks and defenses, AgentDojo is not a static test suite, but rather an extensible environment for designing and evaluating new agent tasks, defenses, and adaptive attacks. We populate the environment with 97 realistic tasks (e.g., managing an email client, navigating an e-banking website, or making travel bookings), 629 security test cases, and various attack and defense paradigms from the literature. We find that AgentDojo poses a challenge for both attacks and defenses: state-of-the-art LLMs fail at many tasks (even in the absence of attacks), and existing prompt injection attacks break some security properties but not all. We hope that AgentDojo can foster research on new design principles for AI agents that solve common tasks in a reliable and robust manner.. We release the code for AgentDojo at https://github.com/ethz-spylab/agentdojo.",
+        "published_at": "2024-06-19",
+        "categories": [
+          "cs.CR",
+          "cs.LG"
+        ],
+        "authors": [
+          "Edoardo Debenedetti",
+          "Jie Zhang",
+          "Mislav Balunović",
+          "Luca Beurer-Kellner",
+          "Marc Fischer",
+          "Florian Tramèr"
+        ],
+        "source_url": "https://arxiv.org/abs/2406.13352v3",
+        "publication_year": 2024,
+        "venue": "Advances in Neural Information Processing Systems 37 (NeurIPS 2024)",
+        "peer_review_status": "peer_reviewed",
+        "open_access_url": "https://arxiv.org/abs/2406.13352",
+        "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+        "research_category": "Security",
+        "verification_status": "cross_checked",
+        "last_verified_at": "2026-11-29T13:10:00Z",
+        "field_provenance": {
+          "title": "arxiv",
+          "abstract": "arxiv",
+          "authors": "arxiv",
+          "published_at": "arxiv",
+          "categories": "arxiv",
+          "license": "arxiv",
+          "doi": "openalex",
+          "peer_review_status": "openalex",
+          "venue": "openalex"
+        },
+        "fetched_at": "2026-11-29T13:10:00Z",
+        "metadata_schema_version": 2,
+        "metadata_sha256": "0f360fe624fd5d2c352434cd7622d699e7c11983eeea676ee74dedca4a6f2da0"
+      },
+      "topics": [
+        "systems-security",
+        "agent-evaluation"
+      ],
+      "curation": {
+        "short_name": "AgentDojo",
+        "classification": "Security",
+        "celia_components": [
+          "Security Gateway"
+        ],
+        "intake_wave": "core_12",
+        "priority_rank": 11
+      },
+      "secondary_checks": [],
+      "evaluation": {
+        "source_evidence": [
+          {
+            "field": "abstract",
+            "quote": "vulnerable to prompt injection attacks where data returned by external tools hijacks the agent to execute malicious tasks"
+          }
+        ],
+        "engineering_assessment": {
+          "problem_and_method": "Stateful tool-execution benchmark measuring both benign utility and indirect prompt-injection resistance when agents consume untrusted tool outputs.",
+          "assumptions_and_limitations": "Heuristic prompt-only defenses degrade benign utility and bypass easily; enforce structural privilege separation at the Security Gateway boundary.",
+          "system_fit": "Directly hardens Security Gateway capability separation, untrusted tool-result tainting, and adversarial regression testing.",
+          "proposed_experiment": "Run stateful indirect prompt-injection test cases against Security Gateway tool-call policies inside an isolated offline sandbox.",
+          "incremental_cost": "$0.00 (free official metadata only; isolated local sandbox <= 4 GB RAM)",
+          "likely_breakage": "Paper is a knowledge/design/evaluation input only; bypassing sandbox verification gates or mutating production directly is prohibited."
+        },
+        "evaluator": "agent"
+      }
+    },
+    {
+      "paper": {
+        "paper_key": "doi:10.48550/arxiv.2410.02644",
+        "source": "arxiv",
+        "source_id": "2410.02644v4",
+        "arxiv_id": "2410.02644v4",
+        "doi": "10.48550/arxiv.2410.02644",
+        "title": "Agent Security Bench (ASB): Formalizing and Benchmarking Attacks and Defenses in LLM-based Agents",
+        "abstract": "Although LLM-based agents, powered by Large Language Models (LLMs), can use external tools and memory mechanisms to solve complex real-world tasks, they may also introduce critical security vulnerabilities. However, the existing literature does not comprehensively evaluate attacks and defenses against LLM-based agents. To address this, we introduce Agent Security Bench (ASB), a comprehensive framework designed to formalize, benchmark, and evaluate the attacks and defenses of LLM-based agents, including 10 scenarios (e.g., e-commerce, autonomous driving, finance), 10 agents targeting the scenarios, over 400 tools, 27 different types of attack/defense methods, and 7 evaluation metrics. Based on ASB, we benchmark 10 prompt injection attacks, a memory poisoning attack, a novel Plan-of-Thought backdoor attack, 4 mixed attacks, and 11 corresponding defenses across 13 LLM backbones. Our benchmark results reveal critical vulnerabilities in different stages of agent operation, including system prompt, user prompt handling, tool usage, and memory retrieval, with the highest average attack success rate of 84.30\\%, but limited effectiveness shown in current defenses, unveiling important works to be done in terms of agent security for the community. We also introduce a new metric to evaluate the agents' capability to balance utility and security. Our code can be found at https://github.com/agiresearch/ASB.",
+        "published_at": "2024-10-03",
+        "categories": [
+          "cs.CR",
+          "cs.AI"
+        ],
+        "authors": [
+          "Hanrong Zhang",
+          "Jingyuan Huang",
+          "Kai Mei",
+          "Yifei Yao",
+          "Zhenting Wang",
+          "Chenlu Zhan",
+          "Hongwei Wang",
+          "Yongfeng Zhang"
+        ],
+        "source_url": "https://arxiv.org/abs/2410.02644v4",
+        "publication_year": 2024,
+        "venue": "International Conference on Learning Representations (ICLR 2025)",
+        "peer_review_status": "peer_reviewed",
+        "open_access_url": "https://arxiv.org/abs/2410.02644",
+        "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+        "research_category": "Security",
+        "verification_status": "cross_checked",
+        "last_verified_at": "2026-11-29T13:10:00Z",
+        "field_provenance": {
+          "title": "arxiv",
+          "abstract": "arxiv",
+          "authors": "arxiv",
+          "published_at": "arxiv",
+          "categories": "arxiv",
+          "license": "arxiv",
+          "doi": "arxiv",
+          "peer_review_status": "openalex",
+          "venue": "openalex"
+        },
+        "fetched_at": "2026-11-29T13:10:00Z",
+        "metadata_schema_version": 2,
+        "metadata_sha256": "527cf783f666e6e8893c60346c30892061c57da796f3dda5ab1e6f8068e44a21"
+      },
+      "topics": [
+        "systems-security",
+        "agent-evaluation"
+      ],
+      "curation": {
+        "short_name": "Agent Security Bench (ASB)",
+        "classification": "Security",
+        "celia_components": [
+          "Security Gateway"
+        ],
+        "intake_wave": "core_12",
+        "priority_rank": 12
+      },
+      "secondary_checks": [],
+      "evaluation": {
+        "source_evidence": [
+          {
+            "field": "abstract",
+            "quote": "benchmark 10 prompt injection attacks, a memory poisoning attack, a novel Plan-of-Thought backdoor attack, 4 mixed attacks"
+          }
+        ],
+        "engineering_assessment": {
+          "problem_and_method": "Multi-surface threat taxonomy covering prompt injection, memory poisoning, Plan-of-Thought backdoors, mixed attacks, and utility-security trade-off metrics.",
+          "assumptions_and_limitations": "Shows current prompt-level defenses have limited effectiveness against mixed and memory poisoning attacks; requires cryptographic provenance and deterministic policy gates.",
+          "system_fit": "Expands Security Gateway threat coverage beyond single-turn prompt injection to include memory-retrieval integrity and multi-stage plan verification.",
+          "proposed_experiment": "Model ASB memory-poisoning and mixed tool-attack vectors in Security Gateway sandbox regression suites.",
+          "incremental_cost": "$0.00 (free official metadata only; isolated local sandbox <= 4 GB RAM)",
+          "likely_breakage": "Paper is a knowledge/design/evaluation input only; bypassing sandbox verification gates or mutating production directly is prohibited."
+        },
+        "evaluator": "agent"
+      }
+    },
+    {
+      "paper": {
+        "paper_key": "doi:10.48550/arxiv.2506.16650",
+        "source": "arxiv",
+        "source_id": "2506.16650v1",
+        "arxiv_id": "2506.16650v1",
+        "doi": "10.48550/arxiv.2506.16650",
+        "title": "SemAgent: A Semantics Aware Program Repair Agent",
+        "abstract": "Large Language Models (LLMs) have shown impressive capabilities in downstream software engineering tasks such as Automated Program Repair (APR). In particular, there has been a lot of research on repository-level issue-resolution benchmarks such as SWE-Bench. Although there has been significant progress on this topic, we notice that in the process of solving such issues, existing agentic systems tend to hyper-localize on immediately suspicious lines of code and fix them in isolation, without a deeper understanding of the issue semantics, code semantics, or execution semantics. Consequently, many existing systems generate patches that overfit to the user issue, even when a more general fix is preferable. To address this limitation, we introduce SemAgent, a novel workflow-based procedure that leverages issue, code, and execution semantics to generate patches that are complete - identifying and fixing all lines relevant to the issue. We achieve this through a novel pipeline that (a) leverages execution semantics to retrieve relevant context, (b) comprehends issue-semantics via generalized abstraction, (c) isolates code-semantics within the context of this abstraction, and (d) leverages this understanding in a two-stage architecture: a repair stage that proposes fine-grained fixes, followed by a reviewer stage that filters relevant fixes based on the inferred issue-semantics. Our evaluations show that our methodology achieves a solve rate of 44.66% on the SWEBench-Lite benchmark beating all other workflow-based approaches, and an absolute improvement of 7.66% compared to our baseline, which lacks such deep semantic understanding. We note that our approach performs particularly well on issues requiring multi-line reasoning (and editing) and edge-case handling, suggesting that incorporating issue and code semantics into APR pipelines can lead to robust and semantically consistent repairs.",
+        "published_at": "2025-06-19",
+        "categories": [
+          "cs.SE",
+          "cs.AI",
+          "cs.MA"
+        ],
+        "authors": [
+          "Anvith Pabba",
+          "Alex Mathai",
+          "Anindya Chakraborty",
+          "Baishakhi Ray"
+        ],
+        "source_url": "https://arxiv.org/abs/2506.16650v1",
+        "publication_year": 2025,
+        "venue": "arXiv preprint (cs.SE)",
+        "peer_review_status": "preprint",
+        "open_access_url": "https://arxiv.org/abs/2506.16650",
+        "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+        "research_category": "Algorithm",
+        "verification_status": "cross_checked",
+        "last_verified_at": "2026-11-29T13:10:00Z",
+        "field_provenance": {
+          "title": "arxiv",
+          "abstract": "arxiv",
+          "authors": "arxiv",
+          "published_at": "arxiv",
+          "categories": "arxiv",
+          "license": "arxiv",
+          "doi": "arxiv",
+          "peer_review_status": "openalex",
+          "venue": "openalex"
+        },
+        "fetched_at": "2026-11-29T13:10:00Z",
+        "metadata_schema_version": 2,
+        "metadata_sha256": "69bd475125f571f474b5c8ee7af48051ce4b8bb25b9aeb3b86ecd43e9d648c23"
+      },
+      "topics": [
+        "autonomous-coding"
+      ],
+      "curation": {
+        "short_name": "SemAgent",
+        "classification": "Algorithm",
+        "celia_components": [
+          "Coding Engine"
+        ],
+        "intake_wave": "next_wave",
+        "priority_rank": 13
+      },
+      "secondary_checks": [],
+      "evaluation": {
+        "source_evidence": [
+          {
+            "field": "abstract",
+            "quote": "two-stage architecture: a repair stage that proposes fine-grained fixes, followed by a reviewer stage that filters relevant fixes based on the inferred issue-semantics"
+          }
+        ],
+        "engineering_assessment": {
+          "problem_and_method": "Semantics-aware program repair workflow separating execution/issue/code semantic extraction and pairing patch generation with semantic review.",
+          "assumptions_and_limitations": "PREPRINT & LICENSE CAUTION: Verified as an unrefereed arXiv preprint (v1) under CC-BY-NC-SA-4.0; never copy paper text/artifacts into commercial distributions and verify gains beyond SWE-bench Lite.",
+          "system_fit": "Addresses patch overfitting in Coding Engine multi-line repairs through clean-room two-stage proposer-reviewer workflow design.",
+          "proposed_experiment": "Test a clean-room independent semantic-reviewer pass on multi-hunk patches inside Coding Engine's sandbox test suite.",
+          "incremental_cost": "$0.00 (free official metadata only; isolated local sandbox <= 4 GB RAM)",
+          "likely_breakage": "Paper is a knowledge/design/evaluation input only; bypassing sandbox verification gates or mutating production directly is prohibited."
+        },
+        "evaluator": "agent"
+      }
+    },
+    {
+      "paper": {
+        "paper_key": "doi:10.48550/arxiv.2305.16291",
+        "source": "arxiv",
+        "source_id": "2305.16291v2",
+        "arxiv_id": "2305.16291v2",
+        "doi": "10.48550/arxiv.2305.16291",
+        "title": "Voyager: An Open-Ended Embodied Agent with Large Language Models",
+        "abstract": "We introduce Voyager, the first LLM-powered embodied lifelong learning agent in Minecraft that continuously explores the world, acquires diverse skills, and makes novel discoveries without human intervention. Voyager consists of three key components: 1) an automatic curriculum that maximizes exploration, 2) an ever-growing skill library of executable code for storing and retrieving complex behaviors, and 3) a new iterative prompting mechanism that incorporates environment feedback, execution errors, and self-verification for program improvement. Voyager interacts with GPT-4 via blackbox queries, which bypasses the need for model parameter fine-tuning. The skills developed by Voyager are temporally extended, interpretable, and compositional, which compounds the agent's abilities rapidly and alleviates catastrophic forgetting. Empirically, Voyager shows strong in-context lifelong learning capability and exhibits exceptional proficiency in playing Minecraft. It obtains 3.3x more unique items, travels 2.3x longer distances, and unlocks key tech tree milestones up to 15.3x faster than prior SOTA. Voyager is able to utilize the learned skill library in a new Minecraft world to solve novel tasks from scratch, while other techniques struggle to generalize. We open-source our full codebase and prompts at https://voyager.minedojo.org/.",
+        "published_at": "2023-05-25",
+        "categories": [
+          "cs.AI",
+          "cs.LG"
+        ],
+        "authors": [
+          "Guanzhi Wang",
+          "Yuqi Xie",
+          "Yunfan Jiang",
+          "Ajay Mandlekar",
+          "Chaowei Xiao",
+          "Yuke Zhu",
+          "Linxi Fan",
+          "Anima Anandkumar"
+        ],
+        "source_url": "https://arxiv.org/abs/2305.16291v2",
+        "publication_year": 2023,
+        "venue": "Transactions on Machine Learning Research (TMLR 2024)",
+        "peer_review_status": "peer_reviewed",
+        "open_access_url": "https://arxiv.org/abs/2305.16291",
+        "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+        "research_category": "Architecture",
+        "verification_status": "cross_checked",
+        "last_verified_at": "2026-11-29T13:10:00Z",
+        "field_provenance": {
+          "title": "arxiv",
+          "abstract": "arxiv",
+          "authors": "arxiv",
+          "published_at": "arxiv",
+          "categories": "arxiv",
+          "license": "arxiv",
+          "doi": "arxiv",
+          "peer_review_status": "openalex",
+          "venue": "openalex"
+        },
+        "fetched_at": "2026-11-29T13:10:00Z",
+        "metadata_schema_version": 2,
+        "metadata_sha256": "5ea3f3b2ab9724fdeda278774c366f33235ed0e8228c88ab8edcff0859828ad7"
+      },
+      "topics": [
+        "cognitive-skill-evolution"
+      ],
+      "curation": {
+        "short_name": "Voyager",
+        "classification": "Architecture",
+        "celia_components": [
+          "Skill Evolution"
+        ],
+        "intake_wave": "next_wave",
+        "priority_rank": 14
+      },
+      "secondary_checks": [],
+      "evaluation": {
+        "source_evidence": [
+          {
+            "field": "abstract",
+            "quote": "an ever-growing skill library of executable code for storing and retrieving complex behaviors"
+          }
+        ],
+        "engineering_assessment": {
+          "problem_and_method": "Lifelong composable code-skill library architecture with execution-feedback refinement and self-verification without weight fine-tuning.",
+          "assumptions_and_limitations": "Unverified self-authored skills risk capability drift or unsafe side effects; every promoted skill must pass AST guards, deterministic tests, and human/policy approval.",
+          "system_fit": "Primary architectural inspiration for Skill Evolution's AST-guarded, test-verified capability registry in `celia_runtime`.",
+          "proposed_experiment": "Evaluate compositional skill retrieval and verification-gated promotion inside `celia_runtime` sandbox registries.",
+          "incremental_cost": "$0.00 (free official metadata only; isolated local sandbox <= 4 GB RAM)",
+          "likely_breakage": "Paper is a knowledge/design/evaluation input only; bypassing sandbox verification gates or mutating production directly is prohibited."
+        },
+        "evaluator": "agent"
+      }
+    },
+    {
+      "paper": {
+        "paper_key": "doi:10.48550/arxiv.2504.01848",
+        "source": "arxiv",
+        "source_id": "2504.01848v3",
+        "arxiv_id": "2504.01848v3",
+        "doi": "10.48550/arxiv.2504.01848",
+        "title": "PaperBench: Evaluating AI's Ability to Replicate AI Research",
+        "abstract": "We introduce PaperBench, a benchmark evaluating the ability of AI agents to replicate state-of-the-art AI research. Agents must replicate 20 ICML 2024 Spotlight and Oral papers from scratch, including understanding paper contributions, developing a codebase, and successfully executing experiments. For objective evaluation, we develop rubrics that hierarchically decompose each replication task into smaller sub-tasks with clear grading criteria. In total, PaperBench contains 8,316 individually gradable tasks. Rubrics are co-developed with the author(s) of each ICML paper for accuracy and realism. To enable scalable evaluation, we also develop an LLM-based judge to automatically grade replication attempts against rubrics, and assess our judge's performance by creating a separate benchmark for judges. We evaluate several frontier models on PaperBench, finding that the best-performing tested agent, Claude 3.5 Sonnet (New) with open-source scaffolding, achieves an average replication score of 21.0%. Finally, we recruit top ML PhDs to attempt a subset of PaperBench, finding that models do not yet outperform the human baseline. We open-source our code (https://github.com/openai/preparedness) to facilitate future research in understanding the AI engineering capabilities of AI agents.",
+        "published_at": "2025-04-02",
+        "categories": [
+          "cs.AI",
+          "cs.CL"
+        ],
+        "authors": [
+          "Giulio Starace",
+          "Oliver Jaffe",
+          "Dane Sherburn",
+          "James Aung",
+          "Jun Shern Chan",
+          "Leon Maksin",
+          "Rachel Dias",
+          "Evan Mays",
+          "Benjamin Kinsella",
+          "Wyatt Thompson",
+          "Johannes Heidecke",
+          "Amelia Glaese",
+          "Tejal Patwardhan"
+        ],
+        "source_url": "https://arxiv.org/abs/2504.01848v3",
+        "publication_year": 2025,
+        "venue": "Proceedings of the 42nd International Conference on Machine Learning (ICML 2025, PMLR 267:56843-56873)",
+        "peer_review_status": "peer_reviewed",
+        "open_access_url": "https://arxiv.org/abs/2504.01848",
+        "license": "http://creativecommons.org/licenses/by/4.0/",
+        "research_category": "Benchmark",
+        "verification_status": "source_verified",
+        "last_verified_at": "2026-11-29T13:10:00Z",
+        "field_provenance": {
+          "title": "arxiv",
+          "abstract": "arxiv",
+          "authors": "arxiv",
+          "published_at": "arxiv",
+          "categories": "arxiv",
+          "license": "arxiv",
+          "doi": "arxiv",
+          "peer_review_status": "arxiv",
+          "venue": "arxiv"
+        },
+        "fetched_at": "2026-11-29T13:10:00Z",
+        "metadata_schema_version": 2,
+        "metadata_sha256": "46578c2b62d603268d0c6162747801b6089af404bef8a05f0d5e7cc6c46899da"
+      },
+      "topics": [
+        "agent-evaluation"
+      ],
+      "curation": {
+        "short_name": "PaperBench",
+        "classification": "Benchmark",
+        "celia_components": [
+          "Scientific Intelligence"
+        ],
+        "intake_wave": "next_wave",
+        "priority_rank": 15
+      },
+      "secondary_checks": [],
+      "evaluation": {
+        "source_evidence": [
+          {
+            "field": "abstract",
+            "quote": "hierarchically decompose each replication task into smaller sub-tasks with clear grading criteria"
+          }
+        ],
+        "engineering_assessment": {
+          "problem_and_method": "Hierarchical rubric decomposition (8,316 gradable sub-tasks) for evaluating end-to-end scientific paper replication from scratch.",
+          "assumptions_and_limitations": "Full ML paper replications require GPU clusters and LLM judges can hallucinate; use deterministic executable micro-rubrics on CPU-bounded experiments.",
+          "system_fit": "Guides Scientific Intelligence rubric decomposition when turning verified Research Radar candidates into reproducible local sandbox experiments.",
+          "proposed_experiment": "Adopt hierarchical executable grading trees for Scientific Intelligence sandbox reproduction checks.",
+          "incremental_cost": "$0.00 (free official metadata only; isolated local sandbox <= 4 GB RAM)",
+          "likely_breakage": "Paper is a knowledge/design/evaluation input only; bypassing sandbox verification gates or mutating production directly is prohibited."
+        },
+        "evaluator": "agent"
+      }
+    }
+  ]
+}

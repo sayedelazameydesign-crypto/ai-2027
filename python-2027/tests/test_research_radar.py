@@ -152,7 +152,7 @@ def test_paper_model_recomputes_source_digest_and_rejects_noncanonical_url() -> 
 def test_topics_config_is_validated_and_builds_scoped_query(tmp_path: Path) -> None:
     """Only the curated local topics can turn into a source search expression."""
     topics = load_research_topics(_REPO_ROOT / "research" / "topics.toml")
-    assert len(topics) == 5
+    assert len(topics) == 8
     assert topics[0].id == "agent-evaluation"
     query = ResearchRadar(topics, _FakeGateway(()))._topics["agent-evaluation"]
     from ai2027_protocol.research_contracts import build_arxiv_query
@@ -295,7 +295,8 @@ def test_academic_source_refuses_redirects_and_upstream_failures(status: int) ->
 
     with pytest.raises(ResearchSourceUnavailableError):
         asyncio.run(adapter.resolve(PaperIdentifier(kind=IdentifierKind.ARXIV, value="2401.01234")))
-    assert calls == [1]
+    expected_calls = [1, 1] if status in {429, 503} else [1]
+    assert calls == expected_calls
 
 
 def test_source_404_and_unreachable_transport_have_typed_refusals() -> None:

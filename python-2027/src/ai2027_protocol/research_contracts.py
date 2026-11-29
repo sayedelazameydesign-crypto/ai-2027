@@ -4,46 +4,70 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
-import tomllib
 from collections.abc import Mapping
 from datetime import UTC, date, datetime
 from enum import StrEnum
-from pathlib import Path
-from typing import Protocol
+from typing import Literal, Protocol
 from urllib.parse import unquote, urlsplit
 
 from pydantic import Field, field_validator, model_validator
 
 from .contracts import StrictModel
+from .research_taxonomy import (
+    CeliaComponent,
+    IntakeWave,
+    PeerReviewStatus,
+    ResearchClassification,
+    ResearchConfigurationError,
+    ResearchCuration,
+    ResearchError,
+    ResearchInputError,
+    ResearchSourceNotFoundError,
+    ResearchSourceUnavailableError,
+    ResearchTopic,
+    build_arxiv_query,
+    load_research_topics,
+)
+
+__all__ = [
+    "CeliaComponent",
+    "EngineeringAssessment",
+    "IdentifierKind",
+    "IntakeWave",
+    "PaperIdentifier",
+    "PeerReviewStatus",
+    "QuotedEvidence",
+    "ResearchClassification",
+    "ResearchConfigurationError",
+    "ResearchCuration",
+    "ResearchError",
+    "ResearchEvaluation",
+    "ResearchGateway",
+    "ResearchInputError",
+    "ResearchPaper",
+    "ResearchRecord",
+    "ResearchSource",
+    "ResearchSourceNotFoundError",
+    "ResearchSourceUnavailableError",
+    "ResearchStatus",
+    "ResearchTopic",
+    "TestEvidence",
+    "VerificationGates",
+    "arxiv_base_id",
+    "build_arxiv_query",
+    "load_research_topics",
+    "normalize_arxiv_id",
+    "normalize_doi",
+    "parse_paper_identifier",
+]
 
 _ARXIV_NEW_ID = re.compile(r"^\d{4}\.\d{4,5}(?:v\d+)?$", re.IGNORECASE)
 _ARXIV_OLD_ID = re.compile(r"^[a-z][a-z0-9.-]*(?:\.[a-z]{2})?/\d{7}(?:v\d+)?$", re.IGNORECASE)
 _ARXIV_VERSION = re.compile(r"v\d+$", re.IGNORECASE)
 _DOI_ID = re.compile(r"^10\.\d{4,9}/[-._;()/:a-z0-9]+$", re.IGNORECASE)
-_TOPIC_ID = re.compile(r"^[a-z][a-z0-9-]{1,48}$")
-_TOPIC_KEYWORD = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9 ._+\-]{0,79}$")
 _CATEGORY = re.compile(r"^[a-z]{2,8}\.[A-Z]{2,4}$")
-
-
-class ResearchError(RuntimeError):
-    """Base class for expected, sanitized research-radar refusals."""
-
-
-class ResearchInputError(ResearchError):
-    """An identifier, topic, or request is outside the supported contract."""
-
-
-class ResearchSourceUnavailableError(ResearchError):
-    """A fixed upstream source did not return a bounded, valid response."""
-
-
-class ResearchSourceNotFoundError(ResearchError):
-    """A valid identifier was not present in its selected academic source."""
-
-
-class ResearchConfigurationError(ResearchError):
-    """Research topics configuration is missing or invalid."""
 
 
 class IdentifierKind(StrEnum):
@@ -58,6 +82,7 @@ class ResearchSource(StrEnum):
 
     ARXIV = "arxiv"
     OPENALEX = "openalex"
+    CROSSREF = "crossref"
 
 
 class ResearchStatus(StrEnum):
@@ -186,72 +211,6 @@ def _clean_text(value: str) -> str:
     return " ".join(value.split())
 
 
-class ResearchTopic(StrictModel):
-    """Allow-listed project interest used to constrain search relevance."""
-
-    id: str = Field(min_length=2, max_length=49)
-    name: str = Field(min_length=2, max_length=100)
-    priority: int = Field(ge=1, le=5)
-    categories: tuple[str, ...] = Field(min_length=1, max_length=12)
-    keywords: tuple[str, ...] = Field(min_length=1, max_length=12)
-    relevance_note: str = Field(min_length=8, max_length=500)
-
-    @field_validator("id")
-    @classmethod
-    def validate_id(cls, value: str) -> str:
-        """Restrict topic IDs to URL/config-safe slugs."""
-        if not _TOPIC_ID.fullmatch(value):
-            raise ValueError("Topic ID must be a lower-case slug.")
-        return value
-
-    @field_validator("categories")
-    @classmethod
-    def validate_categories(cls, values: tuple[str, ...]) -> tuple[str, ...]:
-        """Allow only arXiv category tokens, not query-language fragments."""
-        clean = tuple(dict.fromkeys(item.strip() for item in values))
-        if not clean or any(not _CATEGORY.fullmatch(item) for item in clean):
-            raise ValueError("Categories must be arXiv category codes such as cs.AI.")
-        return clean
-
-    @field_validator("keywords")
-    @classmethod
-    def validate_keywords(cls, values: tuple[str, ...]) -> tuple[str, ...]:
-        """Keep terms safe for quoted arXiv search expressions."""
-        clean = tuple(dict.fromkeys(_clean_text(item) for item in values))
-        if not clean or any(not _TOPIC_KEYWORD.fullmatch(item) for item in clean):
-            raise ValueError("Keywords contain unsupported search syntax.")
-        return clean
-
-
-def load_research_topics(path: Path) -> tuple[ResearchTopic, ...]:
-    """Load and strictly validate the local TOML topic allow-list."""
-    try:
-        parsed = tomllib.loads(path.read_text(encoding="utf-8"))
-    except (OSError, tomllib.TOMLDecodeError) as exc:
-        raise ResearchConfigurationError("Research topics configuration is unavailable.") from exc
-    if set(parsed) != {"topic"} or not isinstance(parsed.get("topic"), list):
-        raise ResearchConfigurationError(
-            "Research topics TOML must contain only [[topic]] entries."
-        )
-    try:
-        topics = tuple(ResearchTopic.model_validate(item) for item in parsed["topic"])
-    except (TypeError, ValueError) as exc:
-        raise ResearchConfigurationError(
-            "Research topics configuration failed validation."
-        ) from exc
-    ids = [topic.id for topic in topics]
-    if not topics or len(ids) != len(set(ids)):
-        raise ResearchConfigurationError("Research topics must be non-empty and have unique IDs.")
-    return tuple(sorted(topics, key=lambda topic: (topic.priority, topic.id)))
-
-
-def build_arxiv_query(topic: ResearchTopic) -> str:
-    """Build a bounded arXiv query using only validated local topic terms."""
-    keyword_query = " OR ".join(f'all:"{keyword}"' for keyword in topic.keywords)
-    category_query = " OR ".join(f"cat:{category}" for category in topic.categories)
-    return f"({keyword_query}) AND ({category_query})"
-
-
 class ResearchPaper(StrictModel):
     """Immutable paper metadata fetched from one allow-listed academic source."""
 
@@ -266,10 +225,20 @@ class ResearchPaper(StrictModel):
     categories: tuple[str, ...] = Field(default=(), max_length=12)
     authors: tuple[str, ...] = Field(default=(), max_length=50)
     source_url: str = Field(min_length=1, max_length=300)
+    publication_year: int | None = Field(default=None, ge=1900, le=2200)
+    venue: str = Field(default="", max_length=500)
+    peer_review_status: PeerReviewStatus = PeerReviewStatus.UNVERIFIED
+    open_access_url: str | None = Field(default=None, max_length=1000)
+    license: str | None = Field(default=None, max_length=200)
+    research_category: str | None = Field(default=None, max_length=80)
+    verification_status: Literal["source_verified", "cross_checked"] = "source_verified"
+    last_verified_at: datetime | None = None
+    field_provenance: dict[str, ResearchSource] = Field(default_factory=dict, max_length=20)
     fetched_at: datetime
+    metadata_schema_version: int = Field(default=1, ge=1, le=2)
     metadata_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
 
-    @field_validator("title", "abstract")
+    @field_validator("title", "abstract", "venue")
     @classmethod
     def normalize_source_text(cls, value: str) -> str:
         """Keep display text bounded and whitespace-normalized."""
@@ -289,9 +258,38 @@ class ResearchPaper(StrictModel):
             raise ValueError("fetched_at must be timezone-aware.")
         return value.astimezone(UTC)
 
+    @field_validator("last_verified_at")
+    @classmethod
+    def normalize_verification_time(cls, value: datetime | None) -> datetime | None:
+        """Require timezone-aware verification timestamps when present."""
+        if value is None:
+            return None
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError("last_verified_at must be timezone-aware.")
+        return value.astimezone(UTC)
+
     @model_validator(mode="after")
     def validate_provenance_and_digest(self) -> ResearchPaper:
         """Check identifier, canonical URL, work key, categories, and metadata digest."""
+        if self.publication_year is not None and self.publication_year != self.published_at.year:
+            raise ValueError("publication_year must match published_at.")
+        if self.last_verified_at is not None and self.last_verified_at < self.fetched_at:
+            raise ValueError("last_verified_at cannot precede fetched_at.")
+        allowed_provenance_fields = {
+            "title",
+            "abstract",
+            "authors",
+            "published_at",
+            "venue",
+            "peer_review_status",
+            "doi",
+            "arxiv_id",
+            "open_access_url",
+            "license",
+            "categories",
+        }
+        if set(self.field_provenance) - allowed_provenance_fields:
+            raise ValueError("field_provenance contains an unsupported field name.")
         if self.source is ResearchSource.ARXIV:
             normalized = normalize_arxiv_id(self.source_id)
             if self.arxiv_id != normalized:
@@ -299,7 +297,7 @@ class ResearchPaper(StrictModel):
             if self.source_url != f"https://arxiv.org/abs/{normalized}":
                 raise ValueError("arXiv source URL must be constructed from its canonical ID.")
             expected_key = f"doi:{self.doi}" if self.doi else f"arxiv:{arxiv_base_id(normalized)}"
-        else:
+        elif self.source is ResearchSource.OPENALEX:
             if not re.fullmatch(r"W\d+", self.source_id):
                 raise ValueError("OpenAlex source_id must be a work ID such as W1234567890.")
             if not self.doi:
@@ -307,15 +305,24 @@ class ResearchPaper(StrictModel):
             if self.source_url != f"https://openalex.org/{self.source_id}":
                 raise ValueError("OpenAlex source URL must be constructed from its work ID.")
             expected_key = f"doi:{self.doi}"
+        else:
+            if not self.doi or self.source_id != self.doi:
+                raise ValueError("Crossref source_id must equal the verified DOI.")
+            if self.source_url != f"https://doi.org/{self.doi}":
+                raise ValueError("Crossref source URL must be the canonical DOI URL.")
+            expected_key = f"doi:{self.doi}"
         if self.paper_key != expected_key:
             raise ValueError("paper_key does not match the verified DOI/arXiv identifier.")
         if any(not _CATEGORY.fullmatch(item) for item in self.categories):
             raise ValueError("Provider returned an invalid arXiv category token.")
         if any(not _clean_text(name) or len(name) > 200 for name in self.authors):
             raise ValueError("Provider returned an invalid author name.")
-        if self.metadata_sha256 != _metadata_digest(
-            self.model_dump(mode="json", exclude={"metadata_sha256"})
-        ):
+        digest_fields = self.model_dump(mode="json", exclude={"metadata_sha256"})
+        if "metadata_schema_version" not in self.model_fields_set:
+            digest_fields = {
+                key: value for key, value in digest_fields.items() if key in self.model_fields_set
+            }
+        if self.metadata_sha256 != _metadata_digest(digest_fields):
             raise ValueError("Research metadata digest does not match its fields.")
         return self
 
@@ -335,6 +342,16 @@ class ResearchPaper(StrictModel):
         authors: tuple[str, ...],
         source_url: str,
         fetched_at: datetime,
+        publication_year: int | None = None,
+        venue: str = "",
+        peer_review_status: PeerReviewStatus = PeerReviewStatus.UNVERIFIED,
+        open_access_url: str | None = None,
+        license: str | None = None,
+        research_category: str | None = None,
+        verification_status: Literal["source_verified", "cross_checked"] = "source_verified",
+        last_verified_at: datetime | None = None,
+        field_provenance: dict[str, ResearchSource] | None = None,
+        metadata_schema_version: int = 2,
     ) -> ResearchPaper:
         """Create a record with a digest over the normalized source fields."""
         payload: dict[str, object] = {
@@ -350,6 +367,16 @@ class ResearchPaper(StrictModel):
             "authors": authors,
             "source_url": source_url,
             "fetched_at": fetched_at,
+            "publication_year": publication_year or published_at.year,
+            "venue": venue,
+            "peer_review_status": peer_review_status,
+            "open_access_url": open_access_url,
+            "license": license,
+            "research_category": research_category,
+            "verification_status": verification_status,
+            "last_verified_at": last_verified_at or fetched_at,
+            "field_provenance": field_provenance or {},
+            "metadata_schema_version": metadata_schema_version,
         }
         normalized = cls.model_construct(
             paper_key=paper_key,
@@ -363,11 +390,48 @@ class ResearchPaper(StrictModel):
             categories=categories,
             authors=authors,
             source_url=source_url,
+            publication_year=publication_year or published_at.year,
+            venue=venue,
+            peer_review_status=peer_review_status,
+            open_access_url=open_access_url,
+            license=license,
+            research_category=research_category,
+            verification_status=verification_status,
+            last_verified_at=last_verified_at or fetched_at,
+            field_provenance=field_provenance or {},
+            metadata_schema_version=metadata_schema_version,
             fetched_at=fetched_at,
             metadata_sha256="0" * 64,
         ).model_dump(mode="json", exclude={"metadata_sha256"})
         payload["metadata_sha256"] = _metadata_digest(normalized)
         return cls.model_validate(payload)
+
+    def with_research_category(self, category: str) -> ResearchPaper:
+        """Return the same source record tagged with a user-selected topic category."""
+        return self.from_verified_source(
+            paper_key=self.paper_key,
+            source=self.source,
+            source_id=self.source_id,
+            arxiv_id=self.arxiv_id,
+            doi=self.doi,
+            title=self.title,
+            abstract=self.abstract,
+            published_at=self.published_at,
+            categories=self.categories,
+            authors=self.authors,
+            source_url=self.source_url,
+            fetched_at=self.fetched_at,
+            publication_year=self.publication_year,
+            venue=self.venue,
+            peer_review_status=self.peer_review_status,
+            open_access_url=self.open_access_url,
+            license=self.license,
+            research_category=category,
+            verification_status=self.verification_status,
+            last_verified_at=self.last_verified_at,
+            field_provenance=self.field_provenance,
+            metadata_schema_version=2,
+        )
 
     @property
     def identifiers(self) -> tuple[PaperIdentifier, ...]:
@@ -446,8 +510,6 @@ class TestEvidence(StrictModel):
     @classmethod
     def require_finite_measurements(cls, values: dict[str, float]) -> dict[str, float]:
         """Reject NaN/infinite measurements that cannot be compared deterministically."""
-        import math
-
         if any(
             not math.isfinite(value) or not re.fullmatch(r"[a-z][a-z0-9_]{1,40}", key)
             for key, value in values.items()
@@ -465,10 +527,11 @@ class TestEvidence(StrictModel):
 
 
 class ResearchRecord(StrictModel):
-    """Stored research candidate plus triage/evaluation state."""
+    """Stored research candidate plus local CELIA curation and triage/evaluation state."""
 
     paper: ResearchPaper
     topics: tuple[str, ...] = Field(min_length=1, max_length=12)
+    curation: ResearchCuration | None = None
     status: ResearchStatus = ResearchStatus.CANDIDATE
     evaluation: ResearchEvaluation | None = None
     decision_reason: str | None = Field(default=None, max_length=1000)
