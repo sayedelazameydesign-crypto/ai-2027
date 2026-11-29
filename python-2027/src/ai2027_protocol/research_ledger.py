@@ -9,6 +9,7 @@ from datetime import datetime
 from typing import Any
 
 from .research_contracts import (
+    ResearchCuration,
     ResearchEvaluation,
     ResearchPaper,
     ResearchRecord,
@@ -81,7 +82,7 @@ def _current_state(connection: sqlite3.Connection, row: sqlite3.Row) -> dict[str
             (row["paper_key"],),
         ).fetchall()
     ]
-    return {
+    state: dict[str, str | None] = {
         "paper_json_sha256": _sha256(row["paper_json"]),
         "topics_json_sha256": _sha256(row["topics_json"]),
         "status": str(row["status"]),
@@ -97,10 +98,13 @@ def _current_state(connection: sqlite3.Connection, row: sqlite3.Row) -> dict[str
         "identifiers_sha256": _sha256(_canonical_json(aliases)),
         "source_checks_sha256": _sha256(_canonical_json(source_checks)),
     }
+    if "curation_json" in row.keys() and row["curation_json"] is not None:
+        state["curation_json_sha256"] = _sha256(row["curation_json"])
+    return state
 
 
 def _validate_paper_row(row: sqlite3.Row) -> ResearchPaper:
-    """Validate the stored metadata and triage state before it is trusted or returned."""
+    """Validate the stored metadata, curation, and triage state before it is trusted."""
     try:
         paper = ResearchPaper.model_validate_json(row["paper_json"])
         raw_topics = json.loads(row["topics_json"])
@@ -108,6 +112,11 @@ def _validate_paper_row(row: sqlite3.Row) -> ResearchPaper:
             isinstance(topic, str) for topic in raw_topics
         ):
             raise ValueError("topic list is malformed")
+        curation = (
+            ResearchCuration.model_validate_json(row["curation_json"])
+            if "curation_json" in row.keys() and row["curation_json"] is not None
+            else None
+        )
         evaluation = (
             ResearchEvaluation.model_validate_json(row["evaluation_json"])
             if row["evaluation_json"] is not None
@@ -121,6 +130,7 @@ def _validate_paper_row(row: sqlite3.Row) -> ResearchPaper:
         ResearchRecord(
             paper=paper,
             topics=tuple(raw_topics),
+            curation=curation,
             status=ResearchStatus(row["status"]),
             evaluation=evaluation,
             decision_reason=row["decision_reason"],

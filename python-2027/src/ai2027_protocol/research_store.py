@@ -1,27 +1,32 @@
-"""SQLite research registry with deduplication and a tamper-evident audit chain.
+"""SQLite research registry with deduplication, search, curation, and audit chain.
 
 Only records returned by the trusted source gateway should reach ``add_candidate``. The store
-keeps the provider snapshot, agent evaluation, human decision, evidence hashes, identifier aliases,
-and a chained audit event in one local transaction. A failed integrity check blocks reads/writes.
+keeps the provider snapshot, CELIA subsystem curation, agent evaluation, human decision,
+identifier aliases, and a chained audit event in one local transaction.
 """
 
 from __future__ import annotations
 
-import hashlib
-import json
 import os
-import re
 import sqlite3
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, cast
 
+from kernel2027 import sha256_text as sha256_hex
+
 from .research_contracts import (
+    CeliaComponent,
+    IdentifierKind,
+    IntakeWave,
+    PeerReviewStatus,
+    ResearchClassification,
+    ResearchCuration,
     ResearchEvaluation,
     ResearchPaper,
     ResearchRecord,
     ResearchStatus,
     TestEvidence,
+    arxiv_base_id,
     parse_paper_identifier,
 )
 from .research_ledger import ResearchAuditLedger
@@ -31,125 +36,54 @@ from .research_store_errors import (
     ResearchNotFoundError,
     ResearchTransitionError,
 )
+from .research_store_ops import (
+    apply_candidate_refresh,
+    insert_new_candidate,
+    merge_existing_candidate,
+)
+from .research_store_query import (
+    SCHEMA_SQL,
+    SCHEMA_VERSION,
+    build_audit_report,
+    filter_and_sort_rows,
+    normalized_text,
+    record_from_row,
+    topic_id_safe,
+    utc_now_iso,
+)
+from .research_store_query import (
+    serialize_store_json as canonical_json,
+)
 
-_ZERO_HASH = "0" * 64
-_SCHEMA = """
-CREATE TABLE IF NOT EXISTS research_papers (
-    paper_key TEXT PRIMARY KEY,
-    paper_json TEXT NOT NULL,
-    topics_json TEXT NOT NULL,
-    status TEXT NOT NULL CHECK (status IN ('candidate', 'tested', 'rejected')),
-    evaluation_json TEXT,
-    decision_reason TEXT,
-    test_evidence_json TEXT,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS research_identifiers (
-    kind TEXT NOT NULL CHECK (kind IN ('arxiv', 'doi')),
-    value TEXT NOT NULL,
-    paper_key TEXT NOT NULL REFERENCES research_papers(paper_key) ON DELETE CASCADE,
-    PRIMARY KEY (kind, value)
-);
-CREATE INDEX IF NOT EXISTS research_identifiers_by_paper
-    ON research_identifiers (paper_key);
-CREATE TABLE IF NOT EXISTS research_source_checks (
-    paper_key TEXT NOT NULL REFERENCES research_papers(paper_key) ON DELETE CASCADE,
-    source TEXT NOT NULL,
-    source_id TEXT NOT NULL,
-    paper_json TEXT NOT NULL,
-    paper_digest TEXT NOT NULL,
-    checked_at TEXT NOT NULL,
-    PRIMARY KEY (paper_key, source, source_id)
-);
-CREATE TABLE IF NOT EXISTS research_audit (
-    event_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    paper_key TEXT NOT NULL,
-    event_type TEXT NOT NULL,
-    actor TEXT NOT NULL,
-    occurred_at TEXT NOT NULL,
-    details_json TEXT NOT NULL,
-    previous_hash TEXT NOT NULL,
-    event_hash TEXT NOT NULL
-);
-"""
-
-
-def _canonical_json(value: object) -> str:
-    """Serialize data deterministically for hashing and local storage."""
-    try:
-        return json.dumps(
-            value,
-            ensure_ascii=False,
-            sort_keys=True,
-            separators=(",", ":"),
-            allow_nan=False,
-        )
-    except (TypeError, ValueError) as exc:
-        raise ResearchIntegrityError(
-            "Research record contains a non-canonical JSON value."
-        ) from exc
-
-
-def _sha256(value: str) -> str:
-    """Hash UTF-8 data using the protocol's single SHA-256 representation."""
-    return hashlib.sha256(value.encode("utf-8")).hexdigest()
-
-
-def _now() -> str:
-    """Return an explicit UTC timestamp for the local audit ledger."""
-    return datetime.now(UTC).isoformat()
-
-
-def _normalized_text(value: str) -> str:
-    """Normalize whitespace and case for exact source title comparisons."""
-    return " ".join(value.split()).casefold()
-
-
-def _record_from_row(row: sqlite3.Row) -> ResearchRecord:
-    """Rehydrate and validate the current public state from a SQLite row."""
-    try:
-        paper = ResearchPaper.model_validate_json(row["paper_json"])
-        topics_raw = json.loads(row["topics_json"])
-        if not isinstance(topics_raw, list) or not all(
-            isinstance(item, str) for item in topics_raw
-        ):
-            raise ValueError("topics are not a string list")
-        evaluation = (
-            ResearchEvaluation.model_validate_json(row["evaluation_json"])
-            if row["evaluation_json"] is not None
-            else None
-        )
-        evidence = (
-            TestEvidence.model_validate_json(row["test_evidence_json"])
-            if row["test_evidence_json"] is not None
-            else None
-        )
-        return ResearchRecord(
-            paper=paper,
-            topics=tuple(topics_raw),
-            status=ResearchStatus(row["status"]),
-            evaluation=evaluation,
-            decision_reason=row["decision_reason"],
-            test_evidence=evidence,
-            created_at=datetime.fromisoformat(row["created_at"]),
-            updated_at=datetime.fromisoformat(row["updated_at"]),
-        )
-    except (KeyError, TypeError, ValueError) as exc:
-        raise ResearchIntegrityError("Stored research record failed schema validation.") from exc
+_SCHEMA_VERSION = SCHEMA_VERSION
 
 
 class ResearchStore:
-    """Local SQLite registry enforcing verified ingestion, legal transitions, and audit checks."""
+    """Local SQLite registry enforcing verified ingestion, deduplication, search, and audit."""
 
     def __init__(self, path: Path) -> None:
         """Create or open a private local registry database at ``path``."""
         self.path = Path(path).expanduser().resolve()
         self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        with self._connect() as connection:
+        connection = self._connect()
+        try:
+            version = int(connection.execute("PRAGMA user_version").fetchone()[0])
+            if version > _SCHEMA_VERSION:
+                raise ResearchIntegrityError(
+                    "Research database schema is newer than this application supports."
+                )
             connection.execute("PRAGMA journal_mode = WAL")
-            connection.executescript(_SCHEMA)
+            connection.executescript(SCHEMA_SQL)
+            cols = {
+                str(r["name"])
+                for r in connection.execute("PRAGMA table_info(research_papers)").fetchall()
+            }
+            if "curation_json" not in cols:
+                connection.execute("ALTER TABLE research_papers ADD COLUMN curation_json TEXT")
+            connection.execute(f"PRAGMA user_version = {_SCHEMA_VERSION}")
             connection.commit()
+        finally:
+            connection.close()
         if os.name != "nt" and self.path.exists():
             self.path.chmod(0o600)
 
@@ -171,12 +105,7 @@ class ResearchStore:
     @staticmethod
     def _paper_json(paper: ResearchPaper) -> str:
         """Serialize all normalized verified metadata, including its digest."""
-        return _canonical_json(paper.model_dump(mode="json"))
-
-    @staticmethod
-    def _source_digest(paper_json: str) -> str:
-        """Hash the complete provider-bound normalized record stored in source_checks."""
-        return _sha256(paper_json)
+        return canonical_json(paper.model_dump(mode="json"))
 
     def _assert_integrity(self, connection: sqlite3.Connection) -> None:
         """Fail closed if the audit ledger and stored state differ."""
@@ -197,7 +126,7 @@ class ResearchStore:
             paper_key=paper_key,
             event_type=event_type,
             actor=actor,
-            occurred_at=_now(),
+            occurred_at=utc_now_iso(),
             facts=facts,
         )
 
@@ -206,8 +135,6 @@ class ResearchStore:
         connection: sqlite3.Connection, aliases: tuple[tuple[str, str], ...]
     ) -> set[str]:
         """Find papers already bound to any canonical DOI/arXiv alias."""
-        if not aliases:
-            return set()
         matching_keys: set[str] = set()
         for kind, value in aliases:
             rows = connection.execute(
@@ -232,30 +159,39 @@ class ResearchStore:
     ) -> ResearchRecord:
         """Resolve a normalized alias to its independently validated paper record."""
         identifier = parse_paper_identifier(raw_identifier)
+        lookup_value = (
+            arxiv_base_id(identifier.value)
+            if identifier.kind is IdentifierKind.ARXIV
+            else identifier.value
+        )
         row = connection.execute(
             "SELECT p.* FROM research_papers AS p JOIN research_identifiers AS i"
             " ON p.paper_key = i.paper_key WHERE i.kind = ? AND i.value = ?",
-            (identifier.kind.value, identifier.value),
+            (identifier.kind.value, lookup_value),
         ).fetchone()
         if row is None:
             raise ResearchNotFoundError("Verified paper is not in the local registry.")
-        return _record_from_row(row)
+        return record_from_row(row)
 
     def add_candidate(
         self,
         paper: ResearchPaper,
         *,
         topic_id: str,
+        curation: ResearchCuration | None = None,
         actor: str = "agent",
     ) -> ResearchRecord:
         """Persist verified source metadata as a candidate and log provenance atomically."""
-        if not _topic_id_safe(topic_id):
+        if not topic_id_safe(topic_id):
             raise ValueError("topic_id must be a configured lower-case slug.")
         aliases = self._aliases(paper)
         if not aliases:
             raise ResearchIntegrityError("Verified paper has no DOI or arXiv alias.")
         paper_json = self._paper_json(paper)
-        now = _now()
+        curation_json = (
+            canonical_json(curation.model_dump(mode="json")) if curation is not None else None
+        )
+        now = utc_now_iso()
         conflict_message: str | None = None
         connection = self._connect()
         try:
@@ -267,130 +203,31 @@ class ResearchStore:
                     "DOI/arXiv aliases point to multiple records; manual review required."
                 )
             if not matching_keys:
-                connection.execute(
-                    "INSERT INTO research_papers"
-                    " (paper_key, paper_json, topics_json, status, evaluation_json,"
-                    " decision_reason, test_evidence_json, created_at, updated_at)"
-                    " VALUES (?, ?, ?, 'candidate', NULL, NULL, NULL, ?, ?)",
-                    (paper.paper_key, paper_json, _canonical_json([topic_id]), now, now),
-                )
-                for kind, value in aliases:
-                    connection.execute(
-                        "INSERT INTO research_identifiers "
-                        "(kind, value, paper_key) VALUES (?, ?, ?)",
-                        (kind, value, paper.paper_key),
-                    )
-                check_digest = self._source_digest(paper_json)
-                connection.execute(
-                    "INSERT INTO research_source_checks"
-                    " (paper_key, source, source_id, paper_json, paper_digest, checked_at)"
-                    " VALUES (?, ?, ?, ?, ?, ?)",
-                    (
-                        paper.paper_key,
-                        paper.source.value,
-                        paper.source_id,
-                        paper_json,
-                        check_digest,
-                        now,
-                    ),
-                )
-                self._append_event(
+                insert_new_candidate(
                     connection,
-                    paper_key=paper.paper_key,
-                    event_type="paper_ingested",
+                    paper=paper,
+                    paper_json=paper_json,
+                    aliases=aliases,
+                    topic_id=topic_id,
+                    curation_json=curation_json,
                     actor=actor,
-                    facts={
-                        "source": paper.source.value,
-                        "source_id": paper.source_id,
-                        "identifiers": [f"{kind}:{value}" for kind, value in aliases],
-                        "topic_id": topic_id,
-                        "metadata_sha256": paper.metadata_sha256,
-                        "fetched_at": paper.fetched_at.isoformat(),
-                    },
+                    now=now,
                 )
                 stored_key = paper.paper_key
             else:
                 stored_key = next(iter(matching_keys))
-                row = self._load_row(connection, stored_key)
-                existing = _record_from_row(row)
-                if (
-                    _normalized_text(existing.paper.title) != _normalized_text(paper.title)
-                    or existing.paper.published_at != paper.published_at
-                ):
-                    conflict_message = (
-                        "Source title/date conflicts with the existing DOI/arXiv record; "
-                        "candidate was not overwritten."
-                    )
-                else:
-                    checked = connection.execute(
-                        "SELECT paper_digest FROM research_source_checks"
-                        " WHERE paper_key = ? AND source = ? AND source_id = ?",
-                        (stored_key, paper.source.value, paper.source_id),
-                    ).fetchone()
-                    incoming_digest = self._source_digest(paper_json)
-                    if checked is not None and checked["paper_digest"] != incoming_digest:
-                        conflict_message = (
-                            "The same source identifier returned changed metadata; "
-                            "refresh requires explicit review."
-                        )
-                    else:
-                        if checked is None:
-                            connection.execute(
-                                "INSERT INTO research_source_checks"
-                                " (paper_key, source, source_id, paper_json, paper_digest,"
-                                " checked_at)"
-                                " VALUES (?, ?, ?, ?, ?, ?)",
-                                (
-                                    stored_key,
-                                    paper.source.value,
-                                    paper.source_id,
-                                    paper_json,
-                                    incoming_digest,
-                                    now,
-                                ),
-                            )
-                        for kind, value in aliases:
-                            connection.execute(
-                                "INSERT OR IGNORE INTO research_identifiers"
-                                " (kind, value, paper_key) VALUES (?, ?, ?)",
-                                (kind, value, stored_key),
-                            )
-                        topics = set(json.loads(row["topics_json"]))
-                        topics.add(topic_id)
-                        topics_json = _canonical_json(sorted(topics))
-                        connection.execute(
-                            "UPDATE research_papers SET topics_json = ?, updated_at = ?"
-                            " WHERE paper_key = ?",
-                            (topics_json, now, stored_key),
-                        )
-                        self._append_event(
-                            connection,
-                            paper_key=stored_key,
-                            event_type=(
-                                "source_crosscheck_added" if checked is None else "paper_reverified"
-                            ),
-                            actor=actor,
-                            facts={
-                                "source": paper.source.value,
-                                "source_id": paper.source_id,
-                                "metadata_sha256": paper.metadata_sha256,
-                                "topic_id": topic_id,
-                                "fetched_at": paper.fetched_at.isoformat(),
-                            },
-                        )
-                if conflict_message:
-                    self._append_event(
-                        connection,
-                        paper_key=stored_key,
-                        event_type="source_metadata_conflict",
-                        actor="system",
-                        facts={
-                            "source": paper.source.value,
-                            "source_id": paper.source_id,
-                            "incoming_metadata_sha256": paper.metadata_sha256,
-                            "reason": conflict_message,
-                        },
-                    )
+                conflict_message = merge_existing_candidate(
+                    connection,
+                    row=self._load_row(connection, stored_key),
+                    stored_key=stored_key,
+                    paper=paper,
+                    paper_json=paper_json,
+                    aliases=aliases,
+                    topic_id=topic_id,
+                    curation_json=curation_json,
+                    actor=actor,
+                    now=now,
+                )
             connection.commit()
         except Exception:
             connection.rollback()
@@ -400,6 +237,101 @@ class ResearchStore:
         if conflict_message:
             raise ResearchConflictError(conflict_message)
         return self.get_by_key(stored_key)
+
+    def refresh_candidate(
+        self,
+        paper: ResearchPaper,
+        *,
+        reason: str,
+        topic_id: str | None = None,
+        curation: ResearchCuration | None = None,
+        actor: str = "human",
+    ) -> ResearchRecord:
+        """Explicitly update an existing paper snapshot after human-reviewed source revision."""
+        clean_reason = reason.strip()
+        if not 4 <= len(clean_reason) <= 500:
+            raise ValueError("Refresh reason must be between 4 and 500 characters.")
+        if topic_id is not None and not topic_id_safe(topic_id):
+            raise ValueError("topic_id must be a configured lower-case slug.")
+        aliases = self._aliases(paper)
+        if not aliases:
+            raise ResearchIntegrityError("Verified paper has no DOI or arXiv alias.")
+        paper_json = self._paper_json(paper)
+        connection = self._connect()
+        try:
+            connection.execute("BEGIN IMMEDIATE")
+            self._assert_integrity(connection)
+            matching_keys = self._find_existing_key(connection, aliases)
+            if not matching_keys:
+                raise ResearchNotFoundError("Verified paper is not in the local registry.")
+            if len(matching_keys) > 1:
+                raise ResearchConflictError(
+                    "DOI/arXiv aliases point to multiple records; manual review required."
+                )
+            stored_key = next(iter(matching_keys))
+            if paper.paper_key != stored_key:
+                raise ResearchConflictError(
+                    "Refreshed metadata must preserve the canonical paper_key."
+                )
+            apply_candidate_refresh(
+                connection,
+                row=self._load_row(connection, stored_key),
+                stored_key=stored_key,
+                paper=paper,
+                paper_json=paper_json,
+                aliases=aliases,
+                topic_id=topic_id,
+                curation=curation,
+                clean_reason=clean_reason,
+                actor=actor,
+            )
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
+        return self.get_by_key(stored_key)
+
+    def save_curation(
+        self,
+        raw_identifier: str,
+        curation: ResearchCuration,
+        *,
+        actor: str = "human",
+    ) -> ResearchRecord:
+        """Bind CELIA.SH component links, classification, and wave priority with audit logging."""
+        curation_json = canonical_json(curation.model_dump(mode="json"))
+        connection = self._connect()
+        try:
+            connection.execute("BEGIN IMMEDIATE")
+            self._assert_integrity(connection)
+            current = self._record_for_identifier(connection, raw_identifier)
+            now = utc_now_iso()
+            connection.execute(
+                "UPDATE research_papers SET curation_json = ?, updated_at = ? WHERE paper_key = ?",
+                (curation_json, now, current.paper.paper_key),
+            )
+            self._append_event(
+                connection,
+                paper_key=current.paper.paper_key,
+                event_type="curation_saved",
+                actor=actor,
+                facts={
+                    "curation_sha256": sha256_hex(curation_json),
+                    "classification": curation.classification.value,
+                    "components": [comp.value for comp in curation.celia_components],
+                    "intake_wave": curation.intake_wave.value,
+                    "priority_rank": curation.priority_rank,
+                },
+            )
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
+        return self.get_by_key(current.paper.paper_key)
 
     def get(self, raw_identifier: str) -> ResearchRecord:
         """Read one paper by DOI/arXiv alias after checking the entire integrity chain."""
@@ -415,7 +347,7 @@ class ResearchStore:
         connection = self._connect()
         try:
             self._assert_integrity(connection)
-            return _record_from_row(self._load_row(connection, paper_key))
+            return record_from_row(self._load_row(connection, paper_key))
         finally:
             connection.close()
 
@@ -442,7 +374,42 @@ class ResearchStore:
                     " ORDER BY updated_at DESC, paper_key LIMIT ?",
                     (status.value, limit),
                 ).fetchall()
-            return tuple(_record_from_row(row) for row in rows)
+            return tuple(record_from_row(row) for row in rows)
+        finally:
+            connection.close()
+
+    def query_records(
+        self,
+        *,
+        query: str | None = None,
+        status: ResearchStatus | None = None,
+        classification: ResearchClassification | None = None,
+        component: CeliaComponent | None = None,
+        topic_id: str | None = None,
+        peer_review_status: PeerReviewStatus | None = None,
+        intake_wave: IntakeWave | None = None,
+        limit: int = 100,
+    ) -> tuple[ResearchRecord, ...]:
+        """Search and filter verified records across text, CELIA components, and taxonomy."""
+        if not 1 <= limit <= 200:
+            raise ValueError("limit must be between 1 and 200.")
+        connection = self._connect()
+        try:
+            self._assert_integrity(connection)
+            rows = connection.execute(
+                "SELECT * FROM research_papers ORDER BY updated_at DESC, paper_key"
+            ).fetchall()
+            return filter_and_sort_rows(
+                rows,
+                query=query,
+                status=status,
+                classification=classification,
+                component=component,
+                topic_id=topic_id,
+                peer_review_status=peer_review_status,
+                intake_wave=intake_wave,
+                limit=limit,
+            )
         finally:
             connection.close()
 
@@ -454,7 +421,7 @@ class ResearchStore:
         actor: str = "agent",
     ) -> ResearchRecord:
         """Save an analysis only when each source quote occurs in the fetched title/abstract."""
-        evaluation_json = _canonical_json(evaluation.model_dump(mode="json"))
+        evaluation_json = canonical_json(evaluation.model_dump(mode="json"))
         connection = self._connect()
         try:
             connection.execute("BEGIN IMMEDIATE")
@@ -464,11 +431,11 @@ class ResearchStore:
                 source_text = (
                     current.paper.title if evidence.field == "title" else current.paper.abstract
                 )
-                if _normalized_text(evidence.quote) not in _normalized_text(source_text):
+                if normalized_text(evidence.quote) not in normalized_text(source_text):
                     raise ResearchIntegrityError(
                         "Evaluation quote does not occur in the verified source title/abstract."
                     )
-            now = _now()
+            now = utc_now_iso()
             connection.execute(
                 "UPDATE research_papers SET evaluation_json = ?, updated_at = ? "
                 "WHERE paper_key = ?",
@@ -480,7 +447,7 @@ class ResearchStore:
                 event_type="evaluation_saved",
                 actor=actor,
                 facts={
-                    "evaluation_sha256": _sha256(evaluation_json),
+                    "evaluation_sha256": sha256_hex(evaluation_json),
                     "evidence_quote_count": len(evaluation.source_evidence),
                 },
             )
@@ -530,9 +497,9 @@ class ResearchStore:
                 raise ResearchTransitionError(
                     "Only candidate papers may receive a terminal decision."
                 )
-            now = _now()
+            now = utc_now_iso()
             evidence_json = (
-                _canonical_json(evidence.model_dump(mode="json")) if evidence is not None else None
+                canonical_json(evidence.model_dump(mode="json")) if evidence is not None else None
             )
             connection.execute(
                 "UPDATE research_papers SET status = ?, decision_reason = ?, "
@@ -548,7 +515,7 @@ class ResearchStore:
                     "from": current.status.value,
                     "to": status.value,
                     "reason": reason,
-                    "test_evidence_sha256": _sha256(evidence_json) if evidence_json else None,
+                    "test_evidence_sha256": sha256_hex(evidence_json) if evidence_json else None,
                 },
             )
             connection.commit()
@@ -566,37 +533,6 @@ class ResearchStore:
         connection = self._connect()
         try:
             self._assert_integrity(connection)
-            rows = connection.execute(
-                "SELECT * FROM research_audit ORDER BY event_id DESC LIMIT ?", (limit,)
-            ).fetchall()
-            events = [
-                {
-                    "event_id": int(row["event_id"]),
-                    "paper_key": str(row["paper_key"]),
-                    "event_type": str(row["event_type"]),
-                    "actor": str(row["actor"]),
-                    "occurred_at": str(row["occurred_at"]),
-                    "details": json.loads(row["details_json"]),
-                    "previous_hash": str(row["previous_hash"]),
-                    "event_hash": str(row["event_hash"]),
-                }
-                for row in reversed(rows)
-            ]
-            head = connection.execute(
-                "SELECT event_hash FROM research_audit ORDER BY event_id DESC LIMIT 1"
-            ).fetchone()
-            return {
-                "integrity_valid": True,
-                "event_count": int(
-                    connection.execute("SELECT COUNT(*) FROM research_audit").fetchone()[0]
-                ),
-                "head_hash": str(head["event_hash"]) if head is not None else _ZERO_HASH,
-                "events": events,
-            }
+            return build_audit_report(connection, limit=limit)
         finally:
             connection.close()
-
-
-def _topic_id_safe(value: str) -> bool:
-    """Keep storage topic IDs aligned with the loader's slug contract."""
-    return re.fullmatch(r"[a-z][a-z0-9-]{1,48}", value) is not None

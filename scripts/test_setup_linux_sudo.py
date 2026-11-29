@@ -22,7 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "scripts" / "setup_linux_sudo.sh"
 
-MARKER = "# === proposed sudoers"
+MARKER = "# === proposed sudoers (NOT written) ==="
 
 
 def _run(args):
@@ -78,7 +78,10 @@ class SetupSudoTests(unittest.TestCase):
         self.assertIn("setup_linux_sudo check", r.stdout)
 
     def test_generated_sudoers_passes_visudo(self):
-        if shutil.which("visudo") is None:
+        visudo = shutil.which("visudo") or (
+            "/usr/sbin/visudo" if os.path.isfile("/usr/sbin/visudo") else None
+        )
+        if visudo is None:
             self.skipTest("visudo not available")
         r = _run(["--dry-run", "--user", "agent", "--passwordless"])
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -88,13 +91,32 @@ class SetupSudoTests(unittest.TestCase):
             path = f.name
         try:
             v = subprocess.run(
-                ["visudo", "-c", "-f", path],
+                [visudo, "-c", "-f", path],
                 capture_output=True,
                 text=True,
             )
             self.assertEqual(v.returncode, 0, v.stderr + v.stdout)
         finally:
             os.unlink(path)
+
+    def test_sudo_rs_omits_unsupported_file_logging_directives(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            fake_visudo = Path(tmpdir) / "visudo"
+            fake_visudo.write_text("#!/bin/sh\necho 'visudo-rs 0.2.8'\n", encoding="utf-8")
+            fake_visudo.chmod(0o755)
+            env = {**os.environ, "PATH": f"{tmpdir}:{os.environ.get('PATH', '')}"}
+            r = subprocess.run(
+                ["sh", str(SCRIPT), "--dry-run", "--user", "agent"],
+                capture_output=True,
+                text=True,
+                env=env,
+            )
+            self.assertEqual(r.returncode, 0, r.stderr)
+            sudoers = r.stdout.split(MARKER, 1)[1]
+            self.assertIn("Defaults use_pty", sudoers)
+            self.assertNotIn("logfile=", sudoers)
+            self.assertNotIn("log_year", sudoers)
+            self.assertNotIn("loglinelen", sudoers)
 
 
 if __name__ == "__main__":

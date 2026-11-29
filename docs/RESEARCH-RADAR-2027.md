@@ -1,109 +1,94 @@
 # Research Radar 2027 — verified research-to-system protocol
 
-**Status:** v1 foundation implemented in `python-2027`; human-triggered and read-only at the source boundary.
+**Status:** v2 continuous registry implemented in `python-2027`; human-triggered, read-only at the source boundary, and seeded with 15 primary-source-verified papers (`12 core_12` + `3 next_wave`) in `research/verified_candidates.json`.
 
-**Decision:** use the free arXiv Atom API for topic-constrained discovery and OpenAlex for DOI lookup. Search results are never silently saved, and a paper is never a production change.
-**Cost target:** $0 in API fees. The only external traffic is an explicit HTTPS read to a public metadata API; there is no paid key, model call, or scheduled polling in v1.
+**Decision:** use the free arXiv Atom API (`export.arxiv.org`) for topic-constrained discovery and exact arXiv resolution, OpenAlex (`api.openalex.org`) for primary DOI lookup and peer-review cross-checks, and Crossref (`api.crossref.org`) as a free read-only DOI fallback. Search results are never silently saved, PDFs are never downloaded or stored, and a paper is never an automatic production change.
+
+**Cost target:** $0 in API fees (`AI2027_MAX_SPEND_USD=0`). External traffic is limited to explicit HTTPS reads against public metadata APIs with bounded response caps, local TTL/LRU caching, and per-host rate guards.
 
 ## Purpose and trust boundary
 
-The radar is an engineering evidence pipeline, not a link collector. It supports the existing AI-2027 interests in agent evaluation, exact optimization, local retrieval, inference efficiency, and systems security. A model may help interpret a verified title/abstract and draft an experiment card. It cannot invent an identifier, choose a fetch URL, or turn a paper into an implementation by itself.
+The radar is an engineering evidence pipeline, not a link collector. It supports AI-2027 and CELIA.SH 2027 subsystems across cognitive planning, browser/computer runtimes, autonomous software engineering, local memory, lifelong skill libraries, security gateways, scientific replication, and trustworthy evaluation. A model may help interpret a verified title/abstract and draft a sandbox experiment card; it cannot invent an identifier, choose an arbitrary fetch URL, or deploy an unverified technique into production.
 
 ```text
-configured topic
+configured topic (research/topics.toml)
       │
       ├── explicit search ──> arXiv (bounded HTTPS, fixed host)
       │                        └── recent + category filter; not persisted
       │
-      └── selected DOI/arXiv ID ──> arXiv / OpenAlex metadata lookup
-                                   └── deterministic ID/title/date checks
+      └── selected DOI/arXiv ID ──> arXiv / OpenAlex / Crossref lookup
+                                   └── deterministic ID/title/date/license checks
                                           │
-                                    local SQLite candidate
-                                    + SHA-256 metadata digest
+                                    local SQLite registry (v2)
+                                    + CELIA.SH subsystem curation
+                                    + SHA-256 metadata & curation digests
                                     + hash-chained audit event
                                           │
-                                 source quotes ≠ engineering inference
+                                 source quotes ≠ engineering assessment
                                           │
-                          isolated experiment + four passing gates
+                          isolated sandbox PoC + four passing gates
                                           │
                             reviewed PR required for production adoption
 ```
 
-## v1 contract and operation
+## v2 contract and operation
 
-### Sources and verification
+### Sources, provenance, and bounded reads
 
-- **arXiv:** discovery and exact-ID resolution use `https://export.arxiv.org/api/query`. The Atom entry ID must resolve to an arXiv abstract path; the title, publication date, categories, and ID must be present and valid. The canonical URL is constructed from the validated ID, not copied from an agent-provided URL.
-- **OpenAlex:** DOI lookup uses the fixed `https://api.openalex.org/works` endpoint. The returned DOI must exactly match the requested DOI; a single unambiguous work ID, title, and publication date are required.
-- **No arbitrary URLs:** ingestion accepts a DOI, arXiv ID, or canonical `https://doi.org/<DOI>` link. It does not accept an arbitrary host or a caller-supplied metadata payload.
-- **No unbounded upstream reads:** HTTPS only, redirects disabled, environment proxies ignored, 2-second connect / 6-second overall timeout, response capped at 512 KB, and no automatic retry loop.
-- **No unsupported claims:** metadata is attributed to the source adapter and bound to a SHA-256 digest. OpenAlex is an index, not a publisher; arXiv preprints are not implicitly peer-reviewed. A digest proves local consistency, not truth of the paper's experiments.
-- Semantic Scholar and full-text/PDF retrieval are deliberately deferred. v1 reads public metadata/abstracts only and never downloads or executes research code.
+- **arXiv:** discovery and exact-ID resolution use `https://export.arxiv.org/api/query`. Extracts versioned arXiv IDs, verbatim titles/abstracts, authors, submission dates, categories, journal references, and license URLs. Preprints default to `PeerReviewStatus.PREPRINT` unless a journal reference is explicitly present.
+- **OpenAlex & Crossref:** DOI resolution queries `https://api.openalex.org/works` first and falls back to `https://api.crossref.org/works` when OpenAlex does not index a valid DOI. Both enforce exact requested-DOI equality, unambiguous records, complete publication dates, and source-evidenced `peer_review_status` (`peer_reviewed`, `preprint`, or `unverified`).
+- **Field provenance (`field_provenance`):** every v2 `ResearchPaper` records which allow-listed source (`arxiv`, `openalex`, `crossref`) supplied each verified field (`title`, `abstract`, `authors`, `published_at`, `venue`, `license`, `doi`, `peer_review_status`).
+- **No arbitrary URLs or PDF downloads:** ingestion accepts only canonical arXiv IDs, DOIs, or `https://doi.org/<DOI>` links. Full-text PDFs are never fetched or stored in this phase.
+- **Bounded upstream transport:** HTTPS only, redirects disabled, environment proxies ignored, 512 KB payload ceiling, per-host rate guard, bounded local response cache, and at most one bounded retry on HTTP `429` or `500..504` (never retrying redirects or client errors).
 
-### Local contracts and state
+### CELIA.SH 2027 subsystem taxonomy and curated 12+3 registry
 
-The topic allow-list is `research/topics.toml`. Each record contains canonical identifiers, source, title, abstract when available, publication date, categories/authors, canonical source URL, fetch time, and metadata digest. DOI/arXiv aliases deduplicate records. A conflicting title/date or a changed response for the same source identifier is logged and refused rather than overwriting an existing candidate.
+Verified papers are classified along two orthogonal axes stored in `ResearchCuration` (kept cleanly separated from immutable upstream `ResearchPaper` facts and bound into the SQLite audit hash chain):
 
-Triage states are **Candidate → Tested** or **Candidate → Rejected**. A tested record requires an artifact SHA-256, environment, measurements, and passing checks for accuracy, latency, resource use, and edge cases. Rejected records require a reason. Neither state is production adoption; production changes require a normal reviewed code change and the repository's CI gates.
+- **Primary classification (`ResearchClassification`):** `Architecture`, `Algorithm`, `Benchmark`, `Security`, `Memory`.
+- **Target CELIA.SH subsystems (`CeliaComponent`):**
+  - `CELIA Cognitive Core`: `ReAct` (`2210.03629v3`), `Toolformer` (`2302.04761v1`)
+  - `Computer Runtime`: `OSWorld` (`2404.07972v2`)
+  - `Browser Runtime`: `WebArena` (`2307.13854v4`), `BrowserGym` (`2412.05467v4`)
+  - `Coding Engine`: `SWE-agent` (`2405.15793v3`), `Agentless` (`2407.01489v2`), `SemAgent` (`2506.16650v1`)
+  - `Memory OS`: `LongMemEval` (`2410.10813v2`), `A-Mem` (`2502.12110v11`)
+  - `Skill Evolution`: `Voyager` (`2305.16291v2`)
+  - `Security Gateway`: `AgentDojo` (`2406.13352v3`), `Agent Security Bench (ASB)` (`2410.02644v4`)
+  - `Scientific Intelligence`: `PaperBench` (`2504.01848v3`)
+  - `Evaluation Engine`: `SWE-bench` (`2310.06770v3`), `OSWorld` (`2404.07972v2`), `WebArena` (`2307.13854v4`)
 
-Agent-created evaluation data is explicitly divided into:
+### Benchmark contamination and preprint governance
 
-1. `source_evidence`: exact quotes from the fetched title/abstract, checked deterministically before saving.
-2. `engineering_assessment`: problem/method interpretation, constraints, system fit, cost, likely breakage, and a proposed PoC. This is inference, not a source fact.
+- **SWE-bench contamination caution:** `SWE-bench` (and `SWE-bench Verified` / `SWE-bench Lite`) draws on public GitHub repositories with documented pretraining/post-training memorization and issue-description leakage risks. Never treat a `SWE-bench Verified` score alone as proof of Coding Engine superiority; pair with fresh/uncontaminated local repository tasks and all four local verification gates.
+- **Explicit preprint & license labeling:** `SemAgent` (`2506.16650v1`) is recorded honestly as `preprint` under `CC-BY-NC-SA-4.0`. Unrefereed preprints are never labeled `peer_reviewed`, and restrictive licenses forbid copying paper text/artifacts into commercial builds.
 
-SQLite changes and audit events are transactional. The event chain binds metadata/state hashes, source checks, identifier aliases, actor, and timestamp. Reads and writes fail closed on a broken chain or a state/hash mismatch. The local database is stored under `.ai2027_studio/research.sqlite3` (not in Git) with restrictive file permissions on POSIX.
+### Continuous registry CLI and FastAPI routes
 
-### API workflow
+`research/verified_candidates.json` stores the versioned 15-paper manifest and synchronizes idempotently into `.ai2027_studio/research.sqlite3` (SQLite schema v2 with automatic migration from v1):
 
-All requests are local to the Agent Studio API; external source URLs are server constants.
+```bash
+python -m ai2027_protocol.research_catalog sync
+python -m ai2027_protocol.research_catalog search --component "Coding Engine"
+python -m ai2027_protocol.research_catalog search --classification Security --peer-review peer_reviewed
+python -m ai2027_protocol.research_catalog audit --limit 25
+```
 
-1. `GET /v1/research/topics` — inspect configured fields and priorities.
-2. `POST /v1/research/search` with `{ "topic_id": "agent-evaluation", "window_days": 180, "limit": 10 }` — returns source-fetched, recent/category-matched results without saving them.
-3. `POST /v1/research/ingest` with a selected identifier and topic ID — re-fetches the metadata and stores a Candidate. This explicit second lookup prevents a search result or model memory from being treated as authoritative.
-4. `POST /v1/research/evaluation` — save exact source quotes separately from engineering assessment.
-5. `POST /v1/research/decision` — record `tested` only with all four gates and hashed evidence, or `rejected` with a reason.
-6. `GET /v1/research/papers` and `GET /v1/research/audit` — inspect the registry; audit reads verify the complete chain first.
+FastAPI endpoints under `/v1/research`:
 
-`AI2027_READ_ONLY=1` allows topic listing, search, and reads but blocks ingestion, evaluation writes, and decisions. The search endpoint is user-triggered; v1 has no hidden weekly job, surprise corpus download, or automatic LLM spend.
+1. `GET /v1/research/topics` — list the 8 allow-listed discovery topics.
+2. `POST /v1/research/search` — bounded arXiv topic discovery without automatic persistence.
+3. `POST /v1/research/ingest` — verify and ingest a DOI/arXiv candidate (with optional `curation`).
+4. `POST /v1/research/refresh` — human-reviewed metadata update after an upstream paper revision (`reason` required).
+5. `POST /v1/research/curation` — attach or update CELIA.SH subsystem links, classification, and wave priority.
+6. `GET /v1/research/papers` — list or multi-facet search (`q`, `status`, `classification`, `component`, `topic_id`, `peer_review_status`, `intake_wave`, `limit`).
+7. `POST /v1/research/evaluation` — store verbatim-checked `source_evidence` quotes separately from `engineering_assessment`.
+8. `POST /v1/research/decision` — transition `candidate` to `tested` (all four gates + artifact hash) or `rejected` (`reason`).
+9. `GET /v1/research/audit` — verify and inspect the tamper-evident SHA-256 hash chain.
 
-## 2027 delivery plan
-
-### Q1 — Research Radar and stable schema
-
-- Maintain the topic allow-list and strict normalized paper/evaluation/test-evidence contracts.
-- Verify identifiers, title/date, canonical source URL, and bounded source responses before storing any candidate.
-- Persist SQLite records and a tamper-evident provenance/audit chain; add duplicate/conflict behavior.
-- Acceptance: mocked-source tests prove valid IDs pass; unknown/mismatched IDs, invalid dates, duplicate/conflicting metadata, malformed payloads, oversized responses, and audit tampering fail closed. No live source is required by CI.
-
-### Q2 — Automated triage and sandbox PoCs
-
-- Add an opt-in weekly or fortnightly workflow only after rate limits, topic relevance, and an operator kill switch are set. Start with a manual schedule and a strict per-run cap; never ingest search results automatically.
-- Let an agent prepare an engineering card with source excerpts, stated limits, system fit, incremental cost, likely breakage, and a small falsifiable experiment.
-- Run candidate experiments only in a no-secret, resource-bounded sandbox. No paper code receives workspace, deployment, or connector credentials.
-- Acceptance: every proposed PoC has reproducible inputs, a time/resource budget, a baseline, and a cleanup path; running discovery costs $0 and creates no write side effects outside the local registry.
-
-### Q3 — Independent gates and controlled adoption
-
-- Require separate checks for correctness/accuracy, latency, memory/CPU or other resource ceiling, and adversarial/edge cases.
-- Keep `Tested` separate from `Adopted`. Only a human-reviewed PR can apply an idea to production paths; link its ADR/change to the canonical DOI/arXiv identifier and evidence artifact hash.
-- Record rejected ideas and reasons to avoid rediscovery. A changed upstream record does not silently replace a previously reviewed record.
-- Acceptance: each adoption can be reverted independently, has tests on the repository's real workloads, and passes the existing security/CI gates.
-
-### Q4 — Annual audit and 2028 calibration
-
-- Review searched, ingested, evaluated, tested, rejected, and adopted counts; measure saved engineering effort and actual stability/performance effect.
-- Remove experiments and dependencies with no measured return. Do not preserve a technique solely because a paper reported a benchmark win.
-- Update topics from observed system gaps and publish a 2028 research agenda with owners and limits.
-- Acceptance: every adopted change has a source/evidence link; unverified claims are removed; no unused collector or scheduler remains enabled by default.
+`AI2027_READ_ONLY=1` permits topic listing, search, paper queries, and audit verification while blocking all write endpoints (`HTTP 403`).
 
 ## Security and governance invariants
 
-- Fail closed on missing/ambiguous identifiers, source errors, invalid metadata, future/unparseable dates, duplicate conflicts, and integrity-check failures.
-- Fetch only the fixed allow-listed hosts with HTTPS; no redirects, user-controlled URLs, arbitrary tool calls, or live credentials in research sandboxes.
-- Label source statements separately from model interpretation. Store exact excerpts; do not cite a source based on model memory.
-- Never treat a benchmark from a paper as a system result. Reproduce the relevant metric on repository workloads and record the environment.
-- Do not auto-adopt, auto-deploy, or grant research code access to production files/data.
-
-## Honest limits of the first version
-
-The implemented search surface queries arXiv by configured terms/categories and filters the returned metadata by date and categories. DOI resolution uses OpenAlex. It does not crawl general web pages, verify peer review, parse full PDFs, check author identity, reproduce claims automatically, or call an LLM. Search relevance remains a review task; the topic filter reduces noise but cannot guarantee relevance. A source response is evidence of what that source indexed, not independent scientific validation.
+- Fail closed on missing/ambiguous identifiers, source errors, invalid metadata, future/unparseable dates, duplicate conflicts, unquoted evaluation claims, and audit-chain tampering.
+- Fetch only fixed allow-listed HTTPS hosts (`export.arxiv.org`, `api.openalex.org`, `api.crossref.org`); no redirects, user-controlled URLs, PDF downloads, or live credentials in research sandboxes.
+- Keep papers strictly as knowledge, architectural, algorithmic, and evaluation inputs for isolated sandboxes — never automatic production deployments.

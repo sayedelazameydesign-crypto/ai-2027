@@ -90,3 +90,25 @@
   - Linux CI (`ubuntu-latest`) proves `linux` + `python` + loopback `browser`
     live, while Windows CI (`windows-latest`) proves `windows` + `powershell` +
     `python` + loopback `browser` live.
+- **Phase 2 — Autonomous Discovery, Self-Healing & SQLite Capability Registry**:
+  - `AutonomousScout` matches zero-dependency Python stdlib blueprints first and
+    queries allowlisted open-source endpoints (`api.github.com`,
+    `raw.githubusercontent.com`, `r.jina.ai`) through `kernel2027.validate_endpoint`,
+    `RetryPolicy(max_attempts=3)`, and `CircuitBreaker`. External docs are tagged
+    `untrusted_external_docs=True`; any `pip install` hints are extracted strictly
+    as inert `GatedPipSuggestion` records gated behind Level-4 `PRIVILEGED_OPS`.
+  - `AstSafetyGate` enforces `stdlib_first_gated_pip` statically before any
+    candidate script reaches `PythonEnvironmentAdapter`, blocking reflection/builtin
+    identifier aliasing (`eval`, `__import__`, `getattr`, `__builtins__`, `sys`,
+    `os` module aliasing, frame dunders, and literal path escapes).
+  - `ZeroCostSynthesizerRouter` enforces `VERIFIED_FREE_PROVIDER_HOSTS`
+    (`openrouter.ai` with mandatory `:free` tag, and loopback `ollama`),
+    session call ceilings, no-redirect POST, and `AI2027_MAX_SPEND_USD = 0`.
+  - `SelfHealingExecutor` runs up to `max_heal_attempts=2` inside OS-kernel
+    isolation (`os_sandbox.py` / `_win_sandbox.py`: Linux `unshare` namespaces +
+    Landlock LSM + Seccomp-BPF + `RLIMIT`; Windows zero-network `AppContainer` +
+    scoped NTFS `icacls` + `Job Object`; `sys.addaudithook` secondary only),
+    isolates candidate drafts in `capability_candidates` so active `PROMOTED`
+    rows in `capabilities` are never clobbered, signs promotions with a
+    host-isolated `HMAC-SHA256` key, and persists `EvidenceLedger` (`.jsonl` +
+    `.head` SHA-256 anchor) failing closed on any tamper or truncation.

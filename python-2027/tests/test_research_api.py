@@ -250,6 +250,25 @@ async def test_research_api_fail_closed_source_errors_and_read_only_mutations(
             json={"identifier": "2401.01234", "status": "rejected", "reason": "No fit."},
         )
         assert blocked_decision.status_code == 403
+        blocked_curation = await client.post(
+            "/v1/research/curation",
+            json={
+                "identifier": "2401.01234",
+                "curation": {
+                    "short_name": "EvalPaper",
+                    "classification": "Benchmark",
+                    "celia_components": ["Evaluation Engine"],
+                    "intake_wave": "core_12",
+                    "priority_rank": 1,
+                },
+            },
+        )
+        assert blocked_curation.status_code == 403
+        blocked_refresh = await client.post(
+            "/v1/research/refresh",
+            json={"identifier": "2401.01234", "reason": "Camera-ready update."},
+        )
+        assert blocked_refresh.status_code == 403
 
 
 @pytest.mark.asyncio
@@ -286,3 +305,96 @@ async def test_research_api_requires_test_evidence_and_reports_tampering(tmp_pat
         assert tampered.status_code == 503
         audit = await client.get("/v1/research/audit")
         assert audit.status_code == 503
+
+
+@pytest.mark.asyncio
+async def test_research_api_curation_refresh_and_filtered_search(tmp_path: Path) -> None:
+    """API supports CELIA curation, explicit refresh, and multi-facet query parameters."""
+    gateway = FakeGateway(make_paper())
+    app = create_app(
+        workspace_root=_REPO_ROOT,
+        studio_dir=tmp_path / "studio-v2",
+        research_gateway=gateway,
+    )
+    async with await _client(app) as client:
+        ingested = await client.post(
+            "/v1/research/ingest",
+            json={
+                "identifier": "2401.01234",
+                "topic_id": "agent-evaluation",
+                "curation": {
+                    "short_name": "EvalBench",
+                    "classification": "Benchmark",
+                    "celia_components": ["Evaluation Engine"],
+                    "intake_wave": "core_12",
+                    "priority_rank": 1,
+                },
+            },
+        )
+        assert ingested.status_code == 200
+        assert ingested.json()["curation"]["short_name"] == "EvalBench"
+
+        recuration = await client.post(
+            "/v1/research/curation",
+            json={
+                "identifier": "2401.01234",
+                "curation": {
+                    "short_name": "EvalBench-v2",
+                    "classification": "Benchmark",
+                    "celia_components": ["Evaluation Engine", "Computer Runtime"],
+                    "intake_wave": "core_12",
+                    "priority_rank": 2,
+                },
+            },
+        )
+        assert recuration.status_code == 200
+        assert recuration.json()["curation"]["celia_components"] == [
+            "Evaluation Engine",
+            "Computer Runtime",
+        ]
+
+        filtered = await client.get(
+            "/v1/research/papers",
+            params={
+                "component": "Computer Runtime",
+                "classification": "Benchmark",
+                "intake_wave": "core_12",
+                "q": "EvalBench-v2 evaluation",
+            },
+        )
+        assert filtered.status_code == 200
+        assert filtered.json()["returned_count"] == 1
+
+        gateway.paper = ResearchPaper.from_verified_source(
+            paper_key="doi:10.1234/research.paper",
+            source=ResearchSource.ARXIV,
+            source_id="2401.01234v2",
+            arxiv_id="2401.01234v2",
+            doi="10.1234/research.paper",
+            title="Robust Agent Evaluation in Local Systems",
+            abstract="Updated camera-ready abstract for local engineering agents.",
+            published_at=date(2025, 1, 10),
+            categories=("cs.AI",),
+            authors=("Example Researcher",),
+            source_url="https://arxiv.org/abs/2401.01234v2",
+            fetched_at=datetime(2026, 11, 29, tzinfo=UTC),
+        )
+        bad_topic = await client.post(
+            "/v1/research/refresh",
+            json={
+                "identifier": "2401.01234",
+                "reason": "Camera-ready update",
+                "topic_id": "nonexistent-topic",
+            },
+        )
+        assert bad_topic.status_code == 422
+        refreshed = await client.post(
+            "/v1/research/refresh",
+            json={
+                "identifier": "2401.01234",
+                "reason": "Camera-ready abstract update",
+                "topic_id": "autonomous-coding",
+            },
+        )
+        assert refreshed.status_code == 200
+        assert "Updated camera-ready abstract" in refreshed.json()["paper"]["abstract"]

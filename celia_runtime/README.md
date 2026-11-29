@@ -12,10 +12,16 @@ budget, and without violating `MAX_SPEND_USD = 0`.
 |---|---|
 | `contracts.py` | `EnvironmentKind` (`browser`, `linux`, `windows`, `powershell`, `python`), `ExecutionTarget`, `PermissionLevel`, `TaskStep`, `ExecutionReceipt`, `EnvironmentAdapter` protocol, cross-platform `resolve_confined_path` |
 | `permissions.py` | Four-tier fail-closed `PermissionGateway` delegating to `kernel2027.approvals` (`decide`, `require_approval`) and blocking Level-4 replay via `kernel2027.effect_key` |
-| `ledger.py` | `IndependentVerifier` (separate disk re-read + `kernel2027.sha256_file`) and `EvidenceLedger` (`kernel2027.audit_link` / `verify_chain` + `redact_mapping`) |
+| `ledger.py` | `IndependentVerifier` (separate disk re-read + `kernel2027.sha256_file`) and persistent append-only `EvidenceLedger` (`.jsonl` + `.head` SHA-256 anchor, `LedgerTamperError` fail-closed) |
 | `manager.py` | `EnvironmentManager`: passive capability discovery, 4 GB RAM lease governor (`max_heavy_concurrent = 1`), and hybrid target resolution (`LOCAL_ON_DEMAND`, `ISOLATED_SANDBOX`, `REMOTE_FREE_WORKER`) |
-| `adapters.py` | Concrete `Browser`, `Linux`, `Windows`, `PowerShell`, and `Python` adapters with sanitized child environments (`_sanitized_env`) |
+| `os_sandbox.py` / `_win_sandbox.py` | **Phase 2.1:** OS-kernel Python sandbox — Linux (`unshare` namespaces + Kernel Landlock LSM + Seccomp-BPF + `RLIMIT` + process-group kill) & Windows (zero-network `AppContainer` + scoped NTFS `icacls` + `Job Object`), with `sys.addaudithook` strictly secondary |
+| `adapters.py` | Concrete `Browser`, `Linux`, `Windows`, `PowerShell`, and `Python` adapters with sanitized child environments (`_sanitized_env`, isolated `HOME`/`TEMP`, zero HMAC/secret leakage) |
 | `orchestrator.py` | `TaskOrchestrator`, continuous cross-environment `TaskContext`, and deterministic JSON checkpoint/resume |
+| `ast_guard.py` | **Phase 2 / 2.1:** Hardened `AstSafetyGate` banning reflection/builtin identifier aliasing (`eval`, `__import__`, `getattr`, `__builtins__`, `sys`, `os` aliasing, frame dunders, path escapes) + `GatedPipSuggestion` extractor |
+| `scout.py` | **Phase 2 / 2.1:** `AutonomousScout` with redirect-SSRF & DNS private-IP protection (`_ValidatedRedirectHandler`), stdlib blueprints, and bounded-retry discovery |
+| `registry.py` / `_registry_crypto.py` | **Phase 2 / 2.1:** SQLite `CapabilityRegistry` isolating unapproved `capability_candidates` from `HMAC-SHA256`-signed `PROMOTED` rows in `capabilities` (`CapabilityTamperError` fail-closed) |
+| `self_healing.py` / `synthesizer_router.py` | **Phase 2 / 2.1:** `ZeroCostSynthesizerRouter` (`VERIFIED_FREE_PROVIDER_HOSTS`, mandatory `:free` on `openrouter.ai`, `AI2027_MAX_SPEND_USD=0`, session call cap) + `SelfHealingExecutor` |
+| `test_phase21_security.py` | **Phase 2.1:** Permanent 8-gate adversarial security regression suite executed on both Linux and Windows CI |
 
 ## Four-Tier Permission Model
 
@@ -44,6 +50,12 @@ python3 -m celia_runtime probe --json
 # Run hermetic 5-environment smoke plan with independent SHA-256 verification
 python3 -m celia_runtime verify-multi-env --json
 
-# Run full offline test suite
-python3 -m unittest celia_runtime.test_runtime -v
+# Run hermetic Phase-2 Scout + Failover + AST Gate + Self-Healing + SQLite Promotion smoke loop
+python3 -m celia_runtime verify-self-healing --json
+
+# Inspect persisted SQLite CapabilityRegistry & pending Telegram approval cards
+python3 -m celia_runtime registry-status --db path/to/capabilities.sqlite3 --json
+
+# Run full offline test suites (Phase 1 + Phase 2 + Phase 2.1 Adversarial Security)
+python3 -m unittest celia_runtime.test_runtime celia_runtime.test_self_healing celia_runtime.test_phase21_security -v
 ```

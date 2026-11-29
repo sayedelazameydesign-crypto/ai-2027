@@ -11,6 +11,11 @@ from pydantic import Field
 
 from .contracts import StrictModel
 from .research_contracts import (
+    CeliaComponent,
+    IntakeWave,
+    PeerReviewStatus,
+    ResearchClassification,
+    ResearchCuration,
     ResearchError,
     ResearchEvaluation,
     ResearchGateway,
@@ -58,6 +63,23 @@ class ResearchIngestRequest(StrictModel):
 
     identifier: str = Field(min_length=1, max_length=200)
     topic_id: str = Field(min_length=2, max_length=49)
+    curation: ResearchCuration | None = None
+
+
+class ResearchCurationRequest(StrictModel):
+    """Explicit CELIA.SH subsystem mapping, classification, and wave priority update."""
+
+    identifier: str = Field(min_length=1, max_length=200)
+    curation: ResearchCuration
+
+
+class ResearchRefreshRequest(StrictModel):
+    """Human-reviewed refresh of an existing paper after an upstream source revision."""
+
+    identifier: str = Field(min_length=1, max_length=200)
+    reason: str = Field(min_length=4, max_length=500)
+    topic_id: str | None = Field(default=None, min_length=2, max_length=49)
+    curation: ResearchCuration | None = None
 
 
 class ResearchEvaluationRequest(StrictModel):
@@ -171,6 +193,7 @@ def build_research_router(
                 store.add_candidate,
                 paper,
                 topic_id=payload.topic_id,
+                curation=payload.curation,
                 actor="agent",
             )
         except ResearchError as exc:
@@ -178,15 +201,82 @@ def build_research_router(
         except (ResearchStoreError, ValueError) as exc:
             _raise_http(exc)
 
+    @api.post("/refresh", response_model=ResearchRecord)
+    async def refresh_research_candidate(payload: ResearchRefreshRequest) -> ResearchRecord:
+        """Explicitly refresh stored metadata after an upstream source revision."""
+        if read_only:
+            raise HTTPException(status_code=403, detail="Research registry is read-only.")
+        try:
+            if payload.topic_id is not None and payload.topic_id not in topics_by_id:
+                raise ResearchInputError("Unknown research topic; choose a configured topic ID.")
+            paper = await radar.resolve(payload.identifier)
+            return await asyncio.to_thread(
+                store.refresh_candidate,
+                paper,
+                reason=payload.reason,
+                topic_id=payload.topic_id,
+                curation=payload.curation,
+                actor="human",
+            )
+        except ResearchError as exc:
+            _raise_http(exc)
+        except (ResearchStoreError, ValueError) as exc:
+            _raise_http(exc)
+
+    @api.post("/curation", response_model=ResearchRecord)
+    async def curate_research_candidate(payload: ResearchCurationRequest) -> ResearchRecord:
+        """Bind CELIA.SH subsystem mapping, classification, and wave priority to a record."""
+        if read_only:
+            raise HTTPException(status_code=403, detail="Research registry is read-only.")
+        try:
+            return await asyncio.to_thread(
+                store.save_curation,
+                payload.identifier,
+                payload.curation,
+                actor="human",
+            )
+        except (ResearchError, ResearchStoreError, ValueError) as exc:
+            _raise_http(exc)
+
     @api.get("/papers", response_model=ResearchPaperListResponse)
     async def list_research_papers(
         status: Annotated[ResearchStatus | None, Query()] = None,
+        q: Annotated[str | None, Query(max_length=200)] = None,
+        classification: Annotated[ResearchClassification | None, Query()] = None,
+        component: Annotated[CeliaComponent | None, Query()] = None,
+        topic_id: Annotated[str | None, Query(max_length=49)] = None,
+        peer_review_status: Annotated[PeerReviewStatus | None, Query()] = None,
+        intake_wave: Annotated[IntakeWave | None, Query()] = None,
         limit: Annotated[int, Query(ge=1, le=200)] = 100,
     ) -> ResearchPaperListResponse:
-        """List locally verified candidates and later triage states."""
+        """List or search locally verified candidates across CELIA components and taxonomy."""
         try:
-            papers = await asyncio.to_thread(store.list_records, status=status, limit=limit)
-        except ResearchStoreError as exc:
+            has_filters = any(
+                item is not None
+                for item in (
+                    q,
+                    classification,
+                    component,
+                    topic_id,
+                    peer_review_status,
+                    intake_wave,
+                )
+            )
+            if has_filters:
+                papers = await asyncio.to_thread(
+                    store.query_records,
+                    query=q,
+                    status=status,
+                    classification=classification,
+                    component=component,
+                    topic_id=topic_id,
+                    peer_review_status=peer_review_status,
+                    intake_wave=intake_wave,
+                    limit=limit,
+                )
+            else:
+                papers = await asyncio.to_thread(store.list_records, status=status, limit=limit)
+        except (ResearchStoreError, ValueError) as exc:
             _raise_http(exc)
         return ResearchPaperListResponse(returned_count=len(papers), papers=papers)
 

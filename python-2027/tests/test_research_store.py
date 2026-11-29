@@ -8,8 +8,13 @@ from pathlib import Path
 import pytest
 
 from ai2027_protocol.research_contracts import (
+    CeliaComponent,
     EngineeringAssessment,
+    IntakeWave,
+    PeerReviewStatus,
     QuotedEvidence,
+    ResearchClassification,
+    ResearchCuration,
     ResearchEvaluation,
     ResearchPaper,
     ResearchSource,
@@ -309,3 +314,112 @@ def test_registry_detects_tampered_alias_and_source_check_payload(tmp_path: Path
         )
     with pytest.raises(ResearchIntegrityError, match="source check digest"):
         source_store.audit_report()
+
+
+def test_v1_database_migrates_to_v2_without_breaking_existing_audit_chain(
+    tmp_path: Path,
+) -> None:
+    """A legacy v1 SQLite database without curation_json migrates cleanly and stays valid."""
+    db = tmp_path / "legacy-v1.sqlite3"
+    store = ResearchStore(db)
+    paper = make_paper()
+    store.add_candidate(paper, topic_id="agent-evaluation")
+    with sqlite3.connect(db) as connection:
+        connection.execute("PRAGMA user_version = 1")
+    reopened = ResearchStore(db)
+    record = reopened.get("2401.01234")
+    assert record.curation is None
+    assert reopened.audit_report()["integrity_valid"] is True
+
+
+def test_store_curation_refresh_and_multifacet_query_records(tmp_path: Path) -> None:
+    """Curated records support search/filtering, explicit refresh, and tamper detection."""
+    db = tmp_path / "curated.sqlite3"
+    store = ResearchStore(db)
+    paper = make_paper(
+        arxiv_id="2405.15793v3",
+        doi="10.52202/079017-1601",
+        title="SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering",
+        abstract="SWE-agent introduces a custom agent-computer interface for repositories.",
+    )
+    curation = ResearchCuration(
+        short_name="SWE-agent",
+        classification=ResearchClassification.ARCHITECTURE,
+        celia_components=(CeliaComponent.CODING_ENGINE,),
+        intake_wave=IntakeWave.CORE_12,
+        priority_rank=6,
+    )
+    stored = store.add_candidate(paper, topic_id="autonomous-coding", curation=curation)
+    assert stored.curation == curation
+
+    other = make_paper(
+        arxiv_id="2506.16650v1",
+        doi="10.48550/arxiv.2506.16650",
+        title="SemAgent: A Semantics Aware Program Repair Agent",
+        abstract="SemAgent leverages execution and issue semantics for program repair.",
+    )
+    store.add_candidate(other, topic_id="autonomous-coding")
+    updated_other = store.save_curation(
+        "2506.16650v1",
+        ResearchCuration(
+            short_name="SemAgent",
+            classification=ResearchClassification.ALGORITHM,
+            celia_components=(CeliaComponent.CODING_ENGINE,),
+            intake_wave=IntakeWave.NEXT_WAVE,
+            priority_rank=13,
+        ),
+    )
+    assert updated_other.curation is not None
+    assert updated_other.curation.short_name == "SemAgent"
+
+    coding = store.query_records(component=CeliaComponent.CODING_ENGINE)
+    assert [item.curation.short_name for item in coding if item.curation] == [
+        "SWE-agent",
+        "SemAgent",
+    ]
+    algos = store.query_records(
+        classification=ResearchClassification.ALGORITHM,
+        intake_wave=IntakeWave.NEXT_WAVE,
+        query="semantics repair",
+        topic_id="autonomous-coding",
+        peer_review_status=PeerReviewStatus.UNVERIFIED,
+        status=ResearchStatus.CANDIDATE,
+    )
+    assert len(algos) == 1
+    assert algos[0].paper.arxiv_id == "2506.16650v1"
+
+    revised = ResearchPaper.from_verified_source(
+        paper_key=paper.paper_key,
+        source=ResearchSource.ARXIV,
+        source_id="2405.15793v3",
+        arxiv_id="2405.15793v3",
+        doi="10.52202/079017-1601",
+        title=paper.title,
+        abstract="SWE-agent introduces an updated ACI specification with camera-ready details.",
+        published_at=paper.published_at,
+        categories=("cs.SE",),
+        authors=("John Yang",),
+        source_url="https://arxiv.org/abs/2405.15793v3",
+        peer_review_status=PeerReviewStatus.PEER_REVIEWED,
+        venue="NeurIPS 2024",
+        fetched_at=datetime(2026, 11, 29, tzinfo=UTC),
+    )
+    with pytest.raises(ResearchConflictError):
+        store.add_candidate(revised, topic_id="autonomous-coding")
+    with pytest.raises(ValueError, match="Refresh reason"):
+        store.refresh_candidate(revised, reason="no")
+    refreshed = store.refresh_candidate(
+        revised,
+        reason="Camera-ready NeurIPS 2024 abstract and peer-review status verified.",
+        topic_id="agent-evaluation",
+    )
+    assert refreshed.paper.peer_review_status is PeerReviewStatus.PEER_REVIEWED
+    assert "agent-evaluation" in refreshed.topics
+
+    with sqlite3.connect(db) as connection:
+        connection.execute(
+            "UPDATE research_papers SET curation_json = NULL WHERE paper_key = ?",
+            (paper.paper_key,),
+        )
+    with pytest.raises(ResearchIntegrityError, match="last audited state"):
+        store.query_records()
