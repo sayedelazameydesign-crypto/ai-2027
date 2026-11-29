@@ -33,9 +33,17 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
+      # Sparse checkout: only the two files this workflow needs. A full checkout
+      # fails on windows-latest because the repo contains a pre-existing path
+      # with a trailing dot (projects/celia-fashion-2026./...) which Windows
+      # forbids; sparse checkout avoids it without renaming anything.
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
         with:
           persist-credentials: false
+          sparse-checkout: |
+            scripts/setup_windows_environment.ps1
+            scripts/test_setup_windows_environment.Tests.ps1
+          sparse-checkout-cone-mode: false
 
       - name: Install PSScriptAnalyzer + Pester
         shell: pwsh
