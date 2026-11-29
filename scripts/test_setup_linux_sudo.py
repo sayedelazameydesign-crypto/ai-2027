@@ -22,7 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "scripts" / "setup_linux_sudo.sh"
 
-MARKER = "# === proposed sudoers"
+MARKER = "# === proposed sudoers (NOT written) ==="
 
 
 def _run(args):
