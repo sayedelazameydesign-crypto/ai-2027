@@ -40,17 +40,10 @@ from .jailbreak_guard import CeliaSecurityFirewall
 from .router import AllProvidersFailedError, FreeFirstRouter
 from .security_contracts import SecurityFirewallProtocol, SecurityVerdict
 
-#: Character ceiling per outbound message. WhatsApp Cloud, WAAPI and the
-#: Telegram Bot API ``sendMessage`` all cap a text body at 4096 characters, so
-#: the assistant chunks any longer reply to respect every channel's limit.
 WHATSAPP_MAX_CHARS = 4096
 TELEGRAM_MAX_CHARS = 4096
-
-#: Default number of prior (user, assistant) turns kept in the transcript.
 DEFAULT_MAX_HISTORY_TURNS = 8
 
-#: Arabic system prompt. It names the assistant, requires Arabic answers, and
-#: forbids paid/unknown-cost tooling — the model never decides to spend.
 ARABIC_SYSTEM_PROMPT = (
     "أنت مساعد محادثة عام لمنصّة AI-2027. تجيب على رسائل المستخدمين باللغة "
     "العربية الفصحى الواضحة والمهذّبة، وتتكيّف مع لهجة السؤال. تقديمك "
@@ -59,20 +52,13 @@ ARABIC_SYSTEM_PROMPT = (
     "فتحمل وأوضح ذلك بصدق بدلاً من التخمين. اجعل الرد مختصراً ومفيداً."
 )
 
-#: Deterministic, $0 Arabic reply used when no free provider can serve a turn.
-#: It is generated locally (never a paid call) and is honest about the state.
 ARABIC_NO_PROVIDER_FALLBACK = (
     "عذراً، المساعد غير متاح مؤقتاً. تم استلام رسالتك وسأعود إليك فور توفر الخدمة مرة أخرى."
 )
 
 
 def _env_max_history_turns() -> int:
-    """Read ``AI2027_ASSISTANT_MAX_HISTORY_TURNS`` (fail-closed to the default).
-
-    A non-numeric or negative value falls back to :data:`DEFAULT_MAX_HISTORY_TURNS`
-    rather than disabling history, so a malformed setting never silently drops
-    the transcript cap.
-    """
+    """Read ``AI2027_ASSISTANT_MAX_HISTORY_TURNS`` (fail-closed to the default)."""
     raw = os.environ.get("AI2027_ASSISTANT_MAX_HISTORY_TURNS", "").strip()
     if not raw:
         return DEFAULT_MAX_HISTORY_TURNS
