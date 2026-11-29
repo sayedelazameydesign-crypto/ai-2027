@@ -262,27 +262,50 @@ def _make_preexec(cpu_secs: int, cgroup_path: str | None) -> Any:  # noqa: ANN40
     return _apply
 
 
-def _peak_memory_bytes(cgroup_path: str | None = None) -> float:
+#: Host-owned isolated supervisor so RUSAGE_CHILDREN measures only this run,
+#: never cumulative high-water RSS from prior children of a long-lived caller.
+_SUPERVISOR_CODE = (
+    "import os, resource, subprocess, sys\n"
+    "fd = int(sys.argv[2])\n"
+    "rc = subprocess.call([sys.executable, '-I', '-B', sys.argv[1]], close_fds=True)\n"
+    "scale = 1 if sys.platform == 'darwin' else 1024\n"
+    "rss = int(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss) * scale\n"
+    "os.write(fd, str(rss).encode('ascii'))\n"
+    "os.close(fd)\n"
+    "sys.exit(rc)\n"
+)
+
+
+def _read_pipe_peak(r_fd: int | None) -> float | None:
+    """Read isolated per-run child peak RSS bytes from ``r_fd``, or ``None``."""
+    if r_fd is None:
+        return None
+    try:
+        raw = os.read(r_fd, 64).decode("ascii", errors="ignore").strip()
+        return float(raw) if raw else None
+    except (OSError, ValueError):
+        return None
+
+
+def _peak_memory_bytes(cgroup_path: str | None = None, measured_rss: float | None = None) -> float:
     """Return the peak memory of the experiment, measured on the host.
 
     When a per-experiment cgroup is available, ``memory.peak`` gives the true
-    cumulative peak of the whole process tree. Otherwise we fall back to
-    ``getrusage(RUSAGE_CHILDREN)``, which reports only the largest single
-    child's peak RSS and may understate a tree with many processes.
+    cumulative peak of the whole process tree. Otherwise we prefer the isolated
+    per-run supervisor's ``RUSAGE_CHILDREN`` measurement before falling back to
+    the caller process's ``getrusage(RUSAGE_CHILDREN)``.
     """
     if cgroup_path is not None:
         peak = _read_cgroup_peak(cgroup_path)
-        # A cgroup can be created but report a zero/absent peak (for example
-        # when the child could not be moved into it, or the peak file is not
-        # yet written). Treat a non-positive peak as "unavailable" and fall
-        # back to getrusage rather than reporting a misleading zero.
         if peak is not None and peak > 0:
             return peak
+    if measured_rss is not None and measured_rss > 0:
+        return measured_rss
     if not _HAS_RESOURCE:
         return 0.0
     usage = _resource.getrusage(_resource.RUSAGE_CHILDREN)
-    # ru_maxrss is kilobytes on Linux/macOS.
-    return float(usage.ru_maxrss) * 1024.0
+    scale = 1.0 if sys.platform == "darwin" else 1024.0
+    return float(usage.ru_maxrss) * scale
 
 
 def _close_pipes(proc: asyncio.subprocess.Process) -> None:
@@ -481,12 +504,11 @@ class ExperimentRunner:
             tmp = tempfile.TemporaryDirectory()
             base_dir = Path(tmp.name)
         cgroup_path: str | None = None
+        r_fd: int | None = None
+        w_fd: int | None = None
         try:
             script = base_dir / "experiment.py"
             script.write_text(spec.code, encoding="utf-8")
-            # Write the host-owned test inputs so the experiment can produce
-            # predictions. The reference results are never written to the
-            # sandbox; only the host holds them for the comparison.
             (base_dir / "inputs.json").write_text(
                 json.dumps(list(spec.evaluation.inputs), ensure_ascii=False),
                 encoding="utf-8",
@@ -495,6 +517,12 @@ class ExperimentRunner:
                 "stdout": asyncio.subprocess.PIPE,
                 "stderr": asyncio.subprocess.PIPE,
             }
+            cmd = [sys.executable, "-I", "-B", str(script)]
+            if os.name != "nt" and _HAS_RESOURCE:
+                r_fd, w_fd = os.pipe()
+                os.set_blocking(r_fd, False)
+                kwargs["pass_fds"] = (w_fd,)
+                cmd = [sys.executable, "-I", "-B", "-c", _SUPERVISOR_CODE, str(script), str(w_fd)]
             if os.name != "nt":
                 kwargs["start_new_session"] = True
             cgroup_path = _create_cgroup()
@@ -502,18 +530,12 @@ class ExperimentRunner:
             if limits is not None:
                 kwargs["preexec_fn"] = limits
             proc = await asyncio.create_subprocess_exec(
-                sys.executable,
-                "-I",
-                "-B",
-                str(script),
-                cwd=str(base_dir),
-                env=_safe_env(),
-                **kwargs,
+                *cmd, cwd=str(base_dir), env=_safe_env(), **kwargs
             )
+            if w_fd is not None:
+                os.close(w_fd)
+                w_fd = None
             assert proc.stdout is not None and proc.stderr is not None  # noqa: S101
-            # Capture the process-group id at spawn (== proc.pid under
-            # start_new_session=True) so every path can terminate the original
-            # group, including descendants, without relying on a reaped PID.
             pgid = proc.pid if os.name != "nt" and hasattr(os, "killpg") else None
             try:
                 async with asyncio.timeout(spec.timeout_s):
@@ -525,39 +547,30 @@ class ExperimentRunner:
                 _kill_group(proc, pgid)
                 await _reap(proc)
                 elapsed = (time.perf_counter() - started) * 1000.0
-                return _failed_evidence(
-                    spec, artifact_sha256, elapsed, _peak_memory_bytes(cgroup_path)
-                )
-            # The parent has produced its output (we reached EOF). Let it exit
-            # and reap it first so its exit code is set, then terminate any
-            # lingering descendants by killing the group with the captured pgid
-            # and closing the pipe transports. Closing the pipes (as on the
-            # known-good path) keeps ``wait()``/transport cleanup well-defined
-            # across Python versions; the captured pgid makes the descendant
-            # kill TOCTOU-free even after the parent is reaped.
+                peak = _peak_memory_bytes(cgroup_path, _read_pipe_peak(r_fd))
+                return _failed_evidence(spec, artifact_sha256, elapsed, peak)
             await _reap(proc)
             _kill_group(proc, pgid)
             elapsed = (time.perf_counter() - started) * 1000.0
+            peak = _peak_memory_bytes(cgroup_path, _read_pipe_peak(r_fd))
             if stdout_ovf or stderr_ovf:
-                return _failed_evidence(
-                    spec, artifact_sha256, elapsed, _peak_memory_bytes(cgroup_path)
-                )
+                return _failed_evidence(spec, artifact_sha256, elapsed, peak)
             stdout_text = redact_secrets(stdout_b.decode("utf-8", errors="replace"))
             result = _parse_result(stdout_text)
             if result is None:
-                return _failed_evidence(
-                    spec, artifact_sha256, elapsed, _peak_memory_bytes(cgroup_path)
-                )
-            return self._evidence_from_result(
-                spec, artifact_sha256, elapsed, _peak_memory_bytes(cgroup_path), result
-            )
+                return _failed_evidence(spec, artifact_sha256, elapsed, peak)
+            return self._evidence_from_result(spec, artifact_sha256, elapsed, peak, result)
         except Exception:  # noqa: BLE001 - run() must never raise; fail closed
-            # Any unexpected error while driving the confined subprocess (for
-            # example a transport/reader edge on newer Python versions) is turned
-            # into failed evidence rather than escaping as a raised exception.
             elapsed = (time.perf_counter() - started) * 1000.0
-            return _failed_evidence(spec, artifact_sha256, elapsed, _peak_memory_bytes(cgroup_path))
+            peak = _peak_memory_bytes(cgroup_path, _read_pipe_peak(r_fd))
+            return _failed_evidence(spec, artifact_sha256, elapsed, peak)
         finally:
+            for fd in (w_fd, r_fd):
+                if fd is not None:
+                    try:
+                        os.close(fd)
+                    except OSError:
+                        pass
             if cgroup_path is not None:
                 _remove_cgroup(cgroup_path)
             if tmp is not None:

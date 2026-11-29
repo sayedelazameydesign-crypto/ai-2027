@@ -163,6 +163,25 @@ class TestRunnerHelpers:
         assert evidence.gates.all_passed is False
         assert len(evidence.artifact_sha256) == 64
 
+    def test_runner_ignores_prior_parent_rusage_children(self) -> None:
+        import subprocess
+        import sys
+
+        from test_research_experiment import _thresholds
+
+        # Contaminate the current caller's RUSAGE_CHILDREN high-water mark
+        # (~90 MB), reproducing what a full 1,200-test pytest run does on CI.
+        subprocess.run(
+            [sys.executable, "-I", "-c", "buf = bytearray(90 * 1024 * 1024); assert len(buf)"],
+            check=True,
+        )
+        evidence = ExperimentRunner().run_sync(
+            _spec(thresholds=_thresholds(mem_cap=64 * 1024 * 1024))
+        )
+        assert evidence.gates.resource_passed is True
+        assert evidence.gates.all_passed is True
+        assert evidence.measurements["peak_memory_bytes"] < 64 * 1024 * 1024
+
 
 class _FakeTransport:
     def __init__(self) -> None:
