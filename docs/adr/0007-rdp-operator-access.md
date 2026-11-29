@@ -1,6 +1,6 @@
 # ADR 0007 — Provide RDP (xrdp) access to the operator computer, gated behind the sudo security model
 
-- **Status**: Proposed
+- **Status**: Accepted
 - **Date**: 2026-11-29
 - **Context**: The `ai-2027` substrate now ships a Linux + `sudo` provisioning
   toolkit (`scripts/setup_linux_sudo.sh`, PR #208) that creates a **non-root
@@ -49,9 +49,11 @@
   subnet allow-list + audit logging + reuse of the existing `sudo` security
   model, and remains fail-closed (missing cert or firewall rule ⇒ RDP stays
   disabled, never silently open).
-- Cannot be validated inside the network-restricted sandbox; the setup must be
-  verified on the real host (xrdp config parse, TLS cert presence, firewall
-  rule, and a successful authenticated login). Until that report exists, ADR
-  0007 is *proposed*, not *accepted*.
-- Follow-up: document the RDP setup in `infra/linux-sudo/README.md` and add an
-  offline-capable `--check` for the RDP posture alongside the sudo checks.
+- Accepted on 2026-11-29. It **cannot be validated inside the network-restricted
+  sandbox** (no apt mirrors to install `xrdp`); the setup must be verified on
+  the real host (xrdp config parse, TLS cert presence, firewall rule, and a
+  successful authenticated login) before RDP is turned on for any non-localhost
+  client. Until that real-host report exists, RDP remains *disabled* (fail-closed).
+- Follow-up: ship `scripts/setup_rdp.sh` (idempotent, fail-closed installer that
+  reuses the operator account from `scripts/setup_linux_sudo.sh`) and document
+  the RDP setup in `infra/linux-sudo/README.md` alongside the sudo checks.
