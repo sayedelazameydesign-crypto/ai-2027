@@ -51,11 +51,13 @@ jobs:
           python -m compileall -q celia_runtime
           python scripts/kernel_guard.py
           python celia_runtime/test_runtime.py
+          python celia_runtime/test_self_healing.py
 
-      - name: Verify live multi-environment workflow on Linux
+      - name: Verify live multi-environment & self-healing workflows on Linux
         run: |
           set -euo pipefail
           python -m celia_runtime verify-multi-env --json > celia-linux-report.json
+          python -m celia_runtime verify-self-healing --json > celia-linux-self-healing.json
           python -c '
           import json
           from pathlib import Path
@@ -67,7 +69,12 @@ jobs:
           assert by_env["linux"] == "verified", by_env
           assert by_env["python"] == "verified", by_env
           assert by_env["windows"] == "unavailable", by_env
-          print("Verified Linux multi-env receipts:", by_env)
+          heal = json.loads(Path("celia-linux-self-healing.json").read_text(encoding="utf-8"))
+          assert heal["first_run"]["ok"] is True, heal
+          assert heal["unpromoted_blocked_from_prod"] is True, heal
+          assert heal["reuse_run"]["reused_from_registry"] is True, heal
+          assert heal["llm_calls_during_reuse"] == 0, heal
+          print("Verified Linux multi-env + self-healing receipts:", by_env)
           '
 
       - name: Upload Linux runtime receipt
@@ -75,7 +82,9 @@ jobs:
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6
         with:
           name: celia-linux-report
-          path: celia-linux-report.json
+          path: |
+            celia-linux-report.json
+            celia-linux-self-healing.json
 
   windows-runtime:
     name: Windows + PowerShell + Browser + Python runtime (windows-latest)
@@ -157,11 +166,12 @@ jobs:
         shell: python
         run: |
           import subprocess, sys
-          rc = subprocess.call([sys.executable, "celia_runtime/test_runtime.py"])
-          if rc != 0:
-              raise SystemExit(rc)
+          for suite in ("celia_runtime/test_runtime.py", "celia_runtime/test_self_healing.py"):
+              rc = subprocess.call([sys.executable, suite])
+              if rc != 0:
+                  raise SystemExit(rc)
 
-      - name: Verify live Windows + PowerShell + Browser + Python workflow
+      - name: Verify live Windows + PowerShell + Browser + Python + Self-Healing workflow
         shell: python
         run: |
           import json, subprocess, sys
@@ -181,11 +191,24 @@ jobs:
           assert by_env["windows"] == "verified", by_env
           assert by_env["python"] == "verified", by_env
           assert by_env["linux"] == "unavailable", by_env
-          print("Verified Windows multi-env receipts:", by_env)
+
+          heal_out = subprocess.check_output(
+              [sys.executable, "-m", "celia_runtime", "verify-self-healing", "--json"],
+              text=True,
+          )
+          Path("celia-windows-self-healing.json").write_text(heal_out, encoding="utf-8")
+          heal = json.loads(heal_out)
+          assert heal["first_run"]["ok"] is True, heal
+          assert heal["unpromoted_blocked_from_prod"] is True, heal
+          assert heal["reuse_run"]["reused_from_registry"] is True, heal
+          assert heal["llm_calls_during_reuse"] == 0, heal
+          print("Verified Windows multi-env + self-healing receipts:", by_env)
 
       - name: Upload Windows runtime receipt
         if: always() && hashFiles('celia-windows-report.json') != ''
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6
         with:
           name: celia-windows-report
-          path: celia-windows-report.json
+          path: |
+            celia-windows-report.json
+            celia-windows-self-healing.json

@@ -16,6 +16,10 @@ budget, and without violating `MAX_SPEND_USD = 0`.
 | `manager.py` | `EnvironmentManager`: passive capability discovery, 4 GB RAM lease governor (`max_heavy_concurrent = 1`), and hybrid target resolution (`LOCAL_ON_DEMAND`, `ISOLATED_SANDBOX`, `REMOTE_FREE_WORKER`) |
 | `adapters.py` | Concrete `Browser`, `Linux`, `Windows`, `PowerShell`, and `Python` adapters with sanitized child environments (`_sanitized_env`) |
 | `orchestrator.py` | `TaskOrchestrator`, continuous cross-environment `TaskContext`, and deterministic JSON checkpoint/resume |
+| `ast_guard.py` | **Phase 2:** Pre-execution `AstSafetyGate` (`stdlib_first_gated_pip`) + sanitized `GatedPipSuggestion` extractor blocking poisoned `pip install` commands |
+| `scout.py` | **Phase 2:** `AutonomousScout` combining built-in stdlib blueprints with bounded-retry (`RetryPolicy`, `CircuitBreaker`, `validate_endpoint`) open-source documentation discovery |
+| `registry.py` | **Phase 2:** SQLite WAL `CapabilityRegistry` separating `SANDBOX_VERIFIED` drafts from SHA-256-pinned `PROMOTED` production capabilities + Telegram approval cards |
+| `self_healing.py` | **Phase 2:** `ZeroCostSynthesizerRouter` (`MAX_SPEND_USD = 0` provider failover) + `SelfHealingExecutor` (0-token registry reuse, bounded self-healing `max_heal_attempts=2`, 10s isolated sandbox) |
 
 ## Four-Tier Permission Model
 
@@ -44,6 +48,12 @@ python3 -m celia_runtime probe --json
 # Run hermetic 5-environment smoke plan with independent SHA-256 verification
 python3 -m celia_runtime verify-multi-env --json
 
-# Run full offline test suite
-python3 -m unittest celia_runtime.test_runtime -v
+# Run hermetic Phase-2 Scout + Failover + AST Gate + Self-Healing + SQLite Promotion smoke loop
+python3 -m celia_runtime verify-self-healing --json
+
+# Inspect persisted SQLite CapabilityRegistry & pending Telegram approval cards
+python3 -m celia_runtime registry-status --db path/to/capabilities.sqlite3 --json
+
+# Run full offline test suites
+python3 -m unittest celia_runtime.test_runtime celia_runtime.test_self_healing -v
 ```

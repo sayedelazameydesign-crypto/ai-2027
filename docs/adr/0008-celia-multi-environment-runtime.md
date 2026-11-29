@@ -90,3 +90,19 @@
   - Linux CI (`ubuntu-latest`) proves `linux` + `python` + loopback `browser`
     live, while Windows CI (`windows-latest`) proves `windows` + `powershell` +
     `python` + loopback `browser` live.
+- **Phase 2 — Autonomous Discovery, Self-Healing & SQLite Capability Registry**:
+  - `AutonomousScout` matches zero-dependency Python stdlib blueprints first and
+    queries allowlisted open-source endpoints (`api.github.com`,
+    `raw.githubusercontent.com`, `r.jina.ai`) through `kernel2027.validate_endpoint`,
+    `RetryPolicy(max_attempts=3)`, and `CircuitBreaker`. External docs are tagged
+    `untrusted_external_docs=True`; any `pip install` hints are extracted strictly
+    as inert `GatedPipSuggestion` records gated behind Level-4 `PRIVILEGED_OPS`.
+  - `AstSafetyGate` enforces `stdlib_first_gated_pip` statically before any
+    candidate script reaches `PythonEnvironmentAdapter`.
+  - `ZeroCostSynthesizerRouter` fails over across `$0` providers (`groq` ->
+    `gemini` -> `openrouter :free` -> loopback `ollama`) under `MAX_SPEND_USD = 0`.
+  - `SelfHealingExecutor` runs up to `max_heal_attempts=2` inside the confined
+    Python sandbox (`timeout_s=10.0`, stripped host secrets), stores verified
+    scripts in SQLite `CapabilityRegistry` strictly as `SANDBOX_VERIFIED`, and
+    requires explicit SHA-256-pinned human promotion (`PROMOTED`) before
+    production zero-token reuse.
