@@ -1,9 +1,11 @@
 name: Windows environment check
 
 # Read-only Windows bootstrap checker (scripts/setup_windows_environment.ps1).
-# PR gates enforced here: PSScriptAnalyzer clean, Pester pass, read-only proven,
-# zero secret leakage, no main modification. Runs on windows-latest (PowerShell
-# is preinstalled). No paid services are used.
+# PR gates enforced here on windows-latest:
+#   - PSScriptAnalyzer clean (zero Error / Warning)
+#   - Real Pester 5+ suite (AST read-only proof, zero secret leakage, JSON contract, PS 5.1 + PS 7)
+#   - Read-only execution producing windows-env-report.json artifact
+#   - Zero secrets and zero paid services
 
 on:
   push:
@@ -33,35 +35,117 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
-      # Sparse checkout (cone mode): only the scripts/ directory, which does not
-      # contain the repo's pre-existing Windows-illegal path
-      # (projects/celia-fashion-2026./... — trailing dot, forbidden on Windows).
-      # A full checkout fails on windows-latest (git exit 128); sparse checkout
-      # avoids it without renaming anything.
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+      # Full and sparse Windows checkouts fail on an unrelated archived path in
+      # the repository tree ending in a dot (projects/celia-fashion-2026./...).
+      # Following the established browser-handoff-windows pattern in ci.yml,
+      # fetch the exact workflow commit into a bare object store and materialize
+      # + SHA-1 verify the exact blobs without populating a Windows Git index.
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6
         with:
-          persist-credentials: false
-          sparse-checkout: |
-            scripts
+          python-version: "3.11"
 
-      - name: Install PSScriptAnalyzer + Pester
+      - name: Materialize verified Windows checker files without full checkout
+        shell: python
+        env:
+          GIT_TERMINAL_PROMPT: "0"
+        run: |
+          import hashlib
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+          from tempfile import TemporaryDirectory
+
+          revision = os.environ["GITHUB_SHA"]
+          url = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}.git"
+          workspace = Path(os.environ["GITHUB_WORKSPACE"])
+          targets = (
+              "scripts/setup_windows_environment.ps1",
+              "scripts/test_setup_windows_environment.Tests.ps1",
+          )
+          entry_pattern = re.compile(
+              rb"100(?:644|755) blob ([0-9a-f]{40})\t"
+              rb"(scripts/(?:setup_windows_environment\.ps1|test_setup_windows_environment\.Tests\.ps1))"
+          )
+
+          with TemporaryDirectory(dir=os.environ["RUNNER_TEMP"]) as store:
+              def git(*args):
+                  return subprocess.check_output(
+                      ["git", "-C", store, *args], stdin=subprocess.DEVNULL
+                  )
+
+              stage = "Initialize bare object store"
+              try:
+                  git("init", "--bare", "--quiet")
+                  stage = "Fetch the exact workflow commit"
+                  git("-c", "credential.helper=", "fetch", "--quiet", "--no-tags",
+                      "--depth=1", url, revision)
+                  stage = "Match fetched commit to the run commit"
+                  fetched = git("rev-parse", "--verify", "FETCH_HEAD^{commit}").strip().decode("ascii")
+                  if fetched != revision:
+                      raise ValueError("Fetched commit differs from the workflow run commit")
+
+                  stage = "Materialize and verify Windows checker blobs"
+                  entries = git("ls-tree", "-r", revision, "--", *targets).splitlines()
+                  if len(entries) != len(targets):
+                      raise ValueError(f"Expected {len(targets)} blobs, got {len(entries)}")
+                  for entry in entries:
+                      match = entry_pattern.fullmatch(entry)
+                      if match is None:
+                          raise ValueError("Unexpected mode or path in scripts tree")
+                      blob_id, relative_path = (part.decode("ascii") for part in match.groups())
+                      data = git("cat-file", "blob", blob_id)
+                      output = workspace / relative_path
+                      output.parent.mkdir(parents=True, exist_ok=True)
+                      with output.open("wb") as handle:
+                          handle.write(data)
+                      written = output.read_bytes()
+                      digest = hashlib.sha1(
+                          f"blob {len(written)}\0".encode("ascii") + written
+                      ).hexdigest()
+                      if digest != blob_id:
+                          raise ValueError("Materialized bytes differ from the Git blob")
+              except (OSError, subprocess.CalledProcessError, ValueError) as exc:
+                  print(f"::error title=Windows source::{stage} failed ({type(exc).__name__})", flush=True)
+                  raise
+          print(f"::notice title=Windows source::Verified {len(entries)} files from {revision}")
+
+      - name: Ensure PSScriptAnalyzer and Pester 5+
         shell: pwsh
         run: |
-          Install-Module -Name PSScriptAnalyzer -Force -Scope CurrentUser -AllowClobber
-          Install-Module -Name Pester -Force -Scope CurrentUser -MinimumVersion 5.0.0 -AllowClobber
-          Import-Module Pester, PSScriptAnalyzer
+          $ErrorActionPreference = 'Stop'
+          if (-not (Get-Module -ListAvailable -Name PSScriptAnalyzer)) {
+            Install-Module -Name PSScriptAnalyzer -Force -Scope CurrentUser -AllowClobber
+          }
+          $pester5 = Get-Module -ListAvailable -Name Pester |
+            Where-Object { $_.Version -ge [version]'5.0.0' } |
+            Select-Object -First 1
+          if ($null -eq $pester5) {
+            Install-Module -Name Pester -Force -Scope CurrentUser -MinimumVersion 5.0.0 -AllowClobber
+          }
 
       - name: PSScriptAnalyzer
         shell: pwsh
         run: |
-          $issues = Invoke-ScriptAnalyzer -Path scripts/setup_windows_environment.ps1 -Severity @('Error', 'Warning')
-          $issues | Format-Table -AutoSize
-          if ($issues) { throw "PSScriptAnalyzer reported $($issues.Count) issue(s)" }
-          Write-Host 'PSScriptAnalyzer: clean'
+          $ErrorActionPreference = 'Stop'
+          Import-Module -Name PSScriptAnalyzer -Force -ErrorAction Stop
+          $issues = @(Invoke-ScriptAnalyzer -Path scripts/setup_windows_environment.ps1 -Severity @('Error', 'Warning'))
+          if ($issues.Count -gt 0) {
+            $issues | Format-Table -AutoSize
+            throw "PSScriptAnalyzer reported $($issues.Count) issue(s) in setup_windows_environment.ps1"
+          }
+          $testIssues = @(Invoke-ScriptAnalyzer -Path scripts/test_setup_windows_environment.Tests.ps1 -Severity @('Error'))
+          if ($testIssues.Count -gt 0) {
+            $testIssues | Format-Table -AutoSize
+            throw "PSScriptAnalyzer reported $($testIssues.Count) error(s) in test_setup_windows_environment.Tests.ps1"
+          }
+          Write-Host 'PSScriptAnalyzer: clean (0 Error, 0 Warning)'
 
       - name: Pester tests
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
+          Import-Module -Name Pester -MinimumVersion 5.0.0 -Force -ErrorAction Stop
           $cfg = New-PesterConfiguration
           $cfg.Run.Path = 'scripts/test_setup_windows_environment.Tests.ps1'
           $cfg.Output.Verbosity = 'Detailed'
@@ -70,11 +154,34 @@ jobs:
 
       - name: Run read-only environment check (report artifact)
         shell: pwsh
-        run: pwsh -NoProfile -File scripts/setup_windows_environment.ps1 -ReportPath windows-env-report.json
+        run: |
+          $ErrorActionPreference = 'Stop'
+          pwsh -NoProfile -File scripts/setup_windows_environment.ps1 -ReportPath windows-env-report.json
+          if ($LASTEXITCODE -ne 0) {
+            throw "setup_windows_environment.ps1 exited with code $LASTEXITCODE"
+          }
+          $report = Get-Content -Raw -LiteralPath windows-env-report.json | ConvertFrom-Json
+          $lines = @(
+            '## Windows Environment Check (Read-Only)',
+            '',
+            ("- **Overall**: `{0}` (pass={1}, warn={2}, fail={3})" -f $report.overall, $report.summary.pass, $report.summary.warn, $report.summary.fail),
+            '',
+            '| Check | Category | Status | Message |',
+            '|---|---|---|---|'
+          )
+          foreach ($c in $report.checks) {
+            $lines += ('| `{0}` | `{1}` | **{2}** | {3} |' -f $c.name, $c.category, $c.status, ($c.message -replace '\|', '/'))
+          }
+          [System.IO.File]::AppendAllText(
+            $env:GITHUB_STEP_SUMMARY,
+            ($lines -join "`n") + "`n",
+            [System.Text.UTF8Encoding]::new($false)
+          )
 
       - name: Upload report
         if: always()
-        uses: actions/upload-artifact@b4b15b8c7c6ac21ea08fcf65892d2ee8f75cf882  # v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6
         with:
           name: windows-env-report
           path: windows-env-report.json
+          if-no-files-found: error
