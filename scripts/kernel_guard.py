@@ -51,7 +51,7 @@ SKIP_DIRS = {
 ENGINE_ROOTS = (
     "fleet-2027", "python-2027", "memory", "monitoring", "deployment",
     "live-agent", "command-hud", "connectors-hub", "browser_skill_adapter",
-    "render_control_adapter", "scripts",
+    "render_control_adapter", "celia_runtime", "scripts",
 )
 
 
