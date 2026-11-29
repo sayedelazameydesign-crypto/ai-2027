@@ -45,8 +45,8 @@ jobs:
           python scripts/kernel_guard.py
           python scripts/ci_guard.py imports
 
-      - name: Strict Project Memory & Evidence Registry validation (with git drift check)
-        run: python scripts/verify_project_evidence.py --strict
+      - name: Strict Project Memory & Evidence Registry validation (with full git drift check)
+        run: python scripts/verify_project_evidence.py --strict --require-full-git
 
       - name: Hermetic unit & cold-start onboarding contract suite
         run: python -m unittest scripts.test_verify_project_evidence -v

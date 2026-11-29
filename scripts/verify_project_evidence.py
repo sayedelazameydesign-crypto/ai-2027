@@ -119,6 +119,18 @@ def _scan_forbidden_keys(node: Any, trail: str, errors: list[str]) -> None:
             _scan_forbidden_keys(item, f"{trail}[{idx}]", errors)
 
 
+def _git_is_shallow_repo(repo_root: Path) -> bool:
+    proc = subprocess.run(
+        ["git", "rev-parse", "--is-shallow-repository"],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=False,
+    )
+    return proc.returncode == 0 and proc.stdout.strip().lower() == "true"
+
+
 def _git_commit_exists(repo_root: Path, sha: str) -> bool:
     if not SHA40_RE.match(sha):
         return False
@@ -192,12 +204,17 @@ def validate_repository(
     *,
     as_of: dt.date | None = None,
     check_git: bool = True,
+    require_full_git: bool = False,
     target_ref: str = "HEAD",
 ) -> dict[str, Any]:
     """Validate required memory files, ADR rules, and capability evidence registry."""
     errors: list[str] = []
     warnings: list[str] = []
     ref_date = as_of or dt.datetime.now(dt.timezone.utc).date()
+    shallow_git = check_git and _git_is_shallow_repo(repo_root)
+    if require_full_git and shallow_git:
+        errors.append("shallow_git_clone_refused: full git history (fetch-depth: 0) is required")
+    effective_check_git = check_git and not shallow_git
 
     for rel in REQUIRED_MEMORY_FILES:
         resolved = _safe_rel_path(repo_root, rel)
@@ -246,7 +263,7 @@ def validate_repository(
     baseline_sha = reg.get("baseline_commit_sha", "")
     if not SHA40_RE.match(str(baseline_sha)):
         errors.append("baseline_commit_sha must be a 40-char lowercase hex SHA")
-    elif check_git and not _git_commit_exists(repo_root, baseline_sha):
+    elif effective_check_git and not _git_commit_exists(repo_root, baseline_sha):
         errors.append(f"baseline_commit_sha not found in git history: {baseline_sha}")
 
     caps = reg.get("capabilities")
@@ -314,7 +331,7 @@ def validate_repository(
         v_sha = str(ver.get("verified_commit_sha", ""))
         if not SHA40_RE.match(v_sha):
             errors.append(f"{prefix}: verified_commit_sha must be 40-hex")
-        elif check_git and not _git_commit_exists(repo_root, v_sha):
+        elif effective_check_git and not _git_commit_exists(repo_root, v_sha):
             errors.append(f"{prefix}: verified_commit_sha missing in git: {v_sha}")
 
         res = ver.get("result")
@@ -390,7 +407,7 @@ def validate_repository(
                 cap,
                 repo_root=repo_root,
                 as_of=ref_date,
-                check_git=check_git,
+                check_git=effective_check_git,
                 target_ref=target_ref,
             )
         else:
@@ -412,7 +429,7 @@ def validate_repository(
             if res != "failed":
                 errors.append(f"{prefix}: FAILED requires verification.result=='failed'")
         elif claim == "STALE":
-            if freshness != "STALE":
+            if effective_check_git and freshness != "STALE":
                 warnings.append(f"{prefix}: marked STALE though current check computed {freshness}")
 
     if subsystem_counts.get("python-2027", 0) < 8:
@@ -421,6 +438,7 @@ def validate_repository(
     return {
         "ok": not errors,
         "as_of": ref_date.isoformat(),
+        "git_shallow_clone": shallow_git,
         "baseline_commit_sha": baseline_sha,
         "capability_count": len(caps),
         "status_counts": status_counts,
@@ -486,6 +504,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--as-of", default=None, help="ISO date YYYY-MM-DD override.")
     parser.add_argument("--no-git", action="store_true", help="Skip git commit/diff checks.")
+    parser.add_argument(
+        "--require-full-git",
+        action="store_true",
+        help="Fail if repository is a shallow clone instead of full git history.",
+    )
     parser.add_argument("--strict", action="store_true", help="Fail on any validation error.")
     parser.add_argument("--onboarding-brief", action="store_true", help="Emit cold-start onboarding JSON.")
     args = parser.parse_args(argv)
@@ -500,6 +523,7 @@ def main(argv: list[str] | None = None) -> int:
         args.root.resolve(),
         as_of=as_of_date,
         check_git=not args.no_git,
+        require_full_git=args.require_full_git,
     )
     print(json.dumps(report, indent=2, ensure_ascii=False))
     if not report["ok"] or (args.strict and report["warnings"]):

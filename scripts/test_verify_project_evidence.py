@@ -7,6 +7,7 @@ import copy
 import datetime as dt
 import json
 import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -121,6 +122,75 @@ class ProjectMemoryEvidenceTests(unittest.TestCase):
         self.assertTrue(any("CAP-BOT-SCHEDULED-001" in item for item in brief["failed_capabilities"]))
         self.assertTrue(any("CAP-PAGES-PUBLIC-HTTP-001" in item for item in brief["stale_capabilities"]))
         self.assertGreaterEqual(len(brief["protected_invariants"]), 5)
+
+    def test_code_drift_and_shallow_clone_policies_are_enforced_honestly(self) -> None:
+        tmp, base, reg = self._build_fixture_repo()
+        self.addCleanup(tmp.cleanup)
+
+        def git(*args: str, cwd: Path = base) -> str:
+            proc = subprocess.run(
+                ["git", *args], cwd=cwd, capture_output=True, text=True, check=True
+            )
+            return proc.stdout.strip()
+
+        git("init")
+        git("config", "user.email", "test@example.com")
+        git("config", "user.name", "Test")
+        git("add", ".")
+        git("commit", "-m", "initial")
+        c1 = git("rev-parse", "HEAD")
+
+        mutated = copy.deepcopy(reg)
+        mutated["baseline_commit_sha"] = c1
+        for cap in mutated["capabilities"]:
+            cap["verification"]["verified_commit_sha"] = c1
+            cap["verification"]["workflow_run_id"] = None
+            cap["verification"]["workflow_run_url"] = None
+            cap["verification"]["run_head_sha"] = None
+            if cap["claim_status"] == "STALE":
+                cap["claim_status"] = "PROVEN"
+        (base / "docs/evidence/registry.json").write_text(json.dumps(mutated), encoding="utf-8")
+        git("add", "docs/evidence/registry.json")
+        git("commit", "-m", "pin registry to c1")
+
+        clean = vpe.validate_repository(
+            base, as_of=dt.date(2026, 11, 29), check_git=True, require_full_git=True
+        )
+        self.assertTrue(clean["ok"], msg=clean["errors"])
+
+        # Modify a watched path of CAP-KERNEL-001 -> must fail PROVEN due to code drift!
+        watched_file = base / "scripts/kernel_guard.py"
+        watched_file.write_text("# drifted\n", encoding="utf-8")
+        git("add", "scripts/kernel_guard.py")
+        git("commit", "-m", "drift watched path")
+        drifted = vpe.validate_repository(
+            base, as_of=dt.date(2026, 11, 29), check_git=True, require_full_git=True
+        )
+        self.assertFalse(drifted["ok"])
+        self.assertTrue(any("code_drift_since_" in e for e in drifted["errors"]))
+
+        # Shallow clone of base (`--depth 1`) passes default check_git=True (like ci.yml)
+        # while refusing --require-full-git (like evidence-verification.yml).
+        shallow_tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(shallow_tmp.cleanup)
+        shallow_dir = Path(shallow_tmp.name) / "shallow"
+        subprocess.run(
+            ["git", "clone", "--depth", "1", f"file://{base}", str(shallow_dir)],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        shallow_ok = vpe.validate_repository(
+            shallow_dir, as_of=dt.date(2026, 11, 29), check_git=True, require_full_git=False
+        )
+        self.assertTrue(shallow_ok["ok"], msg=shallow_ok["errors"])
+        self.assertTrue(shallow_ok["git_shallow_clone"])
+
+        shallow_refused = vpe.validate_repository(
+            shallow_dir, as_of=dt.date(2026, 11, 29), check_git=True, require_full_git=True
+        )
+        self.assertFalse(shallow_refused["ok"])
+        self.assertTrue(any("shallow_git_clone_refused" in e for e in shallow_refused["errors"]))
 
 
 if __name__ == "__main__":
