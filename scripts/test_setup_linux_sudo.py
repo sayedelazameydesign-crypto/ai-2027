@@ -15,6 +15,7 @@ import json
 import os
 import shutil
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -85,13 +86,37 @@ class SetupSudoTests(unittest.TestCase):
         r = _run(["--dry-run", "--user", "agent", "--passwordless"])
         self.assertEqual(r.returncode, 0, r.stderr)
         sudoers = r.stdout.split(MARKER, 1)[1]
-        v = subprocess.run(
-            [visudo, "-c", "-f", "-"],
-            input=sudoers,
-            capture_output=True,
-            text=True,
-        )
-        self.assertEqual(v.returncode, 0, v.stderr + v.stdout)
+        with tempfile.NamedTemporaryFile("w", suffix=".sudoers", delete=False) as f:
+            f.write(sudoers)
+            path = f.name
+        try:
+            v = subprocess.run(
+                [visudo, "-c", "-f", path],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(v.returncode, 0, v.stderr + v.stdout)
+        finally:
+            os.unlink(path)
+
+    def test_sudo_rs_omits_unsupported_file_logging_directives(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            fake_visudo = Path(tmpdir) / "visudo"
+            fake_visudo.write_text("#!/bin/sh\necho 'visudo-rs 0.2.8'\n", encoding="utf-8")
+            fake_visudo.chmod(0o755)
+            env = {**os.environ, "PATH": f"{tmpdir}:{os.environ.get('PATH', '')}"}
+            r = subprocess.run(
+                ["sh", str(SCRIPT), "--dry-run", "--user", "agent"],
+                capture_output=True,
+                text=True,
+                env=env,
+            )
+            self.assertEqual(r.returncode, 0, r.stderr)
+            sudoers = r.stdout.split(MARKER, 1)[1]
+            self.assertIn("Defaults use_pty", sudoers)
+            self.assertNotIn("logfile=", sudoers)
+            self.assertNotIn("log_year", sudoers)
+            self.assertNotIn("loglinelen", sudoers)
 
 
 if __name__ == "__main__":

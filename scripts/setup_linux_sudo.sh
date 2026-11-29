@@ -95,6 +95,33 @@ dropin_path() {
   echo "/etc/sudoers.d/ai2027-$(echo "$u" | tr '/' '_')"
 }
 
+find_visudo() {
+  if command -v visudo >/dev/null 2>&1; then
+    command -v visudo
+  elif [ -x /usr/sbin/visudo ]; then
+    echo /usr/sbin/visudo
+  elif [ -x /sbin/visudo ]; then
+    echo /sbin/visudo
+  else
+    echo ""
+  fi
+}
+
+supports_file_logging() {
+  vb="$(find_visudo)"
+  # sudo-rs (Ubuntu 25.10+/26.04+) logs via syslog/journald and rejects legacy
+  # file-logging directives (`logfile`, `log_year`, `loglinelen`).
+  if [ -n "$vb" ]; then
+    if "$vb" -V 2>&1 | grep -qi 'sudo-rs\|visudo-rs'; then
+      return 1
+    fi
+    if command -v readlink >/dev/null 2>&1 && readlink -f "$vb" 2>/dev/null | grep -qi 'sudo-rs\|visudo-rs'; then
+      return 1
+    fi
+  fi
+  return 0
+}
+
 # Build the sudoers drop-in content. Never called with untrusted input beyond
 # the operator-chosen user/group names (validated by visudo before install).
 build_sudoers() {
@@ -105,9 +132,16 @@ build_sudoers() {
 
 Defaults env_reset
 Defaults mail_badpass
+Defaults use_pty
 Defaults secure_path="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+EOF
+  if supports_file_logging; then
+    cat <<EOF
 Defaults logfile="$LOG"
 Defaults log_year, loglinelen=0
+EOF
+  fi
+  cat <<EOF
 Defaults passwd_tries=3
 Defaults timestamp_timeout=$TIMEOUT
 Defaults !lecture
