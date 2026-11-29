@@ -1,0 +1,18 @@
+# ai-2027 operator sudoers drop-in (static example)
+# Managed file — see infra/linux-sudo/README.md
+#
+# This grants the non-root `agent` operator passwordless sudo for bounded
+# administrative tasks. For a hardened deployment, remove `NOPASSWD:` so the
+# operator must supply a password, or narrow the command set instead of `ALL`.
+Defaults env_reset
+Defaults mail_badpass
+Defaults secure_path="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+Defaults logfile="/var/log/sudo.log"
+Defaults log_year, loglinelen=0
+Defaults passwd_tries=3
+Defaults timestamp_timeout=15
+Defaults !lecture
+Defaults env_keep += "AI2027_* DEBIAN_FRONTEND LANG LC_ALL TERM"
+
+# agent may escalate for bounded administrative tasks without a password.
+agent ALL=(ALL:ALL) NOPASSWD:ALL
