@@ -32,6 +32,9 @@ on:
                                 # Since then a beat later than CADENCE_H 3 + TOLERANCE_H 5 is a
                                 # visible WARNING; only silence past SCHEDULER_DEAD_H 24 (the
                                 # schedule stopped) is critical — scripts/health_gate.py, ADR-0004.)
+    - cron: "45 1-23/3 * * *"  # staggered companion (issue #168): offset 90 min from the primary
+                                # schedule so GitHub dropping/delaying one cron event leaves the other
+                                # to land inside the freshness window. Risk mitigation, NOT a guarantee.
   workflow_dispatch:
     inputs:
       force_degraded:

@@ -1,0 +1,59 @@
+name: CELIA secrets boundary check (Environment celia-runtime)
+
+# Manual proof for the Environment move (docs/CELIA.md §2.2). GitHub does not
+# let integrations list secret names, so this is how the owner (or the agent)
+# verifies the boundary:
+#   repo-level   — deliberately NO environment: it sees repository-level
+#                  secrets only, so every CELIA-chain name must be ABSENT.
+#                  Present => a branch workflow can still read it and the
+#                  Environment protects nothing ("steps 1-3 without 4 = zero").
+#   environment  — main only, inside celia-runtime: bot token + >= 1 free
+#                  model key must be PRESENT.
+# Output is name=present|absent booleans only — never a value, length or prefix.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  repo-level:
+    name: Repository level holds no CELIA secret (the boundary)
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        with:
+          persist-credentials: false
+      - name: Check repository-level presence (booleans only)
+        env:
+          PA_APPROVAL_BOT_TOKEN: ${{ secrets.PA_APPROVAL_BOT_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: python3 scripts/celia_env_boundary.py --scope repo
+
+  environment:
+    name: celia-runtime holds the bot token + a free model key (main only)
+    if: github.ref == 'refs/heads/main'
+    environment:
+      name: celia-runtime
+      deployment: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        with:
+          persist-credentials: false
+      - name: Check Environment presence (booleans only)
+        env:
+          PA_APPROVAL_BOT_TOKEN: ${{ secrets.PA_APPROVAL_BOT_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: python3 scripts/celia_env_boundary.py --scope environment

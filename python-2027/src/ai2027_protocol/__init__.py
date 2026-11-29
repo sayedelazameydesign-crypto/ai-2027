@@ -209,14 +209,8 @@ from .prompts import (
     render_template,
     validate_document,
 )
-from .prompts import (
-    REPO_ROOT as PROMPTS_REPO_ROOT,
-)
-from .provider_scoring import (
-    SIGNAL_WEIGHTS,
-    ProviderScore,
-    ProviderScorecard,
-)
+from .prompts import REPO_ROOT as PROMPTS_REPO_ROOT
+from .provider_scoring import SIGNAL_WEIGHTS, ProviderScore, ProviderScorecard
 from .reflective_graph_memory import (
     GraphEdgeRecord,
     GraphEdgeSpec,
@@ -268,6 +262,12 @@ from .reflexion import (
     filter_valid_python_tests,
     verify_reflexion_chain,
 )
+from .research_experiment import (
+    ExperimentRunner,
+    ExperimentSpec,
+    Hypothesis,
+    VerificationThresholds,
+)
 from .router import AllProvidersFailedError, FreeFirstRouter, RouterConfig
 from .routing_profiles import (
     CAPABILITY_VOCABULARY,
@@ -283,9 +283,7 @@ from .routing_profiles import (
     parse_simple_yaml,
     text_rules_are_well_formed,
 )
-from .routing_profiles import (
-    BudgetPolicy as RoutingBudgetPolicy,
-)
+from .routing_profiles import BudgetPolicy as RoutingBudgetPolicy
 from .runtime_core import (
     RUNTIME_CORE_MANIFEST,
     AgentRuntimeCore,
@@ -631,4 +629,8 @@ __all__ = [
     "SecurityEvidenceLedger",
     "SecurityVerdict",
     "TrustOrigin",
+    "ExperimentRunner",
+    "ExperimentSpec",
+    "Hypothesis",
+    "VerificationThresholds",
 ]
