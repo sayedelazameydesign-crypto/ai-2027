@@ -1,12 +1,15 @@
 {
   "engines_importing": [
     "browser_skill_adapter",
+    "celia_runtime",
     "fleet-2027",
     "python-2027",
-    "render_control_adapter"
+    "render_control_adapter",
+    "scripts"
   ],
   "engines_present": [
     "browser_skill_adapter",
+    "celia_runtime",
     "command-hud",
     "connectors-hub",
     "deployment",
