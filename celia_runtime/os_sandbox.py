@@ -56,7 +56,26 @@ def _build_confined_env(
         "TMP": ws_str,
         "CELIA_SANDBOX_WORKSPACE": ws_str,
     }
-    for safe_host_key in ("PATH", "SYSTEMROOT", "WINDIR", "COMSPEC", "SYSTEMDRIVE", "PATHEXT", "LANG"):
+    for safe_host_key in (
+        "PATH",
+        "SYSTEMROOT",
+        "WINDIR",
+        "COMSPEC",
+        "SYSTEMDRIVE",
+        "PATHEXT",
+        "LANG",
+        "LOCALAPPDATA",
+        "APPDATA",
+        "ALLUSERSPROFILE",
+        "PROGRAMDATA",
+        "PUBLIC",
+        "PROGRAMFILES",
+        "COMMONPROGRAMFILES",
+        "COMPUTERNAME",
+        "NUMBER_OF_PROCESSORS",
+        "PROCESSOR_ARCHITECTURE",
+        "OS",
+    ):
         val = os.environ.get(safe_host_key)
         if val:
             env[safe_host_key] = val
@@ -268,6 +287,8 @@ if os_mode == "linux":
 # 3. Secondary Defense-in-Depth ONLY (never treated as OS boundary)
 use_audit_hook = os.environ.get("CELIA_SANDBOX_AUDIT_HOOK", "1") == "1"
 os.chdir(ws_real)
+for _ws_var in ("HOME", "USERPROFILE", "TMPDIR", "TEMP", "TMP", "LOCALAPPDATA", "APPDATA"):
+    os.environ[_ws_var] = ws_real
 for _k in ("CELIA_SANDBOX_TARGET", "CELIA_SANDBOX_OS_MODE", "CELIA_SANDBOX_AUDIT_HOOK"):
     os.environ.pop(_k, None)
 sys.argv = [target_script]

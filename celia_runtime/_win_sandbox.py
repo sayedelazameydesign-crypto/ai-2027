@@ -117,8 +117,8 @@ def run_windows_os_sandbox(
     """Spawn Python suspended inside a zero-network AppContainer + Windows Job Object."""
     from ctypes import wintypes
 
-    advapi32 = ctypes.windll.advapi32  # type: ignore[attr-defined]
-    kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+    advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)  # type: ignore[attr-defined]
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)  # type: ignore[attr-defined]
 
     class SECURITY_ATTRIBUTES(ctypes.Structure):
         _fields_ = [
@@ -325,7 +325,8 @@ def run_windows_os_sandbox(
         env_map["CELIA_SANDBOX_TARGET"] = str(script_file.resolve())
         env_map["CELIA_SANDBOX_OS_MODE"] = "windows"
         env_map["CELIA_SANDBOX_AUDIT_HOOK"] = "1" if enable_secondary_audit_hook else "0"
-        env_block_str = "".join(f"{k}={v}\0" for k, v in sorted(env_map.items())) + "\0"
+        sorted_env = sorted(env_map.items(), key=lambda kv: kv[0].upper())
+        env_block_str = "".join(f"{k}={v}\0" for k, v in sorted_env) + "\0"
         env_buf = ctypes.create_unicode_buffer(env_block_str)
         cmd_line = subprocess.list2cmdline([sys.executable, "-I", "-B", str(bootstrap_file)])
         cmd_buf = ctypes.create_unicode_buffer(cmd_line)
@@ -336,7 +337,7 @@ def run_windows_os_sandbox(
             creation_flags, ctypes.byref(env_buf), str(ws_real),
             ctypes.byref(si_ex), ctypes.byref(proc_info),
         ):
-            err_code = ctypes.GetLastError()  # type: ignore[attr-defined]
+            err_code = ctypes.get_last_error()
             raise OSError(f"CreateProcessW(AppContainer) failed (WinError={err_code})")
 
         if not kernel32.AssignProcessToJobObject(h_job, proc_info.hProcess):
