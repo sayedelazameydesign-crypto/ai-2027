@@ -11,9 +11,13 @@ concurrency, and ``acheckpoint``).
 from __future__ import annotations
 
 import inspect
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from pathlib import Path
-from typing import ParamSpec, TypeVar, overload
+from typing import TYPE_CHECKING, ParamSpec, TypeVar, overload
+
+if TYPE_CHECKING:
+    from ..proof_contracts import GoalVerifierKind, ProofCarryingAction
+    from ..proof_executor import ProofCarryingExecutor, ProofStepSpec
 
 from .async_core import (
     AsyncSkill,
@@ -187,6 +191,38 @@ class AgentRuntimeCore:
             state["status"] = "completed"
             state["last_output"] = result
             return result
+
+    def run_proof_carrying(
+        self,
+        *,
+        action_id: str,
+        goal_id: str,
+        user_instruction: str,
+        initial_state: Mapping[str, object],
+        steps: Sequence[ProofStepSpec],
+        declared_mutated_keys: Sequence[str],
+        granted_capabilities: Sequence[str],
+        postconditions: Sequence[tuple[str, Callable[[Mapping[str, object]], bool]]],
+        acceptance_oracles: Sequence[
+            tuple[str, GoalVerifierKind, Callable[[Mapping[str, object], object], bool]]
+        ],
+        executor: ProofCarryingExecutor | None = None,
+    ) -> ProofCarryingAction[object]:
+        """Execute a capability-bounded plan via :class:`ProofCarryingExecutor` (ADR-0009)."""
+        from ..proof_executor import ProofCarryingExecutor as _Executor
+
+        runner = executor or _Executor()
+        return runner.execute(
+            action_id=action_id,
+            goal_id=goal_id,
+            user_instruction=user_instruction,
+            initial_state=initial_state,
+            steps=steps,
+            declared_mutated_keys=declared_mutated_keys,
+            granted_capabilities=granted_capabilities,
+            postconditions=postconditions,
+            acceptance_oracles=acceptance_oracles,
+        )
 
 
 __all__ = [

@@ -107,6 +107,7 @@ from .capability_taxonomy import (
     matches_capability_query,
     rank_candidates,
 )
+from .causal_memory import CausalExperienceMemory, EpistemicStatus
 from .celia_memory import (
     CeliaIndexSummary,
     CeliaMemoryHit,
@@ -210,6 +211,8 @@ from .prompts import (
     validate_document,
 )
 from .prompts import REPO_ROOT as PROMPTS_REPO_ROOT
+from .proof_contracts import ProofBundle, ProofVerdict, verify_proof_bundle
+from .proof_executor import ProofCarryingExecutor, ProofStepSpec
 from .provider_scoring import SIGNAL_WEIGHTS, ProviderScore, ProviderScorecard
 from .reflective_graph_memory import (
     GraphEdgeRecord,
@@ -633,4 +636,11 @@ __all__ = [
     "ExperimentSpec",
     "Hypothesis",
     "VerificationThresholds",
+    "CausalExperienceMemory",
+    "EpistemicStatus",
+    "ProofBundle",
+    "ProofCarryingExecutor",
+    "ProofStepSpec",
+    "ProofVerdict",
+    "verify_proof_bundle",
 ]

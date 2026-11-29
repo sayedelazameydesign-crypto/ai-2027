@@ -268,6 +268,11 @@ def run_catalog_cli(argv: Sequence[str] | None = None) -> dict[str, object]:
                 for rec in synced
                 if rec.curation is not None and rec.curation.intake_wave is IntakeWave.NEXT_WAVE
             ),
+            "pca_2026_count": sum(
+                1
+                for rec in synced
+                if rec.curation is not None and rec.curation.intake_wave is IntakeWave.PCA_2026
+            ),
             "integrity_valid": audit["integrity_valid"],
             "event_count": audit["event_count"],
             "head_hash": audit["head_hash"],

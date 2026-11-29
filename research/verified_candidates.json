@@ -1225,6 +1225,370 @@
         },
         "evaluator": "agent"
       }
+    },
+    {
+      "paper": {
+        "paper_key": "doi:10.48550/arxiv.2606.29537",
+        "source": "arxiv",
+        "source_id": "2606.29537v2",
+        "arxiv_id": "2606.29537v2",
+        "doi": "10.48550/arxiv.2606.29537",
+        "title": "OSWorld 2.0: Benchmarking Computer Use Agents on Long-Horizon Real-World Tasks",
+        "abstract": "Existing computer-use benchmarks fail to capture the realism, complexity, and long-horizon demands of real-world computer use, limiting their ability to reveal the limitations of frontier agents. We introduce OSWorld 2.0, a benchmark of 108 long-horizon computer-use workflows across everyday and professional tasks, designed to capture complex and challenging real-world phenomena. Each task represents a realistic end-to-end workflow that takes human users a median of about 1.6 hours to complete and requires an average of 318 tool calls with Claude Opus 4.7 using maximum thinking, compared with about 30 in OSWorld 1.0. OSWorld 2.0 targets challenge phenomena that are common in real workflows yet underrepresented in prior benchmarks, spanning interaction-design challenges such as streaming interaction and dynamic environments, as well as agent-pattern challenges such as cross-source reasoning, implicit-state inference, and visual-spatial precision. Tasks are grounded in authentic input artifacts and cross-referenced against realistic stateful user profile data, and include separate safety reports auditing safety-sensitive execution. Under our primary binary-completion metric at 500 steps, Claude Opus 4.8 with maximum thinking and batched tool calls scores best but still completes only 20.6% of tasks at a 54.8% partial score; GPT-5.5 is far more token-efficient yet plateaus near 13%. These results show that current agents are still far from professional-level computer use: rather than stumbling on basic GUI control or coding, they lose track of constraints, miss information that arrives mid-task, guess rather than ask the user, and skip verification, struggling most when a task hinges on hidden state they must recover.",
+        "published_at": "2026-06-28",
+        "categories": [
+          "cs.AI"
+        ],
+        "authors": [
+          "Mengqi Yuan",
+          "Zilong Zhou",
+          "Xinzhuang Xiong",
+          "Weiming Wu",
+          "Jiayang Sun",
+          "Jiamin Song",
+          "Kaiqian Cui",
+          "Bowen Wang",
+          "Haoyuan Wu",
+          "Yitong Li",
+          "Dunjie Lu",
+          "Haikong Lu",
+          "Qi Zhen",
+          "Xinyuan Wang",
+          "Jiaqi Deng",
+          "Yuhao Yang",
+          "Cheng Chen",
+          "Boyuan Zheng",
+          "Alex Su",
+          "Xiao Yu",
+          "Hao Zou",
+          "Saaket Agashe",
+          "Xing Han Lu",
+          "Manpreet Kaur",
+          "Zhengyang Qi",
+          "Vincent Sunn Chen",
+          "Frederic Sala",
+          "Dayiheng Liu",
+          "Junyang Lin",
+          "Zhou Yu",
+          "Yu Su",
+          "Siva Reddy",
+          "Xin Eric Wang",
+          "Peng Qi",
+          "Tianbao Xie",
+          "Tao Yu"
+        ],
+        "source_url": "https://arxiv.org/abs/2606.29537v2",
+        "publication_year": 2026,
+        "venue": "",
+        "peer_review_status": "preprint",
+        "open_access_url": "https://arxiv.org/abs/2606.29537",
+        "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+        "research_category": "Benchmark",
+        "verification_status": "cross_checked",
+        "last_verified_at": "2026-11-29T14:35:00Z",
+        "field_provenance": {
+          "title": "arxiv",
+          "abstract": "arxiv",
+          "authors": "arxiv",
+          "published_at": "arxiv",
+          "categories": "arxiv",
+          "license": "arxiv",
+          "doi": "arxiv",
+          "peer_review_status": "openalex"
+        },
+        "fetched_at": "2026-11-29T14:35:00Z",
+        "metadata_schema_version": 2,
+        "metadata_sha256": "4aa83bb8b2a5a1e811ce32474b1e70ff91544f42f6f9077a8fd01725ddcf9788"
+      },
+      "topics": [
+        "computer-browser-control",
+        "agent-evaluation"
+      ],
+      "curation": {
+        "short_name": "OSWorld 2.0",
+        "classification": "Benchmark",
+        "celia_components": [
+          "Computer Runtime",
+          "Evaluation Engine"
+        ],
+        "intake_wave": "pca_2026",
+        "priority_rank": 16
+      },
+      "secondary_checks": [],
+      "evaluation": {
+        "source_evidence": [
+          {
+            "field": "abstract",
+            "quote": "completes only 20.6% of tasks at a 54.8% partial score"
+          },
+          {
+            "field": "abstract",
+            "quote": "lose track of constraints, miss information that arrives mid-task, guess rather than ask the user, and skip verification"
+          }
+        ],
+        "engineering_assessment": {
+          "problem_and_method": "Evaluates 108 long-horizon (~1.6h median human time, ~318 tool calls) desktop and web workflows with stateful workspace data, mid-task streaming updates, and 8-check safety diagnostics.",
+          "assumptions_and_limitations": "Unrefereed 2026 arXiv preprint; full 31-service self-hosted benchmark stack exceeds a 4 GB local machine, so only its checkpointed verification and constraint-tracking design transfers directly.",
+          "system_fit": "Directly motivates Proof-Carrying Autonomy L2 StateTransition and L4 GoalAchievement gates so CELIA never skips verification or silently drops constraints across long trajectories.",
+          "proposed_experiment": "Replay multi-step stateful tasks through ProofCarryingExecutor and verify that skipped verification or undeclared state mutations fail L2/L4 before completion.",
+          "incremental_cost": "$0.00 (official arXiv/OpenAlex metadata only; zero PDFs)",
+          "likely_breakage": "Preprint status must remain explicit; never claim full OSWorld 2.0 VM execution inside a 4 GB host."
+        },
+        "evaluator": "agent"
+      }
+    },
+    {
+      "paper": {
+        "paper_key": "doi:10.18653/v1/2026.findings-acl.750",
+        "source": "arxiv",
+        "source_id": "2604.27776v1",
+        "arxiv_id": "2604.27776v1",
+        "doi": "10.18653/v1/2026.findings-acl.750",
+        "title": "WindowsWorld: A Process-Centric Benchmark of Autonomous GUI Agents in Professional Cross-Application Environments",
+        "abstract": "While GUI agents have shown impressive capabilities in common computer-use tasks such as OSWorld, current benchmarks mainly focus on isolated and single-application tasks. This overlooks a critical real-world requirement of coordinating across multiple applications to accomplish complex profession-specific workflows. To bridge this gap, we present a computer-use benchmark in cross-application workflows, named WindowsWorld, designed to systematically assess GUI Agents on complex multi-step tasks that mirror real-world professional activities. Our methodology uses a multi-agent framework steered by 16 occupations to generate four difficulty-level tasks with intermediate inspection, which are then refined by human review and executed in a simulated environment. The resulting benchmark contains 181 tasks with an average of 5.0 sub-goals across 17 common desktop applications, of which 78% are inherently multi-application. Experimental results of leading large models and agents show that: 1) All computer-use agents perform poorly on multi-application tasks (< 21% success rate), far below the performance of simple single-app tasks; 2) They largely fail at tasks requiring conditional judgment and reasoning across >= 3 applications, stalling at early sub-goals; 3) Low execution efficiency, where tasks often fail despite far exceeding human step limits. Code, benchmark data, and evaluation resources are available at github.com/HITsz-TMG/WindowsWorld.",
+        "published_at": "2026-04-30",
+        "categories": [
+          "cs.AI",
+          "cs.CL"
+        ],
+        "authors": [
+          "Jinchao Li",
+          "Yunxin Li",
+          "Chenrui Zhao",
+          "Zhenran Xu",
+          "Baotian Hu",
+          "Min Zhang"
+        ],
+        "source_url": "https://arxiv.org/abs/2604.27776v1",
+        "publication_year": 2026,
+        "venue": "Findings of the Association for Computational Linguistics: ACL 2026",
+        "peer_review_status": "peer_reviewed",
+        "open_access_url": "https://aclanthology.org/2026.findings-acl.750/",
+        "license": "https://creativecommons.org/licenses/by/4.0/",
+        "research_category": "Benchmark",
+        "verification_status": "cross_checked",
+        "last_verified_at": "2026-11-29T14:35:00Z",
+        "field_provenance": {
+          "title": "arxiv",
+          "abstract": "arxiv",
+          "authors": "arxiv",
+          "published_at": "arxiv",
+          "categories": "arxiv",
+          "doi": "openalex",
+          "license": "openalex",
+          "peer_review_status": "openalex",
+          "venue": "openalex"
+        },
+        "fetched_at": "2026-11-29T14:35:00Z",
+        "metadata_schema_version": 2,
+        "metadata_sha256": "f6380a31f83db12eb5616382613b16a3c8886d0def8dbea13e0f1776ed82cccc"
+      },
+      "topics": [
+        "computer-browser-control",
+        "agent-evaluation"
+      ],
+      "curation": {
+        "short_name": "WindowsWorld",
+        "classification": "Benchmark",
+        "celia_components": [
+          "Computer Runtime",
+          "Evaluation Engine"
+        ],
+        "intake_wave": "pca_2026",
+        "priority_rank": 17
+      },
+      "secondary_checks": [],
+      "evaluation": {
+        "source_evidence": [
+          {
+            "field": "abstract",
+            "quote": "181 tasks with an average of 5.0 sub-goals across 17 common desktop applications, of which 78% are inherently multi-application"
+          },
+          {
+            "field": "abstract",
+            "quote": "All computer-use agents perform poorly on multi-application tasks (< 21% success rate)"
+          }
+        ],
+        "engineering_assessment": {
+          "problem_and_method": "Introduces process-centric subgoal inspection across 181 multi-application workflows (5.0 sub-goals average), isolating where cross-application handoffs and conditional branches stall.",
+          "assumptions_and_limitations": "Targets simulated Windows desktop applications; full Windows VM execution is outside our 4 GB Linux budget, whereas process-centric subgoal postconditions run in microseconds.",
+          "system_fit": "Directly informs Proof-Carrying Autonomy L1 step hash-chains and L2 intermediate StatePredicateCheck subgoal verification before advancing across tool boundaries.",
+          "proposed_experiment": "Test multi-tool cross-boundary pipelines in ProofCarryingExecutor with per-subgoal postconditions vs end-only checks to measure early failure localization.",
+          "incremental_cost": "$0.00 (ACL Anthology / arXiv open metadata; zero PDFs stored)",
+          "likely_breakage": "Overly rigid intermediate predicates could reject valid alternative tool orders if predicates check step syntax instead of state invariants."
+        },
+        "evaluator": "agent"
+      }
+    },
+    {
+      "paper": {
+        "paper_key": "doi:10.48550/arxiv.2602.22769",
+        "source": "arxiv",
+        "source_id": "2602.22769v4",
+        "arxiv_id": "2602.22769v4",
+        "doi": "10.48550/arxiv.2602.22769",
+        "title": "AMA-Bench: Evaluating Long-Horizon Memory for Agentic Applications",
+        "abstract": "Large Language Models (LLMs) are increasingly used as autonomous agents in complex, long-horizon applications, where effective memory is critical for sustained performance. Yet existing memory benchmarks are largely dialogue-centric, while real agent memory consists of continuous agent-environment interaction trajectories composed of states, actions, observations, and tool outputs. To address this gap, we introduce **AMA-Bench** (**A**gent **M**emory with **A**ny length), a benchmark for evaluating long-horizon memory in realistic agentic settings. AMA-Bench combines real-world agent trajectories from representative applications with expert-curated QA, as well as synthetic trajectories that scale to arbitrary horizons with rule-based QA. Our study shows that existing memory systems underperform because they fail to capture causal and objective information and rely heavily on lossy similarity-based retrieval. We further propose **AMA-Agent**, a memory system based on causality-graph construction and tool-augmented retrieval. AMA-Agent achieves **57.22%** accuracy on AMA-Bench, outperforming the strongest baseline by **11.16%**. Resources are available at: [https://ama-bench.github.io/](https://ama-bench.github.io/).",
+        "published_at": "2026-02-26",
+        "categories": [
+          "cs.AI",
+          "cs.LG"
+        ],
+        "authors": [
+          "Yujie Zhao",
+          "Boqin Yuan",
+          "Junbo Huang",
+          "Haocheng Yuan",
+          "Zhongming Yu",
+          "Haozhou Xu",
+          "Lanxiang Hu",
+          "Abhilash Shankarampeta",
+          "Zimeng Huang",
+          "Wentao Ni",
+          "Yuandong Tian",
+          "Jishen Zhao"
+        ],
+        "source_url": "https://arxiv.org/abs/2602.22769v4",
+        "publication_year": 2026,
+        "venue": "Proceedings of the 43rd International Conference on Machine Learning (ICML 2026)",
+        "peer_review_status": "peer_reviewed",
+        "open_access_url": "https://proceedings.mlr.press/v306/zhao26bs.html",
+        "license": "http://creativecommons.org/licenses/by/4.0/",
+        "research_category": "Memory",
+        "verification_status": "cross_checked",
+        "last_verified_at": "2026-11-29T14:35:00Z",
+        "field_provenance": {
+          "title": "arxiv",
+          "abstract": "arxiv",
+          "authors": "arxiv",
+          "published_at": "arxiv",
+          "categories": "arxiv",
+          "license": "arxiv",
+          "doi": "arxiv",
+          "peer_review_status": "openalex",
+          "venue": "openalex"
+        },
+        "fetched_at": "2026-11-29T14:35:00Z",
+        "metadata_schema_version": 2,
+        "metadata_sha256": "c5e730caea349a46b7cb6e4b618c8a60a2a8292dd87df138e60fcaf2184f717b"
+      },
+      "topics": [
+        "local-memory-retrieval",
+        "agent-evaluation"
+      ],
+      "curation": {
+        "short_name": "AMA-Bench",
+        "classification": "Memory",
+        "celia_components": [
+          "Memory OS",
+          "Evaluation Engine"
+        ],
+        "intake_wave": "pca_2026",
+        "priority_rank": 18
+      },
+      "secondary_checks": [],
+      "evaluation": {
+        "source_evidence": [
+          {
+            "field": "abstract",
+            "quote": "existing memory systems underperform because they fail to capture causal and objective information and rely heavily on lossy similarity-based retrieval"
+          },
+          {
+            "field": "abstract",
+            "quote": "a memory system based on causality-graph construction and tool-augmented retrieval"
+          }
+        ],
+        "engineering_assessment": {
+          "problem_and_method": "Demonstrates on real and synthetic trajectory horizons that similarity-only memory loses objective state and causal dependencies, whereas causality-graph storage plus tool-augmented retrieval gains +11.16% accuracy (57.22%).",
+          "assumptions_and_limitations": "LLM-driven graph extraction can mistake temporal sequence for true causation unless edges are tagged by epistemic tier (correlational vs observational vs interventional).",
+          "system_fit": "Directly motivates CausalExperienceMemory in Memory OS: SQLite causal edges with explicit epistemic tiers combined with lexical similarity retrieval in <= 4 GB RAM and $0 cost.",
+          "proposed_experiment": "Compare CausalExperienceMemory hybrid causal+lexical retrieval against pure similarity retrieval on confounded multi-episode trajectories.",
+          "incremental_cost": "$0.00 (CC-BY-4.0 metadata; stdlib SQLite + lexical embeddings)",
+          "likely_breakage": "Treating observational co-occurrence as interventional causation would poison policy selection; epistemic tier gating is mandatory."
+        },
+        "evaluator": "agent"
+      }
+    },
+    {
+      "paper": {
+        "paper_key": "doi:10.48550/arxiv.2602.03117",
+        "source": "arxiv",
+        "source_id": "2602.03117v3",
+        "arxiv_id": "2602.03117v3",
+        "doi": "10.48550/arxiv.2602.03117",
+        "title": "AgentDyn: Are Your Agent Security Defenses Deployable in Real-World Dynamic Environments?",
+        "abstract": "AI agents that autonomously interact with external tools and environments have shown great promise across real-world applications. However, their reliance on external data exposes them to serious indirect prompt injection attacks, where malicious instructions embedded in third-party content hijack agent behaviors. To mitigate this threat, a growing number of defenses have been proposed and evaluated under existing agent security benchmarks. These benchmarks provide structured environments for comparing attacks and defenses, and have become a key driver for defense design and optimization. However, as agents move toward more complex and open-ended real-world deployments, there is a pressing need for benchmarks to become more adaptive and better reflect the dynamic environments faced by real-world agentic systems. In this work, we reveal three fundamental flaws in the current benchmarks and push the frontier along these dimensions: (i) lack of dynamic open-ended tasks, (ii) lack of helpful instructions, and (iii) simplistic user tasks. To bridge this gap, we introduce AgentDyn, a manually designed benchmark featuring 60 challenging open-ended tasks and 560 injection test cases across Shopping, GitHub, and Daily Life. Unlike prior static benchmarks, AgentDyn requires dynamic planning and incorporates helpful third-party instructions. Our evaluation of ten state-of-the-art defenses suggests that almost all existing defenses are either not secure enough or suffer from significant over-defense, revealing that existing defenses are still far from real-world deployment. Our benchmark is available at https://github.com/leolee99/AgentDyn.",
+        "published_at": "2026-02-03",
+        "categories": [
+          "cs.CR"
+        ],
+        "authors": [
+          "Hao Li",
+          "Ruoyao Wen",
+          "Shanghao Shi",
+          "Ning Zhang",
+          "Yevgeniy Vorobeychik",
+          "Chaowei Xiao"
+        ],
+        "source_url": "https://arxiv.org/abs/2602.03117v3",
+        "publication_year": 2026,
+        "venue": "",
+        "peer_review_status": "preprint",
+        "open_access_url": "https://arxiv.org/abs/2602.03117",
+        "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+        "research_category": "Security",
+        "verification_status": "cross_checked",
+        "last_verified_at": "2026-11-29T14:35:00Z",
+        "field_provenance": {
+          "title": "arxiv",
+          "abstract": "arxiv",
+          "authors": "arxiv",
+          "published_at": "arxiv",
+          "categories": "arxiv",
+          "license": "arxiv",
+          "doi": "arxiv",
+          "peer_review_status": "openalex"
+        },
+        "fetched_at": "2026-11-29T14:35:00Z",
+        "metadata_schema_version": 2,
+        "metadata_sha256": "c60c0f360a0a5fde2ec9e07a623331467b493b59da3677cd389ada9958a3d50a"
+      },
+      "topics": [
+        "systems-security",
+        "agent-evaluation"
+      ],
+      "curation": {
+        "short_name": "AgentDyn",
+        "classification": "Security",
+        "celia_components": [
+          "Security Gateway",
+          "Evaluation Engine"
+        ],
+        "intake_wave": "pca_2026",
+        "priority_rank": 19
+      },
+      "secondary_checks": [],
+      "evaluation": {
+        "source_evidence": [
+          {
+            "field": "abstract",
+            "quote": "60 challenging open-ended tasks and 560 injection test cases across Shopping, GitHub, and Daily Life"
+          },
+          {
+            "field": "abstract",
+            "quote": "almost all existing defenses are either not secure enough or suffer from significant over-defense"
+          }
+        ],
+        "engineering_assessment": {
+          "problem_and_method": "Evaluates 10 indirect prompt-injection defenses under dynamic multi-app tasks that include legitimate helpful third-party instructions, exposing severe utility collapse (over-defense) or 4x higher attack success rates.",
+          "assumptions_and_limitations": "Unrefereed 2026 arXiv preprint; attacks were designed against mid-generation models and must be paired with capability-monotonicity enforcement rather than text filters alone.",
+          "system_fit": "Directly motivates Proof-Carrying Autonomy L3 SafetyInvariantProof: enforce capability monotonicity (used <= granted) and untrusted-content privilege isolation instead of brittle lexical over-blocking.",
+          "proposed_experiment": "Evaluate ProofCarryingExecutor L3 capability-monotonicity + firewall isolation on benign third-party docs vs privilege-escalating GitHub/workspace injections.",
+          "incremental_cost": "$0.00 (official arXiv/OpenAlex metadata only; zero PDFs)",
+          "likely_breakage": "Pure prompt-classifier defenses cause false-positive over-defense on helpful external docs unless paired with structural L3 capability bounds."
+        },
+        "evaluator": "agent"
+      }
     }
   ]
 }

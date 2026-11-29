@@ -162,14 +162,16 @@ async def test_gateway_falls_back_to_crossref_and_uses_cache_and_transient_retry
         await no_crossref.resolve(ident)
 
 
-def test_verified_candidates_manifest_covers_all_15_papers_and_celia_components() -> None:
-    """Verify the curated 12+3 registry matches every CELIA.SH component and safety rule."""
+def test_verified_candidates_manifest_covers_all_19_papers_and_celia_components() -> None:
+    """Verify the curated 12+3+4 registry matches every CELIA.SH component and safety rule."""
     manifest = load_verified_manifest(_REPO_ROOT / "research" / "verified_candidates.json")
-    assert len(manifest.entries) == 15
+    assert len(manifest.entries) == 19
     core = [e for e in manifest.entries if e.curation.intake_wave is IntakeWave.CORE_12]
     next_wave = [e for e in manifest.entries if e.curation.intake_wave is IntakeWave.NEXT_WAVE]
+    pca_wave = [e for e in manifest.entries if e.curation.intake_wave is IntakeWave.PCA_2026]
     assert len(core) == 12
     assert len(next_wave) == 3
+    assert len(pca_wave) == 4
     assert [e.curation.short_name for e in manifest.entries] == [
         "ReAct",
         "Toolformer",
@@ -186,6 +188,10 @@ def test_verified_candidates_manifest_covers_all_15_papers_and_celia_components(
         "SemAgent",
         "Voyager",
         "PaperBench",
+        "OSWorld 2.0",
+        "WindowsWorld",
+        "AMA-Bench",
+        "AgentDyn",
     ]
 
     by_component: dict[CeliaComponent, set[str]] = {comp: set() for comp in CeliaComponent}
@@ -199,28 +205,41 @@ def test_verified_candidates_manifest_covers_all_15_papers_and_celia_components(
 
     assert by_component[CeliaComponent.COGNITIVE_CORE] == {"ReAct", "Toolformer"}
     assert by_component[CeliaComponent.BROWSER_RUNTIME] == {"WebArena", "BrowserGym"}
-    assert by_component[CeliaComponent.COMPUTER_RUNTIME] == {"OSWorld"}
+    assert by_component[CeliaComponent.COMPUTER_RUNTIME] == {
+        "OSWorld",
+        "OSWorld 2.0",
+        "WindowsWorld",
+    }
     assert by_component[CeliaComponent.CODING_ENGINE] == {"SWE-agent", "Agentless", "SemAgent"}
-    assert by_component[CeliaComponent.MEMORY_OS] == {"LongMemEval", "A-Mem"}
+    assert by_component[CeliaComponent.MEMORY_OS] == {"LongMemEval", "A-Mem", "AMA-Bench"}
     assert by_component[CeliaComponent.SKILL_EVOLUTION] == {"Voyager"}
     assert by_component[CeliaComponent.SECURITY_GATEWAY] == {
         "AgentDojo",
         "Agent Security Bench (ASB)",
+        "AgentDyn",
     }
     assert by_component[CeliaComponent.SCIENTIFIC_INTELLIGENCE] == {"PaperBench"}
     assert by_component[CeliaComponent.EVALUATION_ENGINE] == {
         "SWE-bench",
         "OSWorld",
         "WebArena",
+        "OSWorld 2.0",
+        "WindowsWorld",
+        "AMA-Bench",
+        "AgentDyn",
     }
 
     by_name = {e.curation.short_name: e for e in manifest.entries}
     assert by_name["SemAgent"].paper.peer_review_status is PeerReviewStatus.PREPRINT
+    assert by_name["OSWorld 2.0"].paper.peer_review_status is PeerReviewStatus.PREPRINT
+    assert by_name["AgentDyn"].paper.peer_review_status is PeerReviewStatus.PREPRINT
+    assert by_name["WindowsWorld"].paper.peer_review_status is PeerReviewStatus.PEER_REVIEWED
+    assert by_name["AMA-Bench"].paper.peer_review_status is PeerReviewStatus.PEER_REVIEWED
     assert "by-nc-sa" in (by_name["SemAgent"].paper.license or "")
     peer_reviewed_count = sum(
         1 for e in manifest.entries if e.paper.peer_review_status is PeerReviewStatus.PEER_REVIEWED
     )
-    assert peer_reviewed_count == 14
+    assert peer_reviewed_count == 16
     swe_bench_eval = by_name["SWE-bench"].evaluation
     assert swe_bench_eval is not None
     assert (
@@ -245,9 +264,10 @@ def test_catalog_cli_sync_search_export_audit_and_validation_guards(tmp_path: Pa
             str(topics_path),
         ]
     )
-    assert sync_res["synced_count"] == 15
+    assert sync_res["synced_count"] == 19
     assert sync_res["core_12_count"] == 12
     assert sync_res["next_wave_count"] == 3
+    assert sync_res["pca_2026_count"] == 4
     assert sync_res["integrity_valid"] is True
 
     sec_res = run_catalog_cli(
@@ -265,9 +285,9 @@ def test_catalog_cli_sync_search_export_audit_and_validation_guards(tmp_path: Pa
 
     exported_path = tmp_path / "exported.json"
     export_res = run_catalog_cli(["export", "--db", str(db_path), "--manifest", str(exported_path)])
-    assert export_res["entry_count"] == 15
+    assert export_res["entry_count"] == 19
     reloaded = load_verified_manifest(exported_path)
-    assert len(reloaded.entries) == 15
+    assert len(reloaded.entries) == 19
 
     audit_res = run_catalog_cli(["audit", "--db", str(db_path), "--limit", "5"])
     assert audit_res["integrity_valid"] is True
