@@ -161,11 +161,11 @@ class ZeroCostRouterAndRegistryGovernanceTests(unittest.TestCase):
         router = ZeroCostSynthesizerRouter(
             providers=(
                 ZeroCostProviderSpec(
-                    provider_id="groq-missing-key",
+                    provider_id="openrouter-missing-key",
                     kind="openai_compat",
-                    endpoint="https://api.groq.com/openai/v1/chat/completions",
-                    model="llama-3.3-70b-versatile",
-                    env_key="GROQ_API_KEY",
+                    endpoint="https://openrouter.ai/api/v1/chat/completions",
+                    model="qwen/qwen3-coder:free",
+                    env_key="OPENROUTER_API_KEY",
                 ),
                 ZeroCostProviderSpec(
                     provider_id="gemini-flaky",
@@ -228,7 +228,8 @@ class ZeroCostRouterAndRegistryGovernanceTests(unittest.TestCase):
                 self.assertEqual(promoted.status, CapabilityStatus.PROMOTED)
                 self.assertIsNotNone(reg.get_reusable_capability("csv-sum", require_promoted=True))
 
-                # Updating code by 1 character must demote back to SANDBOX_VERIFIED!
+                # Registering a new candidate MUST NOT clobber the active PROMOTED capability
+                # AND the new candidate itself must remain SANDBOX_VERIFIED (unpromoted)!
                 modified = reg.register_sandbox_verified(
                     capability_name="csv-sum",
                     task_description="Sum CSV numbers",
@@ -236,7 +237,11 @@ class ZeroCostRouterAndRegistryGovernanceTests(unittest.TestCase):
                 )
                 self.assertEqual(modified.status, CapabilityStatus.SANDBOX_VERIFIED)
                 self.assertEqual(modified.approved_code_sha256, "")
-                self.assertIsNone(reg.get_reusable_capability("csv-sum", require_promoted=True))
+                still_promoted = reg.get_reusable_capability("csv-sum", require_promoted=True)
+                self.assertIsNotNone(still_promoted)
+                assert still_promoted is not None
+                self.assertEqual(still_promoted.code, "print(42)\n")
+                self.assertEqual(still_promoted.status, CapabilityStatus.PROMOTED)
 
             # Simulate raw SQLite tampering on disk
             raw_conn = sqlite3.connect(str(db_path))

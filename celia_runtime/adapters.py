@@ -36,6 +36,7 @@ from .contracts import (
     resolve_confined_path,
 )
 from .manager import EnvironmentManager
+from .os_sandbox import run_python_in_os_sandbox
 
 _MAX_OUTPUT_BYTES = 20_000
 _MAX_HTML_BYTES = 65_536
@@ -48,16 +49,16 @@ _SAFE_ENV_KEYS = (
     "COMSPEC",
     "SYSTEMDRIVE",
     "PATHEXT",
-    "TEMP",
-    "TMP",
-    "HOME",
-    "USERPROFILE",
     "LANG",
 )
 
 
-def _sanitized_env(extra: Mapping[str, str] | None = None) -> dict[str, str]:
-    """Construct a child-process environment stripped of all host credentials."""
+def _sanitized_env(
+    extra: Mapping[str, str] | None = None,
+    *,
+    confined_dir: Path | None = None,
+) -> dict[str, str]:
+    """Construct a child-process environment stripped of host credentials and host HOME."""
     env: dict[str, str] = {
         "PYTHONIOENCODING": "utf-8",
         "PYTHONDONTWRITEBYTECODE": "1",
@@ -66,8 +67,15 @@ def _sanitized_env(extra: Mapping[str, str] | None = None) -> dict[str, str]:
         val = os.environ.get(key)
         if val:
             env[key] = val
+    if confined_dir is not None:
+        ws_str = str(confined_dir.resolve())
+        env.update({"HOME": ws_str, "USERPROFILE": ws_str, "TEMP": ws_str, "TMP": ws_str, "TMPDIR": ws_str})
     if extra:
-        env.update(extra)
+        for k, v in extra.items():
+            upper = k.upper()
+            if "SECRET" in upper or "TOKEN" in upper or "API_KEY" in upper or "HMAC" in upper:
+                continue
+            env[k] = v
     return env
 
 
@@ -83,11 +91,12 @@ def _run_confined_process(
         completed = subprocess.run(
             argv,
             cwd=str(cwd),
-            env=_sanitized_env(extra_env),
+            env=_sanitized_env(extra_env, confined_dir=cwd),
             stdin=subprocess.DEVNULL,
             capture_output=True,
             timeout=timeout_s,
             check=False,
+            start_new_session=(os.name == "posix"),
         )
     except subprocess.TimeoutExpired:
         return AdapterOutcome(
@@ -573,13 +582,14 @@ class PythonEnvironmentAdapter:
             except SandboxPathError as exc:
                 return AdapterOutcome(ok=False, exit_code=2, error=str(exc))
 
+            ws_real = workspace_dir.resolve()
             script_file.parent.mkdir(parents=True, exist_ok=True)
             script_file.write_text(str(step.params.get("code", "")), encoding="utf-8")
-            ctx_path = workspace_dir / ".celia_context.json"
+            ctx_path = ws_real / ".celia_context.json"
             ctx_path.write_text(json.dumps(dict(context_snapshot), ensure_ascii=False), encoding="utf-8")
-            return _run_confined_process(
-                [sys.executable, "-I", "-B", str(script_file)],
-                cwd=workspace_dir,
+            return run_python_in_os_sandbox(
+                script_file=script_file.resolve(),
+                workspace_dir=ws_real,
                 timeout_s=step.timeout_s,
                 extra_env={"CELIA_CONTEXT_JSON": str(ctx_path)},
             )

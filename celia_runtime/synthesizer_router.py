@@ -15,7 +15,7 @@ import os
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from . import _kernel_path as _bootstrap_kernel  # noqa: F401
 from kernel2027 import (
@@ -31,6 +31,41 @@ from .ast_guard import strip_markdown_code_fences
 
 MAX_SPEND_USD = 0.0
 MAX_LLM_RESPONSE_BYTES = 256 * 1024
+DEFAULT_MAX_SYNTHESIS_CALLS = 8
+
+VERIFIED_FREE_PROVIDER_HOSTS: frozenset[str] = frozenset(
+    {
+        "127.0.0.1",
+        "localhost",
+        "::1",
+        "openrouter.ai",
+    }
+)
+
+
+class ZeroCostPolicyError(ValueError):
+    """Fail-closed exception when a provider, model, budget, or call ceiling violates $0 policy."""
+
+
+def assert_zero_spend_budget(environ: Mapping[str, str] | None = None) -> None:
+    """Ensure ``AI2027_MAX_SPEND_USD`` is strictly ``0`` (fail-closed)."""
+    env_map = environ if environ is not None else os.environ
+    raw = str(env_map.get("AI2027_MAX_SPEND_USD", "0")).strip()
+    try:
+        budget = float(raw)
+    except ValueError as exc:
+        raise ZeroCostPolicyError(f"Invalid AI2027_MAX_SPEND_USD={raw!r}; must be 0") from exc
+    if budget != 0.0:
+        raise ZeroCostPolicyError(
+            f"AI2027_MAX_SPEND_USD={budget} violates mandatory zero-cost invariant ($0.00)"
+        )
+
+
+class _ForbidRedirectHandler(HTTPRedirectHandler):
+    """Refuses any HTTP redirect on synthesis POST requests."""
+
+    def redirect_request(self, req: Request, fp: Any, code: int, msg: str, headers: Any, newurl: str) -> Request | None:  # type: ignore[override]
+        raise ZeroCostPolicyError(f"Synthesis endpoint attempted HTTP {code} redirect to {newurl!r}")
 
 
 @dataclass(frozen=True)
@@ -89,40 +124,49 @@ class ZeroCostProviderSpec:
 
     def __post_init__(self) -> None:
         require_safe_id(self.provider_id, where="ZeroCostProviderSpec.provider_id")
+        if self.kind not in {"openai_compat", "ollama", "callable"}:
+            raise ZeroCostPolicyError(
+                f"Provider kind {self.kind!r} is not allowed; only verified zero-cost kinds are permitted"
+            )
+        host = ""
         if self.kind != "callable":
             clean = validate_endpoint(self.endpoint, allow_loopback_http=self.allow_loopback_http)
-            if self.kind == "ollama":
-                host = (urlparse(clean).hostname or "").lower()
-                if host not in {"127.0.0.1", "localhost", "::1"}:
-                    raise UnsafeValueError("ollama_local provider must target loopback only")
-        if "openrouter" in self.provider_id.lower() and not self.model.endswith(":free"):
-            raise ValueError(
+            host = (urlparse(clean).hostname or "").lower()
+            if self.kind == "ollama" and host not in {"127.0.0.1", "localhost", "::1"}:
+                raise UnsafeValueError("ollama_local provider must target loopback only")
+            if host not in VERIFIED_FREE_PROVIDER_HOSTS:
+                raise ZeroCostPolicyError(
+                    f"MAX_SPEND_USD=0 violation: provider host {host!r} is not a verified zero-cost endpoint "
+                    f"(allowed: {sorted(VERIFIED_FREE_PROVIDER_HOSTS)})"
+                )
+        elif self.endpoint:
+            clean = validate_endpoint(self.endpoint, allow_loopback_http=self.allow_loopback_http)
+            host = (urlparse(clean).hostname or "").lower()
+            if host not in VERIFIED_FREE_PROVIDER_HOSTS:
+                raise ZeroCostPolicyError(
+                    f"MAX_SPEND_USD=0 violation: callable endpoint host {host!r} is not verified free"
+                )
+        if (host == "openrouter.ai" or "openrouter" in self.provider_id.lower()) and not self.model.endswith(":free"):
+            raise ZeroCostPolicyError(
                 f"MAX_SPEND_USD=0 violation: OpenRouter model {self.model!r} must end with ':free'"
             )
 
 
 def build_default_zero_cost_specs() -> tuple[ZeroCostProviderSpec, ...]:
-    """Default $0 failover order: Groq -> Gemini Free -> OpenRouter (:free) -> Local Ollama."""
+    """Default $0 failover order: protocol-enforced OpenRouter (:free) -> Local Ollama."""
     return (
         ZeroCostProviderSpec(
-            provider_id="groq-free",
-            kind="openai_compat",
-            endpoint="https://api.groq.com/openai/v1/chat/completions",
-            model="llama-3.3-70b-versatile",
-            env_key="GROQ_API_KEY",
-        ),
-        ZeroCostProviderSpec(
-            provider_id="gemini-free",
-            kind="gemini",
-            endpoint="https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
-            model="gemini-2.5-flash",
-            env_key="GEMINI_API_KEY",
-        ),
-        ZeroCostProviderSpec(
-            provider_id="openrouter-free",
+            provider_id="openrouter-qwen-free",
             kind="openai_compat",
             endpoint="https://openrouter.ai/api/v1/chat/completions",
             model="qwen/qwen3-coder:free",
+            env_key="OPENROUTER_API_KEY",
+        ),
+        ZeroCostProviderSpec(
+            provider_id="openrouter-llama-free",
+            kind="openai_compat",
+            endpoint="https://openrouter.ai/api/v1/chat/completions",
+            model="meta-llama/llama-3.3-70b-instruct:free",
             env_key="OPENROUTER_API_KEY",
         ),
         ZeroCostProviderSpec(
@@ -158,13 +202,19 @@ class ZeroCostSynthesizerRouter:
         timeout_s: float = 20.0,
         failure_threshold: int = 2,
         cooldown_s: float = 30.0,
+        max_calls_per_session: int = DEFAULT_MAX_SYNTHESIS_CALLS,
         environ: Mapping[str, str] | None = None,
     ) -> None:
+        assert_zero_spend_budget(environ)
+        if max_calls_per_session < 1:
+            raise ZeroCostPolicyError("max_calls_per_session must be >= 1")
         self._providers = providers if providers is not None else build_default_zero_cost_specs()
         if not self._providers:
             raise ValueError("ZeroCostSynthesizerRouter requires at least one provider")
         self._timeout_s = timeout_s
         self._env = environ
+        self._max_calls = max_calls_per_session
+        self._call_count = 0
         self._breakers: dict[str, CircuitBreaker] = {
             spec.provider_id: CircuitBreaker(
                 failure_threshold=failure_threshold,
@@ -173,14 +223,27 @@ class ZeroCostSynthesizerRouter:
             for spec in self._providers
         }
 
+    @property
+    def call_count(self) -> int:
+        return self._call_count
+
     def breaker_states(self) -> dict[str, str]:
         return {pid: breaker.state for pid, breaker in self._breakers.items()}
 
     def synthesize(self, prompt: SynthesisPrompt) -> SynthesisResult:
         env_map = self._env if self._env is not None else os.environ
+        assert_zero_spend_budget(env_map)
+        if self._call_count >= self._max_calls:
+            raise ZeroCostPolicyError(
+                f"Exceeded session synthesis call ceiling ({self._max_calls} calls)"
+            )
         errors: list[str] = []
 
         for spec in self._providers:
+            if self._call_count >= self._max_calls:
+                raise ZeroCostPolicyError(
+                    f"Exceeded session synthesis call ceiling ({self._max_calls} calls)"
+                )
             breaker = self._breakers[spec.provider_id]
             if not breaker.is_available():
                 errors.append(f"{spec.provider_id}: circuit_open")
@@ -193,6 +256,7 @@ class ZeroCostSynthesizerRouter:
                     errors.append(f"{spec.provider_id}: missing_env_key({spec.env_key})")
                     continue
 
+            self._call_count += 1
             try:
                 raw_text = breaker.call(lambda s=spec, k=api_key: self._invoke_provider(s, k, prompt))
                 cleaned = strip_markdown_code_fences(raw_text)
@@ -203,6 +267,8 @@ class ZeroCostSynthesizerRouter:
                     code=cleaned,
                     failover_errors=tuple(errors),
                 )
+            except ZeroCostPolicyError:
+                raise
             except (CircuitOpenError, HTTPError, URLError, TimeoutError, RuntimeError, ValueError) as exc:
                 errors.append(f"{spec.provider_id}: {redact(str(exc))}")
 
@@ -246,21 +312,6 @@ class ZeroCostSynthesizerRouter:
             data = self._post_json(clean_url, body, headers)
             return str(data["choices"][0]["message"]["content"])
 
-        if spec.kind == "gemini":
-            body = json.dumps(
-                {
-                    "contents": [{"parts": [{"text": rendered}]}],
-                    "generationConfig": {"temperature": 0.1},
-                }
-            ).encode("utf-8")
-            headers = {
-                "Content-Type": "application/json",
-                "x-goog-api-key": api_key,
-                "User-Agent": "CELIA-2027-ZeroCostRouter/2.0",
-            }
-            data = self._post_json(clean_url, body, headers)
-            return str(data["candidates"][0]["content"]["parts"][0]["text"])
-
         if spec.kind == "ollama":
             body = json.dumps(
                 {"model": spec.model, "prompt": rendered, "stream": False}
@@ -269,11 +320,12 @@ class ZeroCostSynthesizerRouter:
             data = self._post_json(clean_url, body, headers)
             return str(data["response"])
 
-        raise ValueError(f"Unsupported provider kind: {spec.kind!r}")
+        raise ZeroCostPolicyError(f"Unsupported provider kind: {spec.kind!r}")
 
     def _post_json(self, url: str, body: bytes, headers: Mapping[str, str]) -> Mapping[str, Any]:
         req = Request(url, data=body, headers=dict(headers), method="POST")
-        with urlopen(req, timeout=self._timeout_s) as resp:  # noqa: S310 - validated endpoint
+        opener = build_opener(_ForbidRedirectHandler())
+        with opener.open(req, timeout=self._timeout_s) as resp:
             raw = resp.read(MAX_LLM_RESPONSE_BYTES + 1)
             if len(raw) > MAX_LLM_RESPONSE_BYTES:
                 raise RuntimeError("Provider response exceeded MAX_LLM_RESPONSE_BYTES")

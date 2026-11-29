@@ -41,7 +41,7 @@ from .contracts import (
     TaskStep,
     resolve_confined_path,
 )
-from .ledger import EvidenceLedger, IndependentVerifier, VerificationReport
+from .ledger import EvidenceLedger, IndependentVerifier, LedgerTamperError, VerificationReport
 from .manager import (
     EnvironmentLease,
     EnvironmentManager,
@@ -50,6 +50,7 @@ from .manager import (
     detect_host_ram_mb,
 )
 from .orchestrator import TaskContext, TaskOrchestrator, TaskPlan, TaskRunReport
+from .os_sandbox import run_python_in_os_sandbox
 from .permissions import OperatorGrant, PermissionGateway, PrivilegedGrant
 from .registry import (
     ApprovalNotificationCard,
@@ -58,6 +59,7 @@ from .registry import (
     CapabilityRegistry,
     CapabilityStatus,
     CapabilityTamperError,
+    compute_promotion_hmac,
 )
 from .scout import (
     AutonomousScout,
@@ -78,9 +80,11 @@ from .self_healing import (
     ZeroCostSynthesizerRouter,
     build_default_zero_cost_specs,
 )
+from .synthesizer_router import VERIFIED_FREE_PROVIDER_HOSTS, ZeroCostPolicyError, assert_zero_spend_budget
 
 __all__ = [
     "MAX_SPEND_USD",
+    "VERIFIED_FREE_PROVIDER_HOSTS",
     "AdapterOutcome",
     "ApprovalNotificationCard",
     "AstInspectionReport",
@@ -103,6 +107,7 @@ __all__ = [
     "GatedPipSuggestion",
     "HttpResponseData",
     "IndependentVerifier",
+    "LedgerTamperError",
     "LinuxEnvironmentAdapter",
     "MemoryProfile",
     "OperatorGrant",
@@ -129,14 +134,18 @@ __all__ = [
     "TaskStep",
     "VerificationReport",
     "WindowsEnvironmentAdapter",
+    "ZeroCostPolicyError",
     "ZeroCostProviderSpec",
     "ZeroCostSynthesizerRouter",
+    "assert_zero_spend_budget",
     "build_default_memory_profile",
     "build_default_zero_cost_specs",
     "clean_documentation_text",
+    "compute_promotion_hmac",
     "detect_host_ram_mb",
     "extract_gated_pip_suggestions",
     "register_default_adapters",
     "resolve_confined_path",
+    "run_python_in_os_sandbox",
     "strip_markdown_code_fences",
 ]

@@ -15,13 +15,15 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
+import ipaddress
 import json
 import re
+import socket
 import time
 from typing import Any
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode, urlparse
-from urllib.request import Request, urlopen
+from urllib.parse import urlencode, urljoin, urlparse
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from . import _kernel_path as _bootstrap_kernel  # noqa: F401
 from kernel2027 import (
@@ -41,16 +43,15 @@ from .ast_guard import GatedPipSuggestion, extract_gated_pip_suggestions
 MAX_SCOUT_BYTES = 256 * 1024  # 256 KiB ceiling safe for 4 GB RAM hosts
 DEFAULT_DOC_CHAR_CAP = 4000
 
-ALLOWED_DISCOVERY_HOSTS: frozenset[str] = frozenset(
+PUBLIC_DISCOVERY_HOSTS: frozenset[str] = frozenset(
     {
         "api.github.com",
         "raw.githubusercontent.com",
         "r.jina.ai",
-        "127.0.0.1",
-        "localhost",
-        "::1",
     }
 )
+LOOPBACK_DISCOVERY_HOSTS: frozenset[str] = frozenset({"127.0.0.1", "localhost", "::1"})
+ALLOWED_DISCOVERY_HOSTS: frozenset[str] = PUBLIC_DISCOVERY_HOSTS | LOOPBACK_DISCOVERY_HOSTS
 
 
 @dataclass(frozen=True)
@@ -165,15 +166,91 @@ class HttpResponseData:
 HttpFetchCallable = Callable[[str, Mapping[str, str], float], HttpResponseData]
 
 
+def _assert_safe_scout_url(full_url: str, *, allow_loopback_http: bool) -> str:
+    """Validate scheme, allowlisted host, and non-private DNS resolution on every hop."""
+    parsed = urlparse(full_url.strip())
+    base_no_query = f"{parsed.scheme}://{parsed.netloc}{parsed.path}"
+    if parsed.username or parsed.password or parsed.fragment:
+        raise UnsafeValueError("Scout URL must not contain credentials or fragments")
+    clean_base = validate_endpoint(base_no_query, allow_loopback_http=allow_loopback_http)
+    host = (urlparse(clean_base).hostname or "").lower()
+    allowed = (
+        PUBLIC_DISCOVERY_HOSTS | LOOPBACK_DISCOVERY_HOSTS
+        if allow_loopback_http
+        else PUBLIC_DISCOVERY_HOSTS
+    )
+    if host not in allowed:
+        raise UnsafeValueError(f"Discovery host {host!r} is outside allowlist")
+    if host not in LOOPBACK_DISCOVERY_HOSTS:
+        try:
+            infos = socket.getaddrinfo(host, parsed.port or 443, type=socket.SOCK_STREAM)
+        except OSError:
+            infos = []
+        for info in infos:
+            addr_str = str(info[4][0]).split("%", 1)[0]
+            ip = ipaddress.ip_address(addr_str)
+            if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:
+                raise UnsafeValueError(f"Discovery host {host!r} resolved to non-public IP {ip}")
+    return full_url.strip()
+
+
+class _ValidatedRedirectHandler(HTTPRedirectHandler):
+    """Refuses cross-authority loopback redirects and re-validates every redirect hop."""
+
+    def __init__(self, *, allow_loopback_http: bool, max_redirects: int = 3) -> None:
+        super().__init__()
+        self._allow_loopback = allow_loopback_http
+        self._hops = 0
+        self._max_redirects = max_redirects
+
+    def redirect_request(  # type: ignore[override]
+        self,
+        req: Request,
+        fp: Any,
+        code: int,
+        msg: str,
+        headers: Any,
+        newurl: str,
+    ) -> Request | None:
+        self._hops += 1
+        if self._hops > self._max_redirects:
+            raise UnsafeValueError("Exceeded maximum allowed HTTP redirects")
+        resolved = urljoin(req.full_url, newurl)
+        src_parsed = urlparse(req.full_url)
+        dst_parsed = urlparse(resolved)
+        dst_host = (dst_parsed.hostname or "").lower()
+        if dst_host in LOOPBACK_DISCOVERY_HOSTS and (
+            src_parsed.scheme != dst_parsed.scheme or src_parsed.netloc != dst_parsed.netloc
+        ):
+            raise UnsafeValueError(
+                f"Redirect SSRF blocked: cross-authority redirect to loopback {dst_parsed.netloc!r}"
+            )
+        _assert_safe_scout_url(resolved, allow_loopback_http=self._allow_loopback)
+        return super().redirect_request(req, fp, code, msg, headers, resolved)
+
+
 def default_urllib_fetch(
     url: str,
     headers: Mapping[str, str],
     timeout_s: float,
+    *,
+    allow_loopback_http: bool | None = None,
 ) -> HttpResponseData:
-    """Stdlib-only HTTPS/loopback GET capped at ``MAX_SCOUT_BYTES``."""
-    req = Request(url, headers=dict(headers), method="GET")
+    """Stdlib-only HTTPS/loopback GET with redirect SSRF protection & byte ceiling."""
+    parsed_init = urlparse(url.strip())
+    inferred_loopback = (
+        allow_loopback_http
+        if allow_loopback_http is not None
+        else (
+            parsed_init.scheme == "http"
+            and (parsed_init.hostname or "").lower() in LOOPBACK_DISCOVERY_HOSTS
+        )
+    )
+    safe_url = _assert_safe_scout_url(url, allow_loopback_http=inferred_loopback)
+    req = Request(safe_url, headers=dict(headers), method="GET")
+    opener = build_opener(_ValidatedRedirectHandler(allow_loopback_http=inferred_loopback))
     try:
-        with urlopen(req, timeout=timeout_s) as resp:  # noqa: S310 - validated before call
+        with opener.open(req, timeout=timeout_s) as resp:
             raw_bytes = resp.read(MAX_SCOUT_BYTES + 1)
             if len(raw_bytes) > MAX_SCOUT_BYTES:
                 raw_bytes = raw_bytes[:MAX_SCOUT_BYTES]
@@ -351,8 +428,13 @@ class AutonomousScout:
     def _validate_allowed_base(self, url: str) -> str:
         clean = validate_endpoint(url, allow_loopback_http=self._allow_loopback)
         host = (urlparse(clean).hostname or "").lower()
-        if host not in ALLOWED_DISCOVERY_HOSTS:
-            raise UnsafeValueError(f"Discovery host {host!r} is not in ALLOWED_DISCOVERY_HOSTS")
+        allowed = (
+            PUBLIC_DISCOVERY_HOSTS | LOOPBACK_DISCOVERY_HOSTS
+            if self._allow_loopback
+            else PUBLIC_DISCOVERY_HOSTS
+        )
+        if host not in allowed:
+            raise UnsafeValueError(f"Discovery host {host!r} is not in allowed discovery hosts")
         return clean
 
     def _breaker_for(self, base_url: str) -> CircuitBreaker:

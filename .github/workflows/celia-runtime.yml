@@ -52,6 +52,7 @@ jobs:
           python scripts/kernel_guard.py
           python celia_runtime/test_runtime.py
           python celia_runtime/test_self_healing.py
+          python celia_runtime/test_phase21_security.py -v
 
       - name: Verify live multi-environment & self-healing workflows on Linux
         run: |
@@ -166,7 +167,11 @@ jobs:
         shell: python
         run: |
           import subprocess, sys
-          for suite in ("celia_runtime/test_runtime.py", "celia_runtime/test_self_healing.py"):
+          for suite in (
+              "celia_runtime/test_runtime.py",
+              "celia_runtime/test_self_healing.py",
+              "celia_runtime/test_phase21_security.py",
+          ):
               res = subprocess.run(
                   [sys.executable, suite, "-v"],
                   capture_output=True,

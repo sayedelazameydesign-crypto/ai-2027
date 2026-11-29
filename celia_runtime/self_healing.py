@@ -120,6 +120,7 @@ class SelfHealingExecutor:
         scout: AutonomousScout,
         router: ZeroCostSynthesizerRouter,
         orchestrator: TaskOrchestrator | None = None,
+        ledger: EvidenceLedger | None = None,
         ast_gate: AstSafetyGate | None = None,
         max_heal_attempts: int = 2,
         sandbox_timeout_s: float = 10.0,
@@ -140,7 +141,11 @@ class SelfHealingExecutor:
                 EnvironmentManager(memory_profile=build_default_memory_profile(4096))
             )
             gateway = PermissionGateway(auto_ceiling=PermissionLevel.SANDBOX_EXEC)
-            self._orchestrator = TaskOrchestrator(manager=manager, permissions=gateway)
+            self._orchestrator = TaskOrchestrator(
+                manager=manager,
+                permissions=gateway,
+                ledger=ledger,
+            )
         else:
             self._orchestrator = orchestrator
 
@@ -149,8 +154,8 @@ class SelfHealingExecutor:
         return self._orchestrator.ledger
 
     def _is_ledger_intact(self) -> bool:
-        ok, _, _ = self.ledger.check_integrity()
-        return ok
+        self.ledger.assert_integrity()
+        return True
 
     def solve_or_reuse(
         self,

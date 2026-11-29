@@ -69,7 +69,6 @@ SAFE_STDLIB_ROOTS: frozenset[str] = frozenset(
         "statistics",
         "string",
         "struct",
-        "sys",
         "tarfile",
         "textwrap",
         "time",
@@ -115,6 +114,7 @@ BANNED_STDLIB_ROOTS: frozenset[str] = frozenset(
         "socket",
         "ssl",
         "subprocess",
+        "sys",
         "telnetlib",
         "tempfile",
         "termios",
@@ -125,16 +125,19 @@ BANNED_STDLIB_ROOTS: frozenset[str] = frozenset(
 
 BANNED_BUILTINS: frozenset[str] = frozenset(
     {
+        "__builtins__",
         "__import__",
         "breakpoint",
         "compile",
         "delattr",
         "eval",
         "exec",
+        "getattr",
         "globals",
+        "hasattr",
         "input",
         "locals",
-        " memoryview".strip(),
+        "memoryview",
         "setattr",
         "vars",
     }
@@ -170,12 +173,31 @@ BANNED_ATTR_NAMES: frozenset[str] = frozenset(
         "__import__",
         "__loader__",
         "__mro__",
+        "__reduce__",
+        "__reduce_ex__",
         "__setattr__",
         "__spec__",
         "__subclasses__",
+        "ag_frame",
         "chmod",
         "chown",
         "chroot",
+        "cr_frame",
+        "execl",
+        "execle",
+        "execlp",
+        "execlpe",
+        "execv",
+        "execve",
+        "execvp",
+        "execvpe",
+        "f_back",
+        "f_builtins",
+        "f_globals",
+        "f_locals",
+        "fork",
+        "forkpty",
+        "gi_frame",
         "kill",
         "lchmod",
         "link",
@@ -183,6 +205,9 @@ BANNED_ATTR_NAMES: frozenset[str] = frozenset(
         "putenv",
         "remove",
         "removedirs",
+        "rename",
+        "renames",
+        "replace",
         "rmdir",
         "rmtree",
         "spawnl",
@@ -195,6 +220,8 @@ BANNED_ATTR_NAMES: frozenset[str] = frozenset(
         "spawnvpe",
         "symlink",
         "system",
+        "tb_frame",
+        "truncate",
         "unlink",
         "unsetenv",
     }
@@ -376,10 +403,35 @@ class AstSafetyGate:
                                 f"Line {node.lineno}: 'from os import {alias.name}' is forbidden in sandbox"
                             )
 
+        direct_os_attr_nodes: set[int] = set()
         for node in ast.walk(tree):
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
-                if node.func.id in BANNED_BUILTINS:
-                    violations.append(f"Line {node.lineno}: builtin '{node.func.id}()' is forbidden")
+            if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
+                if node.value.id in os_aliases:
+                    direct_os_attr_nodes.add(id(node.value))
+
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Name):
+                if node.id in BANNED_BUILTINS:
+                    violations.append(f"Line {node.lineno}: identifier '{node.id}' is forbidden")
+                elif node.id in os_aliases and id(node) not in direct_os_attr_nodes:
+                    violations.append(
+                        f"Line {node.lineno}: aliasing or passing module '{node.id}' as a value is forbidden"
+                    )
+
+            elif isinstance(node, ast.Call):
+                if isinstance(node.func, ast.Name) and node.func.id in {"open", "Path"} and node.args:
+                    first_arg = node.args[0]
+                    if isinstance(first_arg, ast.Constant) and isinstance(first_arg.value, str):
+                        lit = first_arg.value.strip()
+                        norm_lit = lit.replace("\\", "/")
+                        if (
+                            norm_lit.startswith(("/", "~"))
+                            or ":" in norm_lit
+                            or ".." in norm_lit.split("/")
+                        ):
+                            violations.append(
+                                f"Line {node.lineno}: literal path {lit!r} escapes confined sandbox workspace"
+                            )
 
             elif isinstance(node, ast.Attribute):
                 attr = node.attr
