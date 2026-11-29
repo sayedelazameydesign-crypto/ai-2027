@@ -286,17 +286,31 @@ def run_windows_os_sandbox(
             raise OSError("CreateFileW for sandbox stdio handles failed")
 
         attr_size = ctypes.c_size_t(0)
-        kernel32.InitializeProcThreadAttributeList(None, 1, 0, ctypes.byref(attr_size))
+        kernel32.InitializeProcThreadAttributeList(None, 2, 0, ctypes.byref(attr_size))
         attr_buf = ctypes.create_string_buffer(attr_size.value)
-        if not kernel32.InitializeProcThreadAttributeList(attr_buf, 1, 0, ctypes.byref(attr_size)):
+        if not kernel32.InitializeProcThreadAttributeList(attr_buf, 2, 0, ctypes.byref(attr_size)):
             raise OSError("InitializeProcThreadAttributeList failed")
         attr_initialized = True
 
         sec_caps = SECURITY_CAPABILITIES(ctypes.c_void_p(psid_val), None, 0, 0)
+        # PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES = 0x00020009
         if not kernel32.UpdateProcThreadAttribute(
             attr_buf, 0, 0x00020009, ctypes.byref(sec_caps), ctypes.sizeof(sec_caps), None, None
         ):
             raise OSError("UpdateProcThreadAttribute(SECURITY_CAPABILITIES) failed")
+
+        inherited_handles = (wintypes.HANDLE * 3)(h_in, h_out, h_err)
+        # PROC_THREAD_ATTRIBUTE_HANDLE_LIST = 0x00020002 (mandatory for AppContainer handle inheritance)
+        if not kernel32.UpdateProcThreadAttribute(
+            attr_buf,
+            0,
+            0x00020002,
+            ctypes.byref(inherited_handles),
+            ctypes.sizeof(inherited_handles),
+            None,
+            None,
+        ):
+            raise OSError("UpdateProcThreadAttribute(HANDLE_LIST) failed")
 
         si_ex = STARTUPINFOEXW()
         si_ex.StartupInfo.cb = ctypes.sizeof(STARTUPINFOEXW)

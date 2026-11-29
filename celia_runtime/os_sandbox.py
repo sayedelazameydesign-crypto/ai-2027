@@ -279,6 +279,7 @@ if use_audit_hook:
     _RO_STDLIB = (
         os.path.normcase(os.path.realpath(sys.base_prefix)) + os.sep,
         os.path.normcase(os.path.realpath(sys.exec_prefix)) + os.sep,
+        os.path.normcase(os.path.abspath(sys.prefix)) + os.sep,
     )
 
     def _defense_in_depth_audit(event, args):
@@ -289,9 +290,12 @@ if use_audit_hook:
             mode = str(args[1] or "r") if len(args) > 1 else "r"
             if isinstance(target, (str, bytes, os.PathLike)):
                 raw_p = os.fsdecode(target)
-                rp = os.path.normcase(
-                    os.path.realpath(raw_p if os.path.isabs(raw_p) else os.path.join(os.getcwd(), raw_p))
-                )
+                cand_p = raw_p if os.path.isabs(raw_p) else os.path.join(os.getcwd(), raw_p)
+                try:
+                    resolved_p = os.path.realpath(cand_p)
+                except OSError:
+                    resolved_p = os.path.abspath(cand_p)
+                rp = os.path.normcase(resolved_p)
                 in_ws = (rp == _ws_cmp or rp.startswith(_WS_PREFIX))
                 if any(flag in mode for flag in ("w", "a", "x", "+")) and not in_ws:
                     raise PermissionError(f"Audit hook blocked write outside sandbox: {raw_p}")

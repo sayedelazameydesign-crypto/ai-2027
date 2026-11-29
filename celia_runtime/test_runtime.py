@@ -345,7 +345,11 @@ class CeliaRuntimeTests(unittest.TestCase):
                 )
 
                 report = orchestrator.run_plan(plan, workspace_dir=ws)
-                self.assertEqual(report.overall_status, StepStatus.VERIFIED)
+                self.assertEqual(
+                    report.overall_status,
+                    StepStatus.VERIFIED,
+                    msg=[(r.step_id, r.status.value, r.exit_code, r.error, r.stderr) for r in report.receipts],
+                )
                 self.assertEqual(report.completed_steps, 5)
                 self.assertTrue(report.ledger_verified)
 

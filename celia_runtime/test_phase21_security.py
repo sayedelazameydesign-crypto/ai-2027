@@ -20,13 +20,16 @@ import os
 from pathlib import Path
 import socket
 import sqlite3
+import sys
 import tempfile
 import threading
 import unittest
 
-from kernel2027 import UnsafeValueError, sha256_text
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
-from celia_runtime import (
+from celia_runtime import (  # noqa: E402
     AstSafetyGate,
     AutonomousScout,
     CapabilityRegistry,
@@ -52,7 +55,8 @@ from celia_runtime import (
     register_default_adapters,
     run_python_in_os_sandbox,
 )
-from celia_runtime.scout import default_urllib_fetch
+from celia_runtime.scout import default_urllib_fetch  # noqa: E402
+from kernel2027 import UnsafeValueError, sha256_text  # noqa: E402
 
 
 class Phase21AdversarialSecurityTests(unittest.TestCase):
