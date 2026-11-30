@@ -213,4 +213,31 @@ jobs:
                                  f"{cap(json.dumps(report['liveness'], ensure_ascii=False), 400)}")
               emit("notice", f"run {RUN_ID} full report: "
                              f"{cap(json.dumps(report, ensure_ascii=False), 2800)}")
+
+          # ---- 4) public probe (no secrets, GitHub's network) -------------
+          # The reports prove the API cannot SEE the services. The public URLs
+          # answer a different question: do they exist on the open internet?
+          # Render serves its own 404 for a subdomain that has no app behind
+          # it; an app that exists answers with its own status even when it is
+          # asleep (waking page / 503). Distinguishing these turns
+          # 'service_not_found' into 'never created' vs 'created, wrong name'.
+          import urllib.request, urllib.error, ssl
+          for url in ("https://ai-2027-live-agent.onrender.com/api/health",
+                      "https://ai-2027-studio.onrender.com/v1/studio/status"):
+              try:
+                  req = urllib.request.Request(url, method="GET",
+                                               headers={"User-Agent": "render-report-read"})
+                  with urllib.request.urlopen(req, timeout=15) as resp:
+                      body = resp.read(400).decode("utf-8", "replace")
+                      emit("notice", f"public probe {url} → HTTP {resp.status} "
+                                     f"body[:200]={body[:200]!r}")
+              except urllib.error.HTTPError as he:
+                  body = he.read(400).decode("utf-8", "replace")
+                  marker = ("Render's own 404 — no app behind this subdomain"
+                            if "Not Found" in body or he.code == 404 else "HTTP error")
+                  emit("notice", f"public probe {url} → HTTP {he.code} ({marker}) "
+                                 f"body[:160]={body[:160]!r}")
+              except Exception as exc:  # noqa: BLE001 — probe must never fail the job
+                  emit("notice", f"public probe {url} → {type(exc).__name__}: "
+                                 f"{str(exc)[:200]}")
           PY
