@@ -129,3 +129,29 @@
 | لا أسرار في السجلات/التقارير | ✅ **مُثبَت** — اختبارات 20–23 + فحص الأنماط أعلاه |
 
 **لا تُعلن المهمة مكتملة.** الترتيب الآمن المتبقي: (1) موافقتك على مراجعتي → (2) تطبيق Blueprint وحفظ `RENDER_SERVICE_ID` → (3) موافقتك على إصلاح الـ ruleset بالمُقترح أعلاه → (4) دمج #220 → (5) Dry Run → (6) موافقتك على `confirm` → (7) إثبات HTTP حقيقي.
+
+---
+
+## سابعاً: حالة تنفيذ الملاحظات الست (2026-11-30 — بعد موافقة المالك)
+
+| # | الملاحظة | الحالة |
+|---|---|---|
+| 1 | توحيد escaping في خطوة Judge (حقن أوامر سير العمل) | ✅ **منفَّذ** — `92c8656`، مُختبر بحقن خبيث (LF/`::command::`/`%`) |
+| 2 | حذف 7 سياقات ميتة من الـ ruleset | ⏳ **ينتظر المالك** — التوكين الحالي يرفض PUT بـ 403 (`administration:write` مفقود)؛ الجسم جاهز: `docs/ruleset-patch-2026-11-30.json` |
+| 3 | إزالة فلتر `paths` من `pull_request` في `python-2027.yml` | ✅ **منفَّذ ومُتحقَّق** — `e9dc2d1`؛ على PR #220 نفسه: `Cloudflare Workers` + `Python 3.13` + `Python 3.14` أصبحت تُبلِّغ و SUCCESS |
+| 4 | إضافة 2 سياق جديد (`One-command recovery`, `Measured benchmarks`) | ⏳ **نفس خطوة المالك أعلاه** (جسم واحد يفعل الحذف والإضافة معًا) |
+| 5 | الإبقاء على 5 سياقات خضراء | ✅ **لا إجراء** — كلها SUCCESS على الرأس `e9dc2d1` |
+| 6 | فحص `bypass_actors` | ✅ **مُتحقَّق — ليس ثغرة**: `actor_id 5` = دور **Admin** (موثَّق في مستندات GitHub/Terraform؛ نفس مثال GitHub الرسمي) — bypass المالك متوقَّع بحكم دوره |
+
+**القياس النهائي على الرأس `e9dc2d1`:** السياقات الثمانية المستهدفة كلها `SUCCESS`، لا فشل واحد في الـ rollup.
+
+**الإجراء الوحيد المتبقي على المالك (خطوة واحدة):**
+Settings → Rules → Branch rulesets → **Protect main** → Edit → قسم *Require status checks to pass* →
+(أ) احذف 7: `a`, `git`, `docs/GOVERNANCE.md`, `Cloudflare Edge Gateway · Node contract tests ($0)`, `Evidence gate · 11 gates incl. SIGKILL + two-process recovery`, `Dependabot`, `Apply to the configured Kubernetes cluster` →
+(ب) أضف 2: `One-command recovery + real task under 60 s (T4 + T6)`, `Measured benchmarks + regression guard` →
+(ج) اترك الـ 5 الباقية كما هي (وبقية القواعد كلها — التوقيعات، CodeQL، السحب — لم تُمَس) → Save.
+بديل للواجهة (إن رغبت): PUT بنفس المحتوى عبر توكن يملك `administration:write` على المستودع — الملف `docs/ruleset-patch-2026-11-30.json` جاهز للرفع كما هو.
+
+**ملاحظة اختيارية:** خطة الإغلاق الأصلية أردت أيضًا `Python 3.13 · uv.lock · ruff · mypy · pytest >90%` و`Python 3.14 · …` كسياقين مطلوبين. بعد إزالة فلتر `paths` أصبحا يُبلِّغان و SUCCESS على كل PR — يمكن إضافتهما لاحقًا بنقرة (الوصول إلى 10 سياقات). تقرير الملاحظات الست توقّف عند «أضف 2 فقط».
+
+**بعد تطبيق الـ ruleset:** #220 يجتمع شروطه (8/8 خضراء، main لم يتقدّم منذ فرعه `661b656` فشرط `strict` مُحقق) → الدمج بـ `gh pr merge 220 --merge` (نفس أسلوب #215 — merge commit موقَّع يُلبّي `required_signatures`) **بموافقتك الصريحة وقتها**.
