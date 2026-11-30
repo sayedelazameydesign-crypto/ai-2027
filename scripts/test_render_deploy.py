@@ -121,6 +121,23 @@ class GateTests(unittest.TestCase):
         self.assertEqual(code, rd.FAILED)
         self.assertEqual(json.loads(out)["status"], "service_not_found")
 
+    def test_06_service_not_found_lists_what_the_key_can_see(self):
+        """A miss must diagnose: empty account vs wrong name, in one message."""
+        other = dict(SERVICE, id="srv-2", name="someone-elses-service")
+        transport = routing_transport(services=(other,))
+        code, out = run_main(["--json"], transport)
+        self.assertEqual(code, rd.FAILED)
+        payload = json.loads(out)
+        self.assertEqual(payload["status"], "service_not_found")
+        self.assertIn("someone-elses-service", payload["error"])
+        # The miss must also say the account is not empty (distinguishes
+        # 'wrong name' from 'blueprint never applied').
+        self.assertIn("visible to this key", payload["error"])
+        # An empty account must say so — 'zero services' is the blueprint-never-
+        # applied diagnosis, not a mystery.
+        code, out = run_main(["--json"], routing_transport(services=()))
+        self.assertIn("NONE (account sees zero services)", json.loads(out)["error"])
+
 
 class DeployTests(unittest.TestCase):
     def test_10_a_verified_deploy_requires_a_terminal_state_and_liveness(self):

@@ -82,16 +82,26 @@ def scrub(text, key: str = "") -> str:
 
 
 def resolve_service(client, service_id: str | None, service_name: str) -> dict:
-    """Find the service by id, else by exact name. Never guess a near-match."""
+    """Find the service by id, else by exact name. Never guess a near-match.
+
+    When the name misses, the error lists the names the credential CAN see.
+    That single addition turns a dead-end ("not found") into a diagnosis:
+    an empty list means the account has no services at all (blueprint never
+    applied), a populated list means the configured name is wrong. Service
+    names are not secrets — they are half of every public onrender.com URL.
+    """
     if service_id:
         svc = client.get_service(service_id)
         return {"id": service_id, "name": svc.get("name"), "suspended": svc.get("suspended")}
-    for svc in client.list_services(limit=100):
+    services = client.list_services(limit=100)
+    for svc in services:
         if svc.get("name") == service_name:
             return {"id": svc.get("id"), "name": svc.get("name"),
                     "suspended": svc.get("suspended")}
+    seen = sorted(str(s.get("name")) for s in services if s.get("name"))
+    visible = ", ".join(repr(n) for n in seen) if seen else "NONE (account sees zero services)"
     raise LookupError(f"no Render service named {service_name!r} — "
-                      "pass --service-id or fix the name")
+                      f"pass --service-id or fix the name; visible to this key: {visible}")
 
 
 def plan(report: dict, service: dict, confirm: str | None) -> dict:
