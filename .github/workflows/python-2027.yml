@@ -13,10 +13,12 @@ on:
       - ".github/workflows/python-2027.yml"
   pull_request:
     branches: [main]
-    paths:
-      - "python-2027/**"
-      - "protocol/**"
-      - ".github/workflows/python-2027.yml"
+    # No paths filter on purpose: this workflow publishes required status
+    # checks (Cloudflare Workers · Contract Tests, Python 3.13/3.14 · uv.lock…)
+    # and the branch ruleset runs with strict_required_status_checks_policy.
+    # A paths filter here left every PR that did not touch python-2027/**
+    # blocked forever with "waiting for status to be reported" (measured on
+    # PR #220, 2026-11-30). The repo is public → these runs are free.
   workflow_dispatch:
     inputs:
       run_live_providers:
