@@ -16,6 +16,8 @@ from collections.abc import Awaitable, Callable
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 
+from .browser_auth import PUBLIC_AUTH_PATHS, BrowserAuth
+
 
 def is_loopback_bind(host: str) -> bool:
     """Recognize literal loopback addresses without resolving arbitrary hostnames."""
@@ -42,7 +44,9 @@ def load_api_token(*, required: bool = False) -> str | None:
     return token
 
 
-def install_http_boundary(app: FastAPI, *, token: str | None) -> None:
+def install_http_boundary(
+    app: FastAPI, *, token: str | None, browser: BrowserAuth | None = None
+) -> None:
     """Protect every route except minimal liveness, including docs and SSE streams."""
 
     @app.middleware("http")
@@ -52,7 +56,14 @@ def install_http_boundary(app: FastAPI, *, token: str | None) -> None:
     ) -> Response:
         """Authenticate before route execution and prevent caching private responses."""
         public_health = request.url.path == "/health" and request.method in {"GET", "HEAD"}
-        authorized = token is None or public_health
+        public_browser = browser is not None and (
+            (request.url.path in PUBLIC_AUTH_PATHS and request.method == "GET")
+            or (request.url.path == "/" and request.method in {"GET", "HEAD"})
+            or (request.url.path.startswith("/assets/") and request.method in {"GET", "HEAD"})
+        )
+        authorized = public_health or public_browser or (token is None and browser is None)
+        if browser is not None and browser.owner(request):
+            authorized = True
         if not authorized:
             headers = request.headers.getlist("authorization")
             if len(headers) == 1:

@@ -19,7 +19,7 @@ import { ProjectsWorkspace } from './ProjectsWorkspace';
 import { SkillsWorkspace } from './SkillsWorkspace';
 import { SettingsWorkspace } from './SettingsWorkspace';
 import { KernelWorkspace } from './KernelWorkspace';
-import type { ConnectionState, Language } from './integrations';
+import { requestJson, type ConnectionState, type Language } from './integrations';
 
 type Section = 'tasks' | 'projects' | 'library' | 'skills' | 'connectors' | 'settings';
 type TasksTab = 'studio' | 'kernel';
@@ -176,7 +176,7 @@ function TasksWorkspace({ lang, resetKey, initialSessionId, onConnectionChange }
   );
 }
 
-export default function App() {
+function WorkspaceApp() {
   const [lang, setLang] = useState<Language>(languageFromStorage);
   const t = copyByLanguage[lang];
   const direction = lang === 'ar' ? 'rtl' : 'ltr';
@@ -355,4 +355,36 @@ export default function App() {
       </main>
     </div>
   );
+}
+
+// Google authenticates the owner on the server; no OAuth/bearer token enters UI storage.
+export default function App() {
+  const [identity, setIdentity] = useState<'checking' | 'owner' | 'guest' | 'legacy' | 'error'>('checking');
+  useEffect(() => {
+    let active = true;
+    fetch('/auth/session', { cache: 'no-store', credentials: 'same-origin' })
+      .then(async (response) => {
+        if (response.status === 404) return 'legacy' as const; // Existing local-only gateway.
+        if (!response.ok) throw new Error('Session unavailable');
+        const state = await response.json() as { authenticated: boolean };
+        return state.authenticated ? 'owner' as const : 'guest' as const;
+      })
+      .then((state) => { if (active) setIdentity(state); })
+      .catch(() => { if (active) setIdentity('error'); });
+    return () => { active = false; };
+  }, []);
+  if (identity === 'owner' || identity === 'legacy') return <>
+    {identity === 'owner' && <button type="button" onClick={() => {
+      void requestJson('/auth/logout', { method: 'POST' })
+        .then(() => { window.location.assign('/'); })
+        .catch(() => { setIdentity('error'); });
+    }}>تسجيل الخروج · Sign out</button>}
+    <WorkspaceApp />
+  </>;
+  return <main dir="rtl" style={{ padding: '3rem' }}>
+    <h1>CELIA.SH 2027</h1>
+    {identity === 'guest'
+      ? <a href="/auth/login">تسجيل دخول المالك بحساب Google · Owner sign in</a>
+      : <p>{identity === 'checking' ? 'جارٍ التحقق من الجلسة…' : 'تعذّر التحقق من الجلسة. أعد تحميل الصفحة.'}</p>}
+  </main>;
 }

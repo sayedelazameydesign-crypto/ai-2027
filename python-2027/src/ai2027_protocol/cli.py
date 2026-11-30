@@ -573,7 +573,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
         except ValueError as exc:
             parser.error(str(exc))
-        uvicorn.run(app, host=args.host, port=args.port, log_level="info")
+        # OAuth callback query strings contain short-lived codes; do not access-log them.
+        uvicorn.run(
+            app,
+            host=args.host,
+            port=args.port,
+            log_level="info",
+            access_log=not app.state.browser_auth_enabled,
+        )
         return 0
     return asyncio.run(_run_cli_async(args))
 

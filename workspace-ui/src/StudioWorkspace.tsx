@@ -33,6 +33,7 @@ import {
   isPreviewableArtifact,
   readStudioEventStream,
   requestJson,
+  csrfHeaders,
   type ConnectionState,
   type Language,
   type StudioApproval,
@@ -527,7 +528,8 @@ export function StudioWorkspace({ lang, resetKey, initialSessionId, onConnection
         {
           method: 'POST',
           cache: 'no-store',
-          headers: { Accept: 'text/event-stream', 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          headers: { Accept: 'text/event-stream', 'Content-Type': 'application/json', ...csrfHeaders() },
           body: JSON.stringify({
             task: cleanTask,
             max_steps: maxSteps,
