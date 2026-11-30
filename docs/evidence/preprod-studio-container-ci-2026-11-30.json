@@ -1,0 +1,50 @@
+{
+  "conclusion": "success",
+  "headSha": "7bc43c91ff749e3d131d014185bec4faa9bc213a",
+  "jobs": [
+    {
+      "conclusion": "success",
+      "name": "Pre-prod Studio container · isolated fixture restart (no deployment)",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Build locked UI and protocol runtime (no registry push)",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Actual launcher and fixture data across two network-isolated containers",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Caddy config validation only (no published ports, DNS or certificates)",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Complete job",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46384479024/job/141731248713"
+    }
+  ],
+  "url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46384479024"
+}

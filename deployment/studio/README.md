@@ -179,3 +179,9 @@ External launch acceptance still requires: hard spend prevention, actual host
 restart/cold-start and off-disk restore, owner Google/browser flow, public SSE and
 stop, and finally a gated zero-cost live provider probe. User authorization was
 received, but no service has been deployed by preparing this bundle.
+
+
+Measured result (2026-11-30): the image/Compose/isolated restart/Caddy CI job
+[passed at 7bc43c9](https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46384479024/job/141731248713).
+The [result report](../../docs/PREPROD-STUDIO-BUNDLE-RESULT-2026-11-30.md) separates
+that actual container evidence from the still-blocked public hosting acceptance.

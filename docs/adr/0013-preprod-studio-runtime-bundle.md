@@ -1,7 +1,7 @@
 # ADR-0013 — Isolated, opt-in Studio runtime bundle
 
 Date: 2026-11-30
-Status: Pre-prod implementation; not a hosted acceptance result.
+Status: Implemented; image/Compose/Caddy checked in CI; not hosted acceptance.
 
 ## Measured gap
 
@@ -48,3 +48,12 @@ Where Docker/Caddy are absent, say so. No resource, billing, DNS or OAuth accoun
 is created; no public listener is started by preparing/checking the bundle.
 A host's finite storage and independent backups still require operator proof;
 container memory/CPU/log limits do not cap host disk or cloud invoices.
+
+
+## Observed implementation result
+
+[Run 46384479024](https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46384479024)
+on commit 7bc43c9 completed successfully, including the actual container build,
+Compose config validation, network-isolated fixture task/container replacement
+and Caddy validation. See the [result report](../PREPROD-STUDIO-BUNDLE-RESULT-2026-11-30.md)
+for metadata evidence, local tests and explicit remaining host/Google/model gates.
