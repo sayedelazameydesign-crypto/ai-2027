@@ -1410,6 +1410,14 @@ jobs:
           path.chmod(0o400)
           PY
           sudo chown 10001:10001 "$fixture/auth.json"
+          AI2027_STUDIO_IMAGE=ai2027-studio-ci \
+            AI2027_PUBLIC_HOST=studio.example.test \
+            AI2027_ACME_EMAIL=operator@example.test \
+            AI2027_AUTH_FILE="$fixture/auth.json" \
+            AI2027_DATA_DIR="$fixture/data" \
+            AI2027_TLS_DIR="$fixture/data" \
+            docker compose --project-name ai2027-studio-ci \
+              --file deployment/studio/compose.json config --quiet
           for phase in create reload; do
             docker run --rm --network none --read-only --cap-drop ALL \
               --security-opt no-new-privileges:true --pids-limit 128 --memory 1g --cpus 1 \
