@@ -29,7 +29,7 @@
 | **PR #217** — [pre-prod] Secure Studio browser access | مفتوح، `BLOCKED` | 31 SUCCESS / 3 SKIPPED (`Deploy…Pages` و`Free-First live routing` و`Live Gemini` — كلها main-only)؛ نفس فجوة الفحوصات المطلوبة | كما أعلاه |
 | **Issue #205** — Approvals: audit line missing after decision write | مفتوح | سطر التدقيق لا يُكتب إذا فشل الـ append بعد حفظ القرار (`not_pending` يظهر بدله) | تنفيذ قرار «persist the sender first» الوارد في الوصف |
 | **Issue #206** — CELIA memory: runner/instant write race | مفتوح | فجوة متبقية: كتابة instant بين re-read و`memory_replace` تُمحى | إغلاق الفجوة بـ per-change server op |
-| **Deploy to Render** | **فاشل** | آخر تشغيل `2026-11-30T15:56Z` → `failure`؛ فشل في خطوة `Judge the run by the measured verdict` (أيضاً 2026-11-25) | تشخيص الـ gate وإصلاحه ثم نشر أخضر + اختبارات ما بعد النشر |
+| **Deploy to Render** | **مُشخَّص — السبب الجذري مُثبَت** | **3/3 تشغيلات → `service_not_found`**: المفتاح سليم والـ API يعمل لكن **الخدمتان لم تُنشأ على Render أصلاً** (فحص عام: `ai-2027-live-agent.onrender.com` و`ai-2027-studio.onrender.com` يعيدان 404 من Render نفسه)؛ blueprint `render.yaml` لم يُطبَّق | **الإصلاح يدوي (المالك)**: تطبيق blueprint من لوحة Render (`New → Blueprint`)، ثم حفظ `RENDER_SERVICE_ID`، ثم دمج #220 (إصلاح ruleset) وإعادة التشغيل بـ `confirm` → `exit 0 verified_live` |
 | **Approval bot · Telegram** | فاشل (2026-11-30) | تشغيل `Approval bot` الأخير `failure` | إصلاح الربط (متعلق جزئياً بـ #205) |
 | Issues مفتوحة أخرى | #23 (403 توكن قراءة) · #7/#6/#5 (good first issue) | — | خارج مسار P0 |
 
@@ -55,7 +55,7 @@
 | **Connectors** | `connectors-hub` مكتمل الهيكل (catalog/credentials/crypto/approvals/http_api) + اختبارات mock ناجحة | OAuth متصفح وrefresh-token **غير منفَّذ** (مذكور صراحة في `catalog.py` و`cli.py`) + التحقق من قراءة حقيقية | **P1** |
 | **UI** | `workspace-ui` + اختبار gateway حقيقي (loopback HTTP) ناجح + Pages deploy أخضر | مراجعة تجربة Coding وBrowser وArtifacts | **P2** |
 | **Multi-user** | **لا تنفيذ**: لا `RBAC` ولا `require_role` ولا `has_permission` في النواة (تحققت بالبحث)؛ Supabase stack موجَّه لبوت CELIA لا لمنتج متعدد المستخدمين | Identity + RBAC + عزل بيانات المستخدمين من الصفر | **P0** |
-| **Production** | ملفات نشر موجودة (`render.yaml`, `Dockerfile`, `deployment/`) + Pages ناجح + صفحة حالة Vercel؛ **لكن Render deploy فاشل متكرر** | نشر Render أخضر حي + اجتياز اختبارات ما بعد النشر؛ إصلاح خطوة الـ verdict | **P0** |
+| **Production** | ملفات نشر موجودة (`render.yaml`, `Dockerfile`, `deployment/`) + Pages ناجح + صفحة حالة Vercel؛ **Render: التشخيص اكتمل — الخدمتان غير مُنشأتان** (وليس عيب كود: المفتاح سليم، `mutations_sent=0`، الروابط العامة 404) | تطبيق blueprint على Render يدوياً (المالك) ثم نشر أخضر حي + فحص ما بعد النشر | **P0** |
 | **Observability** | ناضج نسبياً: Telemetry (`telemetry.py`) + Health Gates (`scripts/health_gate.py`) + Ember beats خضراء + Watchdog 24/7 ناجح + Evidence-First CI | مراقبة موحدة فعلية للنشر الحي + قياس التشغيل خارج CI | **P1** |
 
 ---
@@ -64,7 +64,7 @@
 
 | الترتيب | المهمة | شرط الانتقال |
 |---|---|---|
-| 1 | **إصلاح Render Deploy** (الخطوة `Judge the run…` فاشلة) | نشر أخضر + فحص ما بعد النشر |
+| 1 | **إصلاح Render Deploy** — ✅ التشخيص والكود جاهزان في #220؛ **المتبقي يدوي**: تطبيق blueprint + حفظ `RENDER_SERVICE_ID` (المالك) | نشر أخضر + فحص ما بعد النشر |
 | 2 | **فكّ حجب PR #216** (الذاكرة الدائمة) — 8 سياقات فحوصات مفقودة | دمج ناجح بعد إبلاغ الفحوصات (بدون `--admin`) |
 | 3 | **فكّ حجب PR #217** (Browser pre-prod) | دمج ناجح |
 | 4 | **إصلاح Issue #205 و#206** (تدقيق الموافقات + سباق الذاكرة) | اختبارات انحدار خضراء |
@@ -108,6 +108,7 @@
 | 2026-11-28 | إغلاق #168 (Ember) — خارج المصفوفة |
 | 2026-11-29 | دمج #185 (P4) + #215 (PCA) + #213 (Research Radar v2) + #204/#214 |
 | **2026-11-30** | **مراجعة كاملة**: إغلاق البوابات الثلاث، رفع P4، إضافة البوابات الجديدة (#216/#217/#205/#206/Render)، تحديث المصفوفة والترتيب، فرع `arena/03ff27d8-ai-2027` |
+| **2026-11-30 (2)** | **سبب فشل Render مُثبَت بدليل**: `service_not_found` في 3/3 تشغيلات + فحص عام للرابطين يعيد 404 من Render → الخدمتان لم تُنشأ (وليس خطأ كود). أُضيف في #220: قارئ تقارير `render-report-read.yml` (يقرأ كل تشغيلات الفشل وينشر annotations)، رسالة خطأ تعرض الخدمات المرئية، خطوة Judge تكتب تقريرها كـ `::error::`، فحص عام للروابط |
 
 ## ملاحظة المصداقية
 
