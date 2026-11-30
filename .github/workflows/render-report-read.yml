@@ -4,9 +4,17 @@
 # GitHub's runner network often cannot reach: the `render-deploy-*` artifact
 # and the job logs (both served from Azure blob storage). Annotations, by
 # contrast, are readable through api.github.com from anywhere. This workflow
-# runs ON GitHub's side, reads both for a run you name, and republishes the
-# verdict as annotations — so the diagnosis is never trapped behind storage
-# some network cannot reach.
+# runs ON GitHub's side, reads both for a run, and republishes the verdict as
+# annotations — so the diagnosis is never trapped behind storage some network
+# cannot reach.
+#
+# Two triggers, on purpose:
+#   * `workflow_dispatch` with an explicit run_id — precise, repeatable;
+#   * `pull_request` touching only this file — a brand-new workflow file is
+#     executed from the PR's merge ref (same-repository PRs), which is how a
+#     reader that is not yet on the default branch gets its first run.
+#     It auto-picks the LATEST failed "Deploy to Render" run, so the PR does
+#     not need to encode an id.
 #
 # Read-only by construction:
 #   * no repository or environment secrets — the report is guaranteed
@@ -18,21 +26,27 @@
 #
 # Usage:
 #   gh workflow run render-report-read.yml -f run_id=<failed deploy run id>
+#   …or open a PR that touches this file; the reader picks the latest failure.
 name: Render deploy report reader
 
 on:
   workflow_dispatch:
     inputs:
       run_id:
-        description: "Deploy-to-Render run id whose report/logs to read (e.g. 46456090508)"
-        required: true
+        description: "Deploy-to-Render run id to read (empty = latest failed deploy)"
+        required: false
         type: string
+        default: ""
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/render-report-read.yml"
 
 permissions:
   actions: read
 
 concurrency:
-  group: render-report-read-${{ inputs.run_id }}
+  group: render-report-read-${{ github.event_name == 'workflow_dispatch' && inputs.run_id || github.run_id }}
   cancel-in-progress: false
 
 jobs:
@@ -44,18 +58,15 @@ jobs:
       - name: Fetch artifact and job logs, emit verdict as annotations
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ inputs.run_id }}
+          RUN_ID: ${{ inputs.run_id || '' }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import json, os, re, subprocess, pathlib, sys
+          import json, os, re, subprocess, pathlib
 
           REPO = os.environ["REPO"]
-          RUN_ID = os.environ["RUN_ID"].strip()
-          if not RUN_ID.isdigit():
-              print(f"::error::run_id must be numeric, got {RUN_ID!r}")
-              raise SystemExit(0)
+          RUN_ID = (os.environ.get("RUN_ID") or "").strip()
 
           def sh(args):
               return subprocess.run(args, capture_output=True, text=True,
@@ -70,6 +81,22 @@ jobs:
           def cap(text, n=3000):
               text = str(text)
               return text if len(text) <= n else text[:n] + f"…[+{len(text) - n} chars]"
+
+          # ---- resolve which run -----------------------------------------
+          if not RUN_ID.isdigit():
+              r = sh(["gh", "run", "list", "-R", REPO,
+                      "--workflow", "Deploy to Render",
+                      "--status", "failure", "--limit", "1",
+                      "--json", "databaseId,createdAt,headSha",
+                      "--jq", ".[0] | \"\\(.databaseId) \\(.createdAt)\""])
+              parts = (r.stdout or "").strip().split()
+              if r.returncode != 0 or not parts or not parts[0].isdigit():
+                  emit("error", "no run_id given and no failed «Deploy to Render» "
+                                f"run found — {cap(r.stderr or r.stdout, 400)}")
+                  raise SystemExit(0)
+              RUN_ID = parts[0]
+              emit("notice", f"auto-selected latest failed deploy run {RUN_ID} "
+                             f"({parts[1] if len(parts) > 1 else '?'})")
 
           # ---- which job? ------------------------------------------------
           r = sh(["gh", "api", f"repos/{REPO}/actions/runs/{RUN_ID}/jobs",
