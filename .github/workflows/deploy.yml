@@ -175,6 +175,35 @@ jobs:
         run: |
           set -euo pipefail
           rc="${{ steps.deploy.outputs.rc }}"
+          # Republish the report's own status/error as annotations. The JSON
+          # report and the job summary live on storage some readers cannot
+          # reach; annotations are readable through api.github.com anywhere.
+          # The report is secret-free by construction (test_render_deploy
+          # tests 20–23) and the credential field is a label, never a value.
+          if [ -f /tmp/deploy.json ]; then
+            python3 - <<'PY'
+          import json, pathlib
+          try:
+              d = json.loads(pathlib.Path("/tmp/deploy.json").read_text() or "{}")
+          except ValueError:
+              d = {}
+          status = d.get("status", "unknown")
+          error = d.get("error") or d.get("blocked_by") or ""
+          svc = d.get("service") or {}
+          name = svc.get("name") or d.get("service_name")
+          sid = svc.get("id") or d.get("service_id")
+          def esc(s):
+              return str(s).replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+          level = "notice" if status in ("dry_run", "verified_live",
+                                         "skipped_no_key") else "error"
+          print(f"::{level}::render deploy status={status} · service={name} ({sid}) "
+                f"· api_reachable={d.get('api_reachable')} "
+                f"· credential={d.get('credential')} "
+                f"· mutations_sent={d.get('mutations_sent')}")
+          if error:
+              print(f"::{level}::render deploy reason: {esc(error)[:800]}")
+          PY
+          fi
           case "${rc:-1}" in
             0) echo "deploy verified live, or a dry run that changed nothing" ;;
             2)
@@ -186,5 +215,5 @@ jobs:
               ;;
             3) echo "::error::api.render.com unreachable from the runner — BLOCKED, no deploy was attempted"; cat /tmp/deploy.err || true; exit 1 ;;
             4) echo "::error::confirmation refused — type the exact service name in the confirm field"; exit 1 ;;
-            *) echo "::error::the deploy was attempted and did not verify — see the report and the job summary"; cat /tmp/deploy.err || true; exit 1 ;;
+            *) echo "::error::the deploy was attempted and did not verify — see the status/reason annotations above"; cat /tmp/deploy.err || true; exit 1 ;;
           esac
