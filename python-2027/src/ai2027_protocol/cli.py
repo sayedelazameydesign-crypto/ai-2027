@@ -26,6 +26,7 @@ from .celia_memory import CeliaMemoryStore, OllamaEmbeddingBackend
 from .compliance import build_compliance_registry, format_compliance_markdown
 from .contracts import PromptRequest, ProviderKind
 from .demo import run_one_command_demo, verify_live_providers
+from .http_boundary import is_loopback_bind
 from .model_catalog import (
     DEFAULT_MODELS,
     MODEL_ENV_VARS,
@@ -493,7 +494,7 @@ def build_parser() -> argparse.ArgumentParser:
     route_p.add_argument("--offline-only", action="store_true", help="Disable remote providers.")
 
     serve_p = sub.add_parser("serve", help="Start the async FastAPI server.")
-    serve_p.add_argument("--host", default="0.0.0.0")  # noqa: S104
+    serve_p.add_argument("--host", default="127.0.0.1")
     serve_p.add_argument("--port", type=int, default=8790)
 
     sub.add_parser(
@@ -502,7 +503,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     studio_p = sub.add_parser("studio", help="Start the AI-2027 Agent Studio web UI & API.")
-    studio_p.add_argument("--host", default="0.0.0.0")  # noqa: S104
+    studio_p.add_argument("--host", default="127.0.0.1")
     studio_p.add_argument("--port", type=int, default=8080)
     studio_p.add_argument("--studio-dir", type=Path, default=None)
 
@@ -564,7 +565,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         return run_stdio_from_environment(args.root.resolve())
     if args.command in {"serve", "studio"}:  # pragma: no cover - long-running server
         sdir = getattr(args, "studio_dir", None)
-        app = create_app(workspace_root=args.root, studio_dir=sdir)
+        try:
+            app = create_app(
+                workspace_root=args.root,
+                studio_dir=sdir,
+                require_auth=not is_loopback_bind(args.host),
+            )
+        except ValueError as exc:
+            parser.error(str(exc))
         uvicorn.run(app, host=args.host, port=args.port, log_level="info")
         return 0
     return asyncio.run(_run_cli_async(args))

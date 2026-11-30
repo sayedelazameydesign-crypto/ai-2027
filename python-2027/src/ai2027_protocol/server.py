@@ -36,6 +36,7 @@ from .contracts import (
     StrictModel,
     TelemetrySink,
 )
+from .http_boundary import install_http_boundary, load_api_token
 from .jailbreak_guard import CeliaSecurityFirewall
 from .ollama_layer import OllamaRuntimeClient
 from .ollama_readiness import OllamaVerificationReport, verify_ollama_capabilities
@@ -90,11 +91,13 @@ def create_app(
     router: FreeFirstRouter | None = None,
     telemetry: TelemetrySink | None = None,
     read_only: bool | None = None,
+    require_auth: bool = False,
     research_gateway: ResearchGateway | None = None,
     academy_connector: ClaudeAcademyConnector | None = None,
     research_decision_secret: str | None = None,
 ) -> FastAPI:
     """Build a configured FastAPI application with replaceable router and telemetry."""
+    api_token = load_api_token(required=require_auth)
     root = (workspace_root or _DEFAULT_ROOT).resolve()
     resolved_studio_dir = (studio_dir or (root / ".ai2027_studio")).resolve()
     runtime: TelemetrySink = telemetry or ObservabilityRuntime(
@@ -333,4 +336,5 @@ def create_app(
         except SecurityValidationError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+    install_http_boundary(app, token=api_token)
     return app

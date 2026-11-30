@@ -34,6 +34,19 @@ becomes a commit — install with `./scripts/install_hooks.sh`).
 
 ---
 
+## Production readiness — 2026-11-30
+
+**NO-GO for a final public product launch.** The current local review passed
+1,276 protocol tests with 92.23% coverage and hardened the single-owner Studio
+HTTP boundary, but browser identity, production API routing, durable restore
+and live-provider proof remain release blockers. Build/test success is not a
+production-readiness score. See the [measured MVP review and acceptance checklist](docs/MVP-PRODUCTION-READINESS-2026-11-30.md)
+and [ADR-0010](docs/adr/0010-studio-http-owner-boundary.md).
+
+**Pre-prod local progress:** the [first restore drill report](docs/PREPROD-RESTORE-FIRST-REPORT-2026-11-30.md)
+proves recovery of synthetic state after source deletion and a fresh-process
+reload. It does not prove OAuth, cloud storage, live backups or product launch.
+
 ## What is AI-2027?
 
 Most AI agents say *"done"* — AI-2027 agents must **prove it**.

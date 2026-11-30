@@ -10,12 +10,16 @@ on:
     paths:
       - "python-2027/**"
       - "protocol/**"
+      - "render.yaml"
+      - "scripts/studio_up.sh"
       - ".github/workflows/python-2027.yml"
   pull_request:
     branches: [main]
     paths:
       - "python-2027/**"
       - "protocol/**"
+      - "render.yaml"
+      - "scripts/studio_up.sh"
       - ".github/workflows/python-2027.yml"
   workflow_dispatch:
     inputs:
@@ -88,6 +92,23 @@ jobs:
         run: |
           .venv/bin/pytest --cov-fail-under=90 \
             --junitxml="$RUNNER_TEMP/junit-${{ matrix.python-version }}.xml"
+
+      - name: Pre-prod offline restore drill (synthetic state, no cloud credentials)
+        working-directory: python-2027
+        env:
+          AI2027_PREPROD_STORAGE: "1"
+        run: |
+          .venv/bin/python -m ai2027_protocol.preprod_drill \
+            --report "$RUNNER_TEMP/preprod-restore-${{ matrix.python-version }}.json"
+
+      - name: Upload pre-prod local restore evidence
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6
+        with:
+          name: preprod-restore-${{ matrix.python-version }}-${{ github.sha }}
+          path: ${{ runner.temp }}/preprod-restore-${{ matrix.python-version }}.json
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Summarize test failures as annotations (readable without the log)
         if: failure()
