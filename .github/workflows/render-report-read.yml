@@ -1,0 +1,179 @@
+# 🔍 Render deploy report reader — why did a deploy run fail?
+#
+# The deploy job's verdict lives in two places that environments outside
+# GitHub's runner network often cannot reach: the `render-deploy-*` artifact
+# and the job logs (both served from Azure blob storage). Annotations, by
+# contrast, are readable through api.github.com from anywhere. This workflow
+# runs ON GitHub's side, reads both for a run you name, and republishes the
+# verdict as annotations — so the diagnosis is never trapped behind storage
+# some network cannot reach.
+#
+# Read-only by construction:
+#   * no repository or environment secrets — the report is guaranteed
+#     secret-free by scripts/test_render_deploy.py (tests 20–23), and the
+#     credential field is a label ("present (N chars)"), never a value;
+#   * `permissions: actions: read` is the only grant — no contents write,
+#     no deployments, no id-token;
+#   * it never calls Render, never dispatches a deploy, never touches main.
+#
+# Usage:
+#   gh workflow run render-report-read.yml -f run_id=<failed deploy run id>
+name: Render deploy report reader
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Deploy-to-Render run id whose report/logs to read (e.g. 46456090508)"
+        required: true
+        type: string
+
+permissions:
+  actions: read
+
+concurrency:
+  group: render-report-read-${{ inputs.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  read:
+    name: Read report + logs, publish verdict as annotations
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch artifact and job logs, emit verdict as annotations
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re, subprocess, pathlib, sys
+
+          REPO = os.environ["REPO"]
+          RUN_ID = os.environ["RUN_ID"].strip()
+          if not RUN_ID.isdigit():
+              print(f"::error::run_id must be numeric, got {RUN_ID!r}")
+              raise SystemExit(0)
+
+          def sh(args):
+              return subprocess.run(args, capture_output=True, text=True,
+                                    check=False, env=dict(os.environ))
+
+          def emit(level, msg):
+              # Workflow-command escaping: %, CR, LF must be encoded or the
+              # annotation is truncated / parsed as a second command.
+              msg = str(msg).replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+              print(f"::{level}::{msg}", flush=True)
+
+          def cap(text, n=3000):
+              text = str(text)
+              return text if len(text) <= n else text[:n] + f"…[+{len(text) - n} chars]"
+
+          # ---- which job? ------------------------------------------------
+          r = sh(["gh", "api", f"repos/{REPO}/actions/runs/{RUN_ID}/jobs",
+                  "--paginate", "--jq",
+                  ".jobs[] | {id:.id, name:.name, conclusion:.conclusion}"])
+          jobs = []
+          for line in (r.stdout or "").splitlines():
+              line = line.strip()
+              if line:
+                  try:
+                      jobs.append(json.loads(line))
+                  except ValueError:
+                      pass
+          if r.returncode != 0 or not jobs:
+              emit("error", f"run {RUN_ID}: cannot list jobs — {cap(r.stderr, 400)}")
+              raise SystemExit(0)
+          job = next((j for j in jobs
+                      if "gate" in j.get("name", "").lower()
+                      or "deploy" in j.get("name", "").lower()), jobs[0])
+          emit("notice", f"run {RUN_ID} · job «{job.get('name')}» · "
+                         f"conclusion={job.get('conclusion')} · jobs={len(jobs)}")
+
+          # ---- 1) the artifact (authoritative report) ---------------------
+          report = None
+          source = None
+          r = sh(["gh", "api", f"repos/{REPO}/actions/runs/{RUN_ID}/artifacts"])
+          try:
+              arts = json.loads(r.stdout or "{}").get("artifacts") or []
+          except ValueError:
+              arts = []
+          art = next((a for a in arts
+                      if str(a.get("name", "")).startswith("render-deploy-")
+                      and not a.get("expired")), None)
+          if art:
+              dest = pathlib.Path("/tmp/render-report")
+              dest.mkdir(parents=True, exist_ok=True)
+              d = sh(["gh", "run", "download", RUN_ID, "-R", REPO,
+                      "-n", art["name"], "--dir", str(dest)])
+              if d.returncode == 0:
+                  for p in dest.rglob("*.json"):
+                      try:
+                          report = json.loads(p.read_text(encoding="utf-8"))
+                          source = f"artifact:{art['name']}"
+                          break
+                      except (ValueError, OSError):
+                          continue
+              if report is None:
+                  emit("notice", f"artifact {art['name']} present but unreadable: "
+                                 f"{cap(d.stderr, 300)}")
+          else:
+              emit("notice", "no render-deploy-* artifact on this run "
+                             "(report file may not have been written)")
+
+          # ---- 2) logs: the deploy step cats the JSON, judge cats stderr --
+          log_tail = []
+          if report is None:
+              r = sh(["gh", "api",
+                      f"repos/{REPO}/actions/jobs/{job['id']}/logs"])
+              log = r.stdout or ""
+              if r.returncode == 0 and log.strip():
+                  for line in log.splitlines():
+                      m = re.search(r'\{"generated_at".*\}', line)
+                      if m:
+                          try:
+                              report = json.loads(m.group(0))
+                              source = "job-log"
+                              break
+                          except ValueError:
+                              pass
+                  log_tail = [ln for ln in log.splitlines() if ln.strip()][-12:]
+              else:
+                  emit("notice", f"job logs unreadable: {cap(r.stderr, 300)}")
+
+          # ---- 3) publish the verdict -------------------------------------
+          if report is None:
+              emit("error", f"run {RUN_ID}: no report found in artifact or logs. "
+                            f"Log tail: {cap(' | '.join(log_tail), 1500)}")
+              raise SystemExit(0)
+
+          status = report.get("status", "unknown")
+          error = report.get("error") or report.get("blocked_by") or ""
+          svc = report.get("service") or {}
+          svc_name = svc.get("name") or report.get("service_name")
+          svc_id = svc.get("id") or report.get("service_id")
+          plan = report.get("plan") or {}
+          level = "notice" if status in ("dry_run", "verified_live",
+                                         "skipped_no_key") else "error"
+          head = (f"render deploy verdict [{source}]: status={status} · "
+                  f"service={svc_name} ({svc_id}) · "
+                  f"api_reachable={report.get('api_reachable')} · "
+                  f"credential={report.get('credential')} · "
+                  f"mutations_sent={report.get('mutations_sent')} · "
+                  f"verified={report.get('verified')}")
+          emit(level, head)
+          if error:
+              emit(level, f"reason: {cap(error, 800)}")
+          if plan:
+              allowed = plan.get("allowed")
+              emit("notice", f"plan: allowed={allowed} · "
+                             f"confirm_required={plan.get('confirmation_required')!r} · "
+                             f"confirm_given={plan.get('confirmation_given')!r}")
+          if report.get("deploy"):
+              emit("notice", f"deploy: {cap(json.dumps(report['deploy'], ensure_ascii=False), 400)}")
+          if report.get("liveness"):
+              emit("notice", f"liveness: {cap(json.dumps(report['liveness'], ensure_ascii=False), 400)}")
+          emit("notice", f"full report: {cap(json.dumps(report, ensure_ascii=False), 2800)}")
+          PY
