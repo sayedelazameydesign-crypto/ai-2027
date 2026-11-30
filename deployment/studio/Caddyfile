@@ -1,0 +1,23 @@
+# Fixed hostname only; no IP catch-all and no legacy webhook/service exposure.
+{
+    email {$AI2027_ACME_EMAIL}
+    admin off
+}
+
+{$AI2027_PUBLIC_HOST} {
+    # Do not log OAuth callback query codes, cookies or Authorization headers.
+    log {
+        output discard
+    }
+    request_body {
+        max_size 1048576
+    }
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        -Server
+    }
+    reverse_proxy studio:8000 {
+        # Negative flush interval means immediate flush for streaming responses.
+        flush_interval -1
+    }
+}

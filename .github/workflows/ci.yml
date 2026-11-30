@@ -952,7 +952,7 @@ jobs:
           # The launcher itself must stay pure stdlib and is checked strictly.
           optional_in_tests = {"yaml"}
           bad = {}
-          for p in sorted(Path("deployment").glob("*.py")):
+          for p in sorted(Path("deployment").rglob("*.py")):
               tree = ast.parse(p.read_text(encoding="utf-8"))
               guarded = set()
               for n in ast.walk(tree):
@@ -977,7 +977,7 @@ jobs:
                       if is_test and name in guarded and name in optional_in_tests:
                           continue
                       bad.setdefault(str(p), set()).add(name)
-          print("scanned", len(list(Path("deployment").glob("*.py"))), "deployment files")
+          print("scanned", len(list(Path("deployment").rglob("*.py"))), "deployment files")
           if bad:
               print("THIRD-PARTY:", bad, file=sys.stderr); sys.exit(1)
           print("PASS: stdlib only (optional guarded test-only imports allowed:")
@@ -997,6 +997,8 @@ jobs:
           PY
       - name: Deployment configs + live launcher (47 tests, 1 optional skip, real HTTP + prune safety)
         run: python deployment/test_deployment.py -v
+      - name: Pre-prod Studio bundle contracts (hermetic; Docker calls mocked)
+        run: python -m unittest scripts.test_studio_bundle -v
       - name: Live Agent client transport and token policy (9 tests)
         run: python scripts/test_live_agent_auth.py -v
       - name: Offline runtime snapshot compatibility and safety (9 tests)
@@ -1373,3 +1375,56 @@ jobs:
       require_credential: ${{ inputs.run_live_gemini }}
     secrets:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+
+
+  studio-container:
+    name: Pre-prod Studio container · isolated fixture restart (no deployment)
+    # Standard hosted runner in this PUBLIC repo only; no larger/paid runner.
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        with:
+          persist-credentials: false
+      - name: Build locked UI and protocol runtime (no registry push)
+        run: docker build --file deployment/studio/Dockerfile --tag ai2027-studio-ci .
+      - name: Actual launcher and fixture data across two network-isolated containers
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture="$(mktemp -d)"
+          trap 'sudo rm -rf -- "$fixture"' EXIT
+          sudo install -d -m 0700 -o 10001 -g 10001 "$fixture/data"
+          python3 - "$fixture/auth.json" <<'PY'
+          import json, os, sys
+          from pathlib import Path
+          path = Path(sys.argv[1])
+          path.write_text(json.dumps({
+              "AI2027_OWNER_EMAIL": "owner@example.test",
+              "GOOGLE_CLIENT_ID": "dummy-google-client",
+              "GOOGLE_CLIENT_SECRET": "dummy-google-secret",
+              "AI2027_CSRF_SECRET": "dummy-csrf-for-hermetic-container-check-only",
+              "AI2027_API_TOKEN": "dummy-owner-for-hermetic-container-check-only",
+          }))
+          path.chmod(0o400)
+          PY
+          sudo chown 10001:10001 "$fixture/auth.json"
+          for phase in create reload; do
+            docker run --rm --network none --read-only --cap-drop ALL \
+              --security-opt no-new-privileges:true --pids-limit 128 --memory 1g --cpus 1 \
+              --tmpfs /tmp:rw,noexec,nosuid,size=67108864,mode=1777 \
+              --mount "type=bind,src=$fixture/data,dst=/data" \
+              --mount "type=bind,src=$fixture/auth.json,dst=/run/secrets/studio.json,readonly" \
+              --mount "type=bind,src=$PWD/deployment/studio/container_smoke.py,dst=/smoke.py,readonly" \
+              --env AI2027_PUBLIC_ORIGIN=https://studio.example.test \
+              --entrypoint python ai2027-studio-ci /smoke.py "$phase"
+          done
+      - name: Caddy config validation only (no published ports, DNS or certificates)
+        run: |
+          docker run --rm --network none \
+            --mount "type=bind,src=$PWD/deployment/studio/Caddyfile,dst=/etc/caddy/Caddyfile,readonly" \
+            --env AI2027_PUBLIC_HOST=studio.example.test \
+            --env AI2027_ACME_EMAIL=operator@example.test \
+            caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 \
+            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
