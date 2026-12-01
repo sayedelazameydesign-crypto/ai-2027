@@ -34,6 +34,11 @@ def _live_as_of() -> dt.date:
     newest = max(
         dt.date.fromisoformat(cap["verification"]["verified_at"]) for cap in reg["capabilities"]
     )
+    # Never let a future-dated claim drag the reference date forward and hide
+    # itself: the CLI validates against today, so the live test must too.
+    today = dt.datetime.now(dt.timezone.utc).date()
+    if newest > today:
+        raise AssertionError(f"registry has a future verified_at ({newest} > {today})")
     return max(dt.date(2026, 11, 29), newest)
 
 
