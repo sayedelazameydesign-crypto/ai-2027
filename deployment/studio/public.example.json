@@ -1,0 +1,8 @@
+{
+  "public_host": "",
+  "acme_email": "",
+  "auth_file": "/etc/ai2027-studio/auth.json",
+  "data_dir": "/srv/ai2027-studio/data",
+  "tls_dir": "/srv/ai2027-studio/tls",
+  "state_dir": "/var/lib/ai2027-studio-releases"
+}

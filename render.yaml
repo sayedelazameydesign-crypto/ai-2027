@@ -58,13 +58,16 @@ services:
     plan: free
     buildCommand: "pip install -e python-2027"
     startCommand: "ai2027-py27 studio --host 0.0.0.0 --port $PORT"
-    # The status route reports readiness and the presence of provider
-    # credentials. It never reports a credential value, so it is safe to use
-    # as a liveness probe.
-    healthCheckPath: /v1/studio/status
+    # Only liveness is public; status, sessions, artifacts and docs require auth.
+    healthCheckPath: /health
     autoDeploy: true
     envVars:
       # Render injects PORT itself.
+      # Required even in read-only mode: read-only is not access control.
+      - key: AI2027_REQUIRE_AUTH
+        value: "1"
+      - key: AI2027_API_TOKEN
+        sync: false
       - key: AI2027_READ_ONLY
         value: "1"
       # A public instance must never spend. This authorises no paid request;

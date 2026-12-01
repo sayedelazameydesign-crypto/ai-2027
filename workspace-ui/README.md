@@ -2,6 +2,16 @@
 
 Arabic-first, bilingual workspace that uses the real **Agent Studio** API for sessions, task runs, streamed events, system status, approvals and verified artifacts. Its Connectors page reads the live, authenticated **Connectors Hub** catalog through a narrow, read-only Agent Studio endpoint; it does not render placeholder connector cards.
 
+## Production readiness
+
+This frontend builds, but is **not approved as a final public product**.
+See the [2026-11-30 measured review](../docs/MVP-PRODUCTION-READINESS-2026-11-30.md).
+The local Vite credential bridge remains loopback-only. Studio now also supports
+a server-only owner bearer token and requires it for non-loopback CLI binds;
+this UI does not implement that login flow and must not receive the owner token
+through a bundle, browser storage or a `VITE_` variable. Keep local integration
+loopback-only and token-free until a production identity integration is designed.
+
 ## Integration boundaries
 
 - **Agent Studio is the default workspace.** Status is fetched from `/v1/studio/status`; sessions and tasks use `/v1/studio/sessions` and its SSE stream. The UI displays actual provider, budget, memory, approval, plan, event and artifact data.

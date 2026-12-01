@@ -6,6 +6,7 @@ from __future__ import annotations
 import importlib.util
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("operational_evidence", ROOT / "scripts" / "operational_evidence.py")
@@ -41,10 +42,29 @@ class OperationalEvidenceTests(unittest.TestCase):
             self.assertEqual(baseline["status"], "BLOCKED")
             self.assertIn("baseline.commit != HEAD", baseline["issues"])
 
-    def test_no_core_or_kernel_changes(self) -> None:
-        tree = oe.collect_working_tree()
+    def test_clean_working_tree_passes(self) -> None:
+        # Test the validator, not whether the developer has uncommitted work.
+        with patch.object(oe, "git", side_effect=["", ""]):
+            tree = oe.collect_working_tree()
+        self.assertEqual(tree["status"], "PASS")
         self.assertEqual(tree["core_kernel_changes"], [])
         self.assertEqual(tree["deletions"], [])
+
+    def test_core_changes_and_untracked_core_files_are_blocked(self) -> None:
+        tracked = "python-2027/src/ai2027_protocol/server.py"
+        untracked = "python-2027/src/ai2027_protocol/new_boundary.py"
+        with patch.object(oe, "git", side_effect=[f"M\t{tracked}\n", f"{untracked}\n"]):
+            tree = oe.collect_working_tree()
+        self.assertEqual(tree["status"], "BLOCKED")
+        self.assertEqual(tree["core_kernel_changes"], [
+            {"status": "M", "path": tracked}, untracked,
+        ])
+
+    def test_deletions_are_blocked_even_outside_core(self) -> None:
+        with patch.object(oe, "git", side_effect=["D\tdocs/example.md\n", ""]):
+            tree = oe.collect_working_tree()
+        self.assertEqual(tree["status"], "BLOCKED")
+        self.assertEqual(tree["deletions"], [{"status": "D", "path": "docs/example.md"}])
 
     def test_real_kernel_suite_executes_and_passes(self) -> None:
         spec = next(s for s in oe.RUN_SPECS if s["id"] == "kernel-2027 unit tests")

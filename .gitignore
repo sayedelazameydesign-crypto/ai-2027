@@ -84,3 +84,6 @@ fleet-2027/bench/latest.json
 # Local Python environments and Google credential files must not be committed.
 .venv/
 credentials.json
+
+# Arena-local verification logs and generated bundles (not product source).
+.arena/

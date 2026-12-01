@@ -161,13 +161,22 @@ export class ApiError extends Error {
   }
 }
 
+// Only the signed CSRF cookie is readable; the opaque login cookie is HttpOnly.
+export function csrfHeaders(): Record<string, string> {
+  const prefix = '__Host-ai2027-csrf=';
+  const value = document.cookie.split(';').map((part) => part.trim())
+    .find((part) => part.startsWith(prefix))?.slice(prefix.length);
+  return value ? { 'x-csrftoken': decodeURIComponent(value) } : {};
+}
+
 export async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
     response = await fetch(path, {
       cache: 'no-store',
       ...init,
-      headers: { Accept: 'application/json', ...(init?.headers ?? {}) },
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json', ...csrfHeaders(), ...(init?.headers ?? {}) },
     });
   } catch {
     throw new ApiError(0, 'network');

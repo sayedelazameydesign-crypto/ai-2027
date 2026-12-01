@@ -24,6 +24,7 @@ classifiers = [
   "Typing :: Typed",
 ]
 dependencies = [
+  "authlib>=1.9.10,<2",
   # NOTE: kernel-2027 is deliberately NOT a declared dependency here.
   # It is stdlib-only and sits in the same repository, so
   # `ai2027_protocol/_kernel_path.py` makes it importable from a checkout with
@@ -34,6 +35,8 @@ dependencies = [
   "opentelemetry-api>=1.27,<2",
   "opentelemetry-sdk>=1.27,<2",
   "pydantic>=2.9,<3",
+  "starlette-csrf>=3,<4",
+  "starsessions>=2.2.1,<3",
   "structlog>=24.4,<27",
   "uvicorn>=0.30,<1",
 ]
@@ -46,6 +49,7 @@ dev = [
   "pytest-asyncio>=0.24",
   "pytest-cov>=6.0",
   "ruff>=0.8",
+  "types-authlib>=1.9.10.20261123",
 ]
 
 [project.scripts]

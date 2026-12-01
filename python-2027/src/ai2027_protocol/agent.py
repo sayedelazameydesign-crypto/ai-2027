@@ -238,6 +238,17 @@ class AutonomousAgent:
                     preferred_provider=request.preferred_provider,
                     allow_remote=request.allow_remote,
                 )
+                # A stop arriving while the planner awaits must prevent the next tool batch.
+                if cancel_flag.is_set():
+                    state = state.model_copy(
+                        update={
+                            "status": "aborted",
+                            "updated_at": datetime.now(UTC).isoformat(),
+                        }
+                    )
+                    await self.session_store.save(state, lease=lease)
+                    yield self._evt("aborted", session_id, step_num, "Run aborted by user")
+                    return
                 last_provider, last_model, simulated_llm = prov_name, model_name, is_sim
                 last_billing_tier = decision.billing_tier
                 last_cost_known = decision.cost_known

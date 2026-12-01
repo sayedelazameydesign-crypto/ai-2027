@@ -9,8 +9,30 @@
 **One-command Agent Studio (Manus + Claude Workspace UI, L0/L1/L4/L5 + BudgetGuard + 48-Project Registry):**
 
 ```bash
-./scripts/studio_up.sh          # boots http://0.0.0.0:8080/studio (use --check for HTTP smoke)
+./scripts/studio_up.sh          # boots http://127.0.0.1:8080/studio (use --check for HTTP smoke)
 ```
+
+**HTTP access boundary (2026-11-30):** `serve`, `studio` and the launcher now
+bind to loopback by default. Non-loopback CLI binds require a server-only
+`AI2027_API_TOKEN` (32–512 visible ASCII characters); set `AI2027_REQUIRE_AUTH=1`
+for direct ASGI deployments. When configured, the token protects all routes
+except public `/health`, even with `AI2027_READ_ONLY=1`. API clients must send an
+`Authorization: Bearer` header over HTTPS. The bundled HTML has no bearer login
+flow and returns 401 without that header. Do not embed the owner token in a web
+bundle. This is single-owner API protection, **not a completed public product**:
+[readiness review](../docs/MVP-PRODUCTION-READINESS-2026-11-30.md),
+[security decision](../docs/adr/0010-studio-http-owner-boundary.md).
+
+**Pre-prod restore experiment (local synthetic fixtures only):**
+
+```bash
+AI2027_PREPROD_STORAGE=1 python-2027/.venv/bin/python -m ai2027_protocol.preprod_drill
+```
+
+Run from the repository root. The drill deletes only its generated temporary
+source, restores a separate copy and reloads its session in a fresh process.
+No cloud SDK or credentials are used; S3/R2/B2 stays hard-blocked.
+[First report and limits](../docs/PREPROD-RESTORE-FIRST-REPORT-2026-11-30.md).
 
 **One-command verification (locked dependencies via `uv==0.13.9`, $0, zero API keys required):**
 
