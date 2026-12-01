@@ -4,6 +4,16 @@ Append-only ledger of major repository verification milestones. Older snapshots 
 
 ---
 
+## `2026-12-01` — Re-anchor `CAP-UI-GATEWAY-001` (`main @ 89ce267e0e17c4a87a2dbd38f86efd5dcead0ff7`) & `CAP-PY27-STUDIO-API-001` (`main @ d787b3226ad7f617ffac243acf3dfc3f3e5d974f`)
+
+- **Report Artifact:** [`docs/evidence/reports/2026-12-01-studio-workspace-reanchor-verification.json`](reports/2026-12-01-studio-workspace-reanchor-verification.json)
+- **Context:** Re-anchored `CAP-UI-GATEWAY-001` after `PR #234` (Manus-style spatial dark shell, dual-layer composer, and `ApprovalGateModal`) to post-squash `main` `Evidence-First CI` run [`46672746276`](https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46672746276) (`89ce267e0e17c4a87a2dbd38f86efd5dcead0ff7`), and re-anchored `CAP-PY27-STUDIO-API-001` after `PR #217`/`#221` (`ADR-0010`/`0012` owner/browser auth boundaries) to `Python 2027 Protocol CI` run [`46613975162`](https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46613975162) (`d787b3226ad7f617ffac243acf3dfc3f3e5d974f`, zero code drift in watched Studio files to `89ce267`).
+- **Measured Highlights:**
+  - `workspace-ui`: `12/12` Node tests, `tsc --noEmit` clean, `vite build` succeeded, `8/8` local loopback gateway tests (`scripts/test_workspace_local_gateway.py`), and `21/21` `frontend_bundle_guard` tests passed.
+  - `python-2027` & `AI-2027 Agent Studio`: `1,412` pytest tests (`37` subtests, `94%` statement coverage), `ProtocolAuditor` `100.0%` (`217` files), and sandbox container runtime HTTP probe verified `401` on unauthenticated `/v1/studio/status` (`ADR-0010` owner boundary) plus `200 OK` across all `7` authenticated endpoints with `$0.0` budget ceiling and `0` security suite breaches.
+
+---
+
 ## `2026-11-30` — Governance Alignment (`PR #220` -> `main @ a7ca6f8c44923950c8315a4860a67353cb887a5e`) & Reconciliation (`PR #217` + `PR #216` via `PR #221`)
 
 - **Context:** Merged `PR #220` (`a7ca6f8c44923950c8315a4860a67353cb887a5e`) enforcing `Protect main` ruleset `27819411` (`8` active rules, `0` bypass actors, `8` required status checks + `CodeQL`, squash-only linear history), followed by reconciling `PR #217` (`ADR-0010`..`ADR-0014` Studio owner/browser auth boundaries + Docker/Caddy bundle + SQLite/WAL restore drill) and `PR #216` (`docs/evidence/registry.json` + `scripts/verify_project_evidence.py`).
