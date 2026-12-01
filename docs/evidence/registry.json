@@ -96,7 +96,7 @@
       "summary": "Async multi-provider router enforcing $0 default spend, UNKNOWN_COST blocking, circuit breaking, and deterministic offline fallback.",
       "implementation_status": "IMPLEMENTED",
       "proof_level": "INTEGRATION",
-      "claim_status": "PROVEN",
+      "claim_status": "STALE",
       "source": {
         "branch": "main",
         "paths": [

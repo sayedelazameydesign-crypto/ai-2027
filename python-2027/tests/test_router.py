@@ -185,7 +185,7 @@ async def test_httpx_transport_error_mapping() -> None:
 async def test_router_retries_transient_then_falls_back_to_backup() -> None:
     primary = _ScriptedProvider(
         ProviderKind.GEMINI,
-        "gemini-2.5-flash",
+        "gemini-3.5-flash-lite",
         [
             ProviderError("http_429", "rate limited", retryable=True, status_code=429),
             ProviderError("http_503", "still busy", retryable=True, status_code=503),

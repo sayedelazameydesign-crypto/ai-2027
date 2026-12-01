@@ -60,7 +60,7 @@ jobs:
       - name: One request — tiny prompt, header auth, no retries
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ inputs.model || vars.GEMINI_MODEL || 'gemini-2.0-flash' }}
+          GEMINI_MODEL: ${{ inputs.model || vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
           REQUIRE_CREDENTIAL: ${{ inputs.require_credential }}
         run: |
           set +x

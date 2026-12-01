@@ -33,14 +33,14 @@ on:
         description: "Model identifier used by pr-lens analyze"
         required: false
         type: string
-        default: "gemini-2.5-flash"
+        default: "gemini-3.5-flash-lite"
       max_diff_bytes:
         description: "Max diff bytes sent to model (keeps large PRs within token budget)"
         required: false
         type: string
         default: "120000"
       max_output_tokens:
-        description: "Max output tokens (65536 prevents thinking+JSON cutoff on gemini-2.5-flash)"
+        description: "Max output tokens (65536 prevents thinking+JSON cutoff on thinking models)"
         required: false
         type: string
         default: "65536"
@@ -83,7 +83,7 @@ jobs:
           PR_LENS_HEAD_REF: ${{ inputs.head_ref || 'HEAD' }}
           PR_LENS_PR_NUMBER: ${{ inputs.pr_number || '' }}
           PR_LENS_PROVIDER: ${{ inputs.provider || 'gemini' }}
-          PR_LENS_MODEL: ${{ inputs.model || 'gemini-2.5-flash' }}
+          PR_LENS_MODEL: ${{ inputs.model || 'gemini-3.5-flash-lite' }}
           PR_LENS_MAX_DIFF_BYTES: ${{ inputs.max_diff_bytes || '120000' }}
           PR_LENS_MAX_OUTPUT_TOKENS: ${{ inputs.max_output_tokens || '65536' }}
         run: |

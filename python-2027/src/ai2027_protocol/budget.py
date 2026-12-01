@@ -49,14 +49,17 @@ NON_RECLASSIFIABLE_PROVIDERS: frozenset[ProviderKind] = frozenset(
 #: default. Declare a specific model with ``GROQ_MODEL`` + ``AI2027_FREE_MODELS``
 #: when you are relying on Groq's rate-limited free plan.
 FREE_TIER_MODELS: dict[ProviderKind, frozenset[str]] = {
+    # Google's deprecations page, read 2026-12-01: gemini-2.5-flash now routes
+    # to gemini-3.5-flash-lite and the 2.0 IDs are shut down, so all three are
+    # in RETIRED_MODELS instead. The 1.5 IDs were removed too: they are no
+    # longer on Google's model tables, and a free claim for a model nobody
+    # serves is exactly what this map must not hold.
+    # gemini-3.5-flash-lite: "Free of charge" on its model page.
+    # gemini-2.5-flash-lite: "not deprecated", but only for past users.
     ProviderKind.GEMINI: frozenset(
         {
-            "gemini-2.5-flash",
+            "gemini-3.5-flash-lite",
             "gemini-2.5-flash-lite",
-            "gemini-2.0-flash",
-            "gemini-2.0-flash-lite",
-            "gemini-1.5-flash",
-            "gemini-1.5-flash-8b",
         }
     ),
     # NVIDIA retired meta/llama-3.3-70b-instruct on 2026-08-26 (HTTP 410 Gone),

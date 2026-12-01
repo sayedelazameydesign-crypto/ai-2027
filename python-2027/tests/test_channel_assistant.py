@@ -55,7 +55,7 @@ class _FakeProvider:
         self,
         *,
         kind: ProviderKind = ProviderKind.GEMINI,
-        model: str = "gemini-2.5-flash",
+        model: str = "gemini-3.5-flash-lite",
         billing_tier: BillingTier = BillingTier.FREE_TIER,
         text: str = "مرحباً، تفضل.",
         configured: bool = True,

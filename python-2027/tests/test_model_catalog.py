@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -11,6 +13,7 @@ import pytest
 
 from ai2027_protocol.ai_providers import (
     DeterministicFallbackProvider,
+    GeminiFreeProvider,
     HttpJsonResult,
     HttpxJsonTransport,
     OpenAICompatibleFreeProvider,
@@ -36,6 +39,7 @@ from ai2027_protocol.model_catalog import (
     find_retired_model,
     is_openrouter_free_model,
     normalize_model_id,
+    served_model_matches,
 )
 
 _MODEL_ENV_VARS = (
@@ -147,7 +151,10 @@ def test_free_tier_allowlist_contains_no_retired_ids() -> None:
     # published gpt-oss ids restored it. The invariant is "no retired id is
     # ever declared free", not "some provider's set is empty".
     assert "openai/gpt-oss-120b" in FREE_TIER_MODELS[ProviderKind.GROQ]
-    assert find_retired_model(ProviderKind.GEMINI, "gemini-2.5-flash") is None
+    # gemini-2.5-flash is rerouted since 2026-12-01, so it is retired now; its
+    # -lite sibling is not deprecated and must stay live.
+    assert find_retired_model(ProviderKind.GEMINI, "gemini-2.5-flash") is not None
+    assert find_retired_model(ProviderKind.GEMINI, "gemini-2.5-flash-lite") is None
 
 
 def test_defaults_follow_the_catalogue(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -269,3 +276,114 @@ def test_no_retirement_points_at_another_retired_model() -> None:
         assert key not in retired, (
             f"{entry.model} is replaced by {entry.replacement}, which is itself retired"
         )
+
+
+@pytest.mark.parametrize(
+    ("model", "retired_on"),
+    [
+        ("gemini-2.5-flash", "2026-12-01"),
+        ("gemini-2.0-flash", "2026-06-01"),
+        ("gemini-2.0-flash-lite", "2026-06-01"),
+    ],
+)
+def test_rerouted_and_shut_down_gemini_ids_are_blocked(model: str, retired_on: str) -> None:
+    """A Gemini ID that Google reroutes or has shut down never counts as free.
+
+    gemini-2.5-flash still answers 200 after 2026-12-01, but from
+    gemini-3.5-flash-lite at that model's price. A run recorded under the old
+    name would credit a model that never ran, so the guard blocks it before
+    any request and names the replacement.
+    """
+    tier, reason = classify_billing_tier(kind=ProviderKind.GEMINI, model=model, is_remote=True)
+    assert tier == BillingTier.UNKNOWN_COST
+    assert retired_on in reason
+    assert "gemini-3.5-flash-lite" in reason
+
+    provider = GeminiFreeProvider(
+        api_key="fixture-key", model=model, transport=_ExplodingTransport()
+    )
+    assert provider.billing_tier == BillingTier.UNKNOWN_COST
+    decision = BudgetGuard(BudgetPolicy(max_spend_usd=0.0)).evaluate_provider(provider)
+    assert decision.allowed is False
+
+
+def test_gemini_default_is_the_live_free_tier_model() -> None:
+    provider = GeminiFreeProvider(api_key="fixture-key", transport=_ExplodingTransport())
+    assert provider.model == DEFAULT_MODELS[ProviderKind.GEMINI] == "gemini-3.5-flash-lite"
+    assert provider.billing_tier == BillingTier.FREE_TIER
+    assert find_retired_model(ProviderKind.GEMINI, provider.model) is None
+    # The 1.5 IDs left the allowlist: no free claim for a model nobody serves.
+    for gone in ("gemini-1.5-flash", "gemini-1.5-flash-8b"):
+        tier, _ = classify_billing_tier(kind=ProviderKind.GEMINI, model=gone, is_remote=True)
+        assert tier == BillingTier.UNKNOWN_COST
+
+
+@pytest.mark.parametrize(
+    ("requested", "served", "expected"),
+    [
+        # The case this exists for: the 2026-12-01 silent reroute.
+        ("gemini-2.5-flash", "gemini-3.5-flash-lite", False),
+        ("gemini-3.5-flash-lite", "gemini-3.5-flash-lite", True),
+        ("gemini-3.5-flash-lite", "gemini-3.5-flash-lite-001", True),
+        ("gemini-3.5-flash-lite", "models/gemini-3.5-flash-lite", True),
+        ("gemini-2.5-flash", "gemini-2.5-flash-preview-05-20", True),
+        ("Gemini-3.5-Flash-Lite", "gemini-3.5-flash-lite", True),
+        # A sibling is a different model, not a version of it.
+        ("gemini-3.5-flash", "gemini-3.5-flash-lite", False),
+        ("gemini-1.5-flash", "gemini-1.5-flash-8b", False),
+        ("openai/gpt-oss-20b", "openai/gpt-oss-120b", False),
+        ("openai/gpt-oss-20b", "openai/gpt-oss-20b", True),
+        # Some OpenAI-compatible servers drop the org prefix.
+        ("z-ai/glm-5.3-flash", "glm-5.3-flash", True),
+        # Not judgeable: a router alias picks the model, or nothing was reported.
+        (OPENROUTER_FREE_ROUTER, "meta-llama/llama-3.3-70b-instruct:free", None),
+        ("gemini-flash-latest", "gemini-3.6-flash", None),
+        ("gemini-3.5-flash-lite", None, None),
+        ("gemini-3.5-flash-lite", "  ", None),
+    ],
+)
+def test_served_model_matches(requested: str, served: str | None, expected: bool | None) -> None:
+    assert served_model_matches(requested, served) is expected
+
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+
+#: Files that pick a model for a real call. A retired ID here is a live
+#: default, not history. model_catalog.py holds the retirement records
+#: themselves and is the one place they are expected; test files use dead IDs
+#: on purpose to prove they are blocked.
+#:
+#: The Cloudflare workers are not scanned yet: they mirror this catalogue by
+#: hand and still default NVIDIA to meta/llama-3.3-70b-instruct (retired
+#: 2026-08-26). That drift predates this test and is fixed separately.
+_CONFIG_SURFACES = (
+    ".env.example",
+    "python-2027/.env.example",
+    ".github/workflows/*.yml",
+    "scripts/*.py",
+    "python-2027/src/ai2027_protocol/*.py",
+    "supabase/functions/*/index.ts",
+)
+
+
+def test_no_shipped_default_names_a_retired_model() -> None:
+    """Fail when a retired ID is still a default in config or code.
+
+    Matches the ID as a quoted string or an ``=`` value only, so comments
+    that tell the history do not trip it, and ``gemini-2.5-flash`` does not
+    match ``gemini-2.5-flash-lite``.
+    """
+    offenders: list[str] = []
+    for entry in RETIRED_MODELS:
+        model = re.escape(entry.model)
+        pattern = re.compile(rf"""(?:["'`]{model}["'`]|={model}(?![\w.:/-]))""")
+        for glob in _CONFIG_SURFACES:
+            for path in sorted(_REPO_ROOT.glob(glob)):
+                if path.name == "model_catalog.py" or path.name.startswith("test_"):
+                    continue
+                text = path.read_text(encoding="utf-8")
+                for lineno, line in enumerate(text.splitlines(), 1):
+                    if pattern.search(line):
+                        rel = path.relative_to(_REPO_ROOT)
+                        offenders.append(f"{rel}:{lineno}: {entry.model}")
+    assert not offenders, "retired model IDs still shipped as defaults:\n" + "\n".join(offenders)

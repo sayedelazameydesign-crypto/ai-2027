@@ -9,6 +9,7 @@ guard blocks it *before* a request is spent and tells the operator what to use.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 from .contracts import ProviderKind
@@ -16,7 +17,9 @@ from .contracts import ProviderKind
 #: Default model per remote provider, used when the matching ``*_MODEL`` env var
 #: is empty. None of these is assumed free by itself: `BudgetGuard` still decides.
 DEFAULT_MODELS: dict[ProviderKind, str] = {
-    ProviderKind.GEMINI: "gemini-2.5-flash",
+    # gemini-2.5-flash was shut down on 2026-12-01: Google now routes it to
+    # gemini-3.5-flash-lite, so naming it means answers come from another model.
+    ProviderKind.GEMINI: "gemini-3.5-flash-lite",
     # The previous default was retired by NVIDIA on 2026-08-26 (HTTP 410).
     # This id is on NVIDIA's published free-endpoint list.
     ProviderKind.NVIDIA: "z-ai/glm-5.3-flash",
@@ -59,6 +62,37 @@ class RetiredModel:
 
 #: Retirements we have evidence for. Ordering is provider, newest retirement first.
 RETIRED_MODELS: tuple[RetiredModel, ...] = (
+    # Gemini dates are from Google's deprecations page (ai.google.dev/gemini-api/
+    # docs/deprecations, read 2026-12-01). A rerouted ID counts as retired here:
+    # it still returns 200, but the answer comes from another model at that
+    # model's price. So a recorded run would credit a model that never ran.
+    RetiredModel(
+        kind=ProviderKind.GEMINI,
+        model="gemini-2.5-flash",
+        retired_on="2026-12-01",
+        replacement="gemini-3.5-flash-lite",
+        evidence="Google shut it down; requests now route to gemini-3.5-flash-lite "
+        "and are billed at its rates",
+    ),
+    RetiredModel(
+        # Google recommends gemini-3.6-flash. The replacement here is the
+        # free-tier default because this catalogue is free-first.
+        kind=ProviderKind.GEMINI,
+        model="gemini-2.0-flash",
+        retired_on="2026-06-01",
+        replacement="gemini-3.5-flash-lite",
+        evidence="Google shut down the endpoint (listed under Deprecated models)",
+    ),
+    RetiredModel(
+        # Google's recommended gemini-3.1-flash-lite is itself scheduled to shut
+        # down on 2027-05-07, with gemini-3.5-flash-lite as its replacement.
+        # Pointing at it would repeat the NVIDIA trap described below.
+        kind=ProviderKind.GEMINI,
+        model="gemini-2.0-flash-lite",
+        retired_on="2026-06-01",
+        replacement="gemini-3.5-flash-lite",
+        evidence="Google shut down the endpoint (listed under Deprecated models)",
+    ),
     RetiredModel(
         # Observed directly by this repo's smoke step (run 44728029339):
         #   [nvidia] http 410 - The model 'meta/llama-3.3-70b-instruct' has
@@ -131,6 +165,57 @@ def retirement_reason(entry: RetiredModel) -> str:
         f"{entry.kind.value} model {entry.model!r} was retired on {entry.retired_on} "
         f"({entry.evidence}); use {entry.replacement!r} instead."
     )
+
+
+#: Model IDs that name a router, not a model. The server picks the answering
+#: model, so a different served model ID is expected, not drift.
+DYNAMIC_MODEL_ALIASES: frozenset[str] = frozenset({OPENROUTER_FREE_ROUTER})
+
+
+def _bare_model_id(raw_model: str) -> str:
+    norm = normalize_model_id(raw_model)
+    return norm.removeprefix("models/")
+
+
+def served_model_matches(requested: str, served: str | None) -> bool | None:
+    """Return whether the server says it answered with the model we asked for.
+
+    Providers can silently reroute a deprecated ID to a newer model. The call
+    still returns 200, so the only trace is the model ID the server reports
+    (Gemini ``modelVersion``, OpenAI-style ``model``). Returns:
+
+    * ``None`` when it cannot be judged: no served ID was reported, or the
+      request named a dynamic router alias;
+    * ``True`` when the served ID is the requested one or a version of it
+      (``gemini-3.5-flash-lite-001``, or the same name without the org prefix);
+    * ``False`` when the server answered with a different model.
+    """
+    if not served or not served.strip():
+        return None
+    want = _bare_model_id(requested)
+    if not want or want in DYNAMIC_MODEL_ALIASES or want.endswith("-latest"):
+        return None
+    got = _bare_model_id(served)
+    names = {want, want.rsplit("/", 1)[-1]}
+    return any(
+        _is_version_of(candidate, name)
+        for candidate in {got, got.rsplit("/", 1)[-1]}
+        for name in names
+    )
+
+
+#: What may follow a model name in a served ID and still be the same model: a
+#: dated or numbered snapshot (``-001``, ``-05-20``), a preview tag, or a
+#: ``@`` version pin. Anything with letters (``-lite``, ``-8b``) is a
+#: *different* model, so ``gemini-3.5-flash`` must not match
+#: ``gemini-3.5-flash-lite``.
+_VERSION_SUFFIX = re.compile(r"(?:-\d[\d-]*|-preview(?:-[\d-]+)?|@[0-9a-z._-]+)")
+
+
+def _is_version_of(served: str, name: str) -> bool:
+    if served == name:
+        return True
+    return served.startswith(name) and _VERSION_SUFFIX.fullmatch(served[len(name) :]) is not None
 
 
 def is_openrouter_free_model(model: str) -> bool:

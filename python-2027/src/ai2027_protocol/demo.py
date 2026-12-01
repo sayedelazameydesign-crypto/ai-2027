@@ -29,7 +29,7 @@ class _FlakyPrimaryDemoProvider:
     """Demo provider simulating a 429 rate-limit to prove automatic failover."""
 
     kind = ProviderKind.GEMINI
-    model = "gemini-2.5-flash"
+    model = "gemini-3.5-flash-lite"
     is_remote = True
     billing_tier = BillingTier.FREE_TIER
 
@@ -48,7 +48,7 @@ class _HealthyBackupDemoProvider:
     """Demo backup provider proving $0 fallback after primary retries exhaust."""
 
     kind = ProviderKind.GROQ
-    model = "llama-3.3-70b-versatile"
+    model = "openai/gpt-oss-20b"
     is_remote = True
     billing_tier = BillingTier.FREE_TIER
 

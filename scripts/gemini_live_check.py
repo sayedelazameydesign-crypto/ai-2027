@@ -27,7 +27,7 @@ Exit codes (distinct on purpose — "no credential" is not "broken"):
 
     python3 scripts/gemini_live_check.py                 # human output
     python3 scripts/gemini_live_check.py --json          # for CI
-    GEMINI_MODEL=gemini-2.0-flash python3 scripts/gemini_live_check.py
+    GEMINI_MODEL=gemini-3.5-flash-lite python3 scripts/gemini_live_check.py
 
 Stdlib only.
 """
@@ -45,7 +45,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-DEFAULT_MODEL = "gemini-2.0-flash"
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 ENDPOINT = ("https://generativelanguage.googleapis.com/v1beta/models/"
             "{model}:generateContent")
 PROMPT = "Reply with exactly the word: pong"

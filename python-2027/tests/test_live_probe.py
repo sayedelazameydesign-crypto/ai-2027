@@ -13,7 +13,7 @@ from ai2027_protocol.contracts import BillingTier, PromptRequest
 from ai2027_protocol.live_probe import MARKER, RecordingTransport, probe, redact
 
 GEMINI_URL = (
-    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+    "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
 )
 
 
@@ -27,7 +27,7 @@ def _gemini_ok(request: httpx.Request) -> httpx.Response:
         headers={"x-request-id": "req-header-1", "content-type": "application/json"},
         json={
             "responseId": "resp_abc123",
-            "modelVersion": "gemini-2.5-flash-001",
+            "modelVersion": "gemini-3.5-flash-lite-001",
             "candidates": [{"content": {"parts": [{"text": "PAP-2027-LIVE-OK"}]}}],
             "usageMetadata": {
                 "promptTokenCount": 31,
@@ -117,12 +117,48 @@ async def test_probe_records_a_real_exchange_end_to_end(monkeypatch: pytest.Monk
     assert evidence.billing_tier == BillingTier.FREE_TIER.value
     assert evidence.request_id == "resp_abc123"
     assert evidence.request_id_source == "payload"
-    assert evidence.server_model_version == "gemini-2.5-flash-001"
+    assert evidence.server_model_version == "gemini-3.5-flash-lite-001"
+    assert evidence.served_model_matches is True
+    assert evidence.as_dict()["served_model_matches"] is True
     assert evidence.usage == {"input_tokens": 31, "output_tokens": 5, "total_tokens": 36}
     assert evidence.response_sha256 == __import__("hashlib").sha256(MARKER.encode()).hexdigest()
     assert evidence.response_headers["x-request-id"] == "req-header-1"
     assert evidence.latency_ms >= 0
     assert "T" in evidence.responded_at
+
+
+async def test_probe_records_a_silent_reroute_to_another_model(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The call succeeds, but the server says another model answered.
+
+    Google routes a deprecated ID to its replacement and still answers 200.
+    The probe must keep the exchange (it did happen) and flag it, so the gate
+    can refuse to credit the requested model.
+    """
+    monkeypatch.setenv("GEMINI_API_KEY", "AIza" + "x" * 33)
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-3.6-flash")
+    monkeypatch.setenv("AI2027_FREE_MODELS", "gemini-3.6-flash")
+    from ai2027_protocol.ai_providers import GeminiFreeProvider
+
+    def rerouted(request: httpx.Request) -> httpx.Response:
+        assert "/models/gemini-3.6-flash:generateContent" in str(request.url)
+        response = _gemini_ok(request)
+        payload = json.loads(response.content)
+        payload["modelVersion"] = "gemini-3.8-flash"
+        return httpx.Response(200, json=payload)
+
+    attempt = await probe(
+        "gemini",
+        lambda transport: GeminiFreeProvider(transport=transport),
+        client=_client(rerouted),
+    )
+
+    assert attempt.status == "ok", attempt.reason
+    assert attempt.evidence is not None
+    assert attempt.evidence.model == "gemini-3.6-flash"
+    assert attempt.evidence.server_model_version == "gemini-3.8-flash"
+    assert attempt.evidence.served_model_matches is False
 
 
 async def test_probe_falls_back_to_the_response_header_for_an_id(

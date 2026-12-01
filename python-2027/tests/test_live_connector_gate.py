@@ -17,7 +17,7 @@ GATE = Path(__file__).resolve().parents[2] / "scripts" / "live_connector_gate.py
 def _evidence(**overrides: Any) -> dict[str, Any]:
     evidence: dict[str, Any] = {
         "provider": "gemini",
-        "model": "gemini-2.5-flash",
+        "model": "gemini-3.5-flash-lite",
         "billing_tier": "free_tier",
         "billing_reason": "allowlisted free-tier gemini model",
         "credential": "configured",
@@ -28,7 +28,7 @@ def _evidence(**overrides: Any) -> dict[str, Any]:
         "http_status": 200,
         "request_id": "resp_abc123",
         "request_id_source": "payload",
-        "server_model_version": "gemini-2.5-flash-001",
+        "server_model_version": "gemini-3.5-flash-lite-001",
         "usage": {"input_tokens": 31, "output_tokens": 5, "total_tokens": 36},
         "response_sha256": "a" * 64,
         "response_bytes": 17,
@@ -198,6 +198,58 @@ def test_an_unproven_billing_tier_fails(tmp_path: Path) -> None:
     assert result.returncode == 1
     failed = {c["name"] for c in _report(report_path)["checks"] if not c["ok"]}
     assert "billing-tier-is-free" in failed
+
+
+def test_a_silently_rerouted_model_fails(tmp_path: Path) -> None:
+    """HTTP 200 from another model is not evidence for the one we asked for."""
+    worker = _worker(
+        tmp_path,
+        {
+            "attempts": [
+                {
+                    "provider": "gemini",
+                    "status": "ok",
+                    "evidence": _evidence(
+                        model="gemini-2.5-flash",
+                        server_model_version="gemini-3.5-flash-lite",
+                        served_model_matches=False,
+                    ),
+                }
+            ]
+        },
+        name="w-reroute",
+    )
+    report_path = tmp_path / "evidence.json"
+
+    result = _run("--worker", str(worker), "--report", str(report_path), "--assert")
+
+    assert result.returncode == 1
+    checks = {c["name"]: c for c in _report(report_path)["checks"]}
+    assert checks["served-model-is-requested-model"]["ok"] is False
+    assert "served=gemini-3.5-flash-lite" in checks["served-model-is-requested-model"]["detail"]
+    # Everything else about the exchange was clean: the reroute alone fails it.
+    assert all(c["ok"] for name, c in checks.items() if name != "served-model-is-requested-model")
+
+
+def test_an_unjudgeable_served_model_does_not_fail(tmp_path: Path) -> None:
+    """Older reports lack the field, and router aliases cannot be judged."""
+    for name, overrides in (
+        ("w-legacy", {}),
+        ("w-alias", {"model": "openrouter/free", "served_model_matches": None}),
+    ):
+        evidence = _evidence(**overrides)
+        worker = _worker(
+            tmp_path,
+            {"attempts": [{"provider": "gemini", "status": "ok", "evidence": evidence}]},
+            name=name,
+        )
+        report_path = tmp_path / f"{name}.json"
+
+        result = _run("--worker", str(worker), "--report", str(report_path), "--assert")
+
+        assert result.returncode == 0, result.stdout + result.stderr
+        checks = {c["name"]: c for c in _report(report_path)["checks"]}
+        assert "match=unknown" in checks["served-model-is-requested-model"]["detail"]
 
 
 def test_evidence_without_an_id_or_time_fails(tmp_path: Path) -> None:
@@ -399,7 +451,7 @@ def test_the_gate_does_not_annotate_under_a_test_run(tmp_path: Path) -> None:
             "attempts": [
                 {
                     "provider": "gemini",
-                    "model": "gemini-2.5-flash",
+                    "model": "gemini-3.5-flash-lite",
                     "status": "ok",
                     "evidence": _evidence(),
                 }
@@ -416,7 +468,7 @@ def test_the_gate_does_not_annotate_under_a_test_run(tmp_path: Path) -> None:
         env_extra={"PAP_GATE_ANNOTATE": "1"},
     )
     assert (
-        "::notice title=PAP-2027 live-connector gate::PASS via gemini:gemini-2.5-flash"
+        "::notice title=PAP-2027 live-connector gate::PASS via gemini:gemini-3.5-flash-lite"
         in ok_loud.stdout
     )
 
