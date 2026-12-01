@@ -1,0 +1,88 @@
+{
+  "report_id": "EVIDENCE-STUDIO-PROOFS-REANCHOR-2026-12-01",
+  "generated_at": "2026-12-01T21:09:00Z",
+  "repository": "sayedelazameydesign-crypto/ai-2027",
+  "baseline_branch": "main",
+  "baseline_commit_sha": "e01e0d2457c1a74e1ad7d7b95792a5b153c59ba5",
+  "purpose": "Re-anchor CAP-PY27-STUDIO-API-001 from STALE to PROVEN on main@e01e0d2457c1a74e1ad7d7b95792a5b153c59ba5 after PR #240 integrated /v1/studio/proofs, /v1/studio/causal-memory, and L1-L5 + CORRELATIONAL/OBSERVATIONAL/INTERVENTIONAL Studio UI badges under zero-code-drift governance.",
+  "pull_requests_summary": {
+    "merged": [240],
+    "merge_method": "squash",
+    "previous_anchor_sha": "d787b3226ad7f617ffac243acf3dfc3f3e5d974f"
+  },
+  "github_actions_runs_on_main": [
+    {
+      "workflow_name": "Python 2027 Protocol CI",
+      "workflow_file": ".github/workflows/python-2027.yml",
+      "run_id": "46744769297",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46744769297",
+      "head_sha": "e01e0d2457c1a74e1ad7d7b95792a5b153c59ba5",
+      "conclusion": "success",
+      "created_at": "2026-12-01T21:04:23Z"
+    },
+    {
+      "workflow_name": "Evidence-First CI",
+      "workflow_file": ".github/workflows/ci.yml",
+      "run_id": "46744769251",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46744769251",
+      "head_sha": "e01e0d2457c1a74e1ad7d7b95792a5b153c59ba5",
+      "conclusion": "success",
+      "created_at": "2026-12-01T21:04:23Z"
+    },
+    {
+      "workflow_name": "Project Memory & Evidence Verification",
+      "workflow_file": ".github/workflows/evidence-verification.yml",
+      "run_id": "46744769410",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46744769410",
+      "head_sha": "e01e0d2457c1a74e1ad7d7b95792a5b153c59ba5",
+      "conclusion": "success",
+      "created_at": "2026-12-01T21:04:23Z"
+    },
+    {
+      "workflow_name": "CodeQL",
+      "workflow_file": ".github/workflows/codeql.yml",
+      "run_id": "46744769257",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46744769257",
+      "head_sha": "e01e0d2457c1a74e1ad7d7b95792a5b153c59ba5",
+      "conclusion": "success",
+      "created_at": "2026-12-01T21:04:23Z"
+    }
+  ],
+  "local_measured_suites": {
+    "python_2027_pytest": {
+      "commit_tree": "e01e0d2457c1a74e1ad7d7b95792a5b153c59ba5",
+      "passed": 1417,
+      "failed": 0,
+      "total_coverage_percent": 92.32,
+      "studio_proof_models_coverage_percent": 100.0,
+      "studio_proofs_coverage_percent": 98.0,
+      "protocol_audit_score_percent": 100.0,
+      "protocol_audit_files": 220,
+      "protocol_audit_loc": 65658,
+      "preprod_restore_drill": "PASS"
+    },
+    "studio_container_runtime_probe": {
+      "bind_address": "0.0.0.0:18080",
+      "scope": "sandbox_container_only_not_public_production",
+      "unauthenticated_private_routes_401": {
+        "/v1/studio/status": 401,
+        "/v1/studio/proofs": 401,
+        "/v1/studio/causal-memory": 401
+      },
+      "authenticated_endpoints_200": [
+        "/",
+        "/studio",
+        "/health",
+        "/v1/studio/status",
+        "/v1/studio/agent-card",
+        "/v1/studio/proofs",
+        "/v1/studio/causal-memory",
+        "/v1/research/papers?intake_wave=pca_2026&limit=10",
+        "/v1/security/run-suite",
+        "/docs"
+      ],
+      "budget_ceiling_usd": 0.0,
+      "security_suite_breaches": 0
+    }
+  }
+}

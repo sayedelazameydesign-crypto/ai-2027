@@ -4,6 +4,16 @@ Append-only ledger of major repository verification milestones. Older snapshots 
 
 ---
 
+## `2026-12-01` — Re-anchor `CAP-PY27-STUDIO-API-001` (`STALE` → `PROVEN`, `24 PROVEN · 3 DECLARED · 0 STALE`) after `PR #240` (`L1–L5` Proofs & Epistemic Causal Memory)
+
+- **Report Artifact:** [`docs/evidence/reports/2026-12-01-studio-proofs-reanchor-verification.json`](reports/2026-12-01-studio-proofs-reanchor-verification.json)
+- **Context:** Following squash-merge of `PR #240` (`main @ e01e0d2457c1a74e1ad7d7b95792a5b153c59ba5`, exposing `/v1/studio/proofs`, `/v1/studio/causal-memory`, and `L1–L5` + `CORRELATIONAL` / `OBSERVATIONAL` / `INTERVENTIONAL` bilingual Studio badges), re-anchored `CAP-PY27-STUDIO-API-001` from `STALE` back to `PROVEN` (`RUNTIME`, `24 PROVEN · 3 DECLARED · 0 STALE · 1 SIMULATED · 1 FAILED`) on post-squash `main` `Python 2027 Protocol CI` run [`46744769297`](https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46744769297), alongside `Evidence-First CI` [`46744769251`](https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46744769251), `Project Memory & Evidence Verification` [`46744769410`](https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46744769410), and `CodeQL` [`46744769257`](https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46744769257) with zero code drift on all watched Studio paths.
+- **Measured Highlights:**
+  - `python-2027`: `1,417` pytest tests passed (`92.32%` total coverage; `studio_proof_models.py` `100%`, `studio_proofs.py` `98%`), `mypy --strict` clean across `216` files, `ProtocolAuditor` `100.0%` (`10/10` rules across `220` files), `preprod_drill` `PASS`, and `Free-First live routing` `PASS` on `main` (`gemini:gemini-3.5-flash-lite`, `671.5 ms`).
+  - Sandbox container runtime HTTP probe (`0.0.0.0:18080`): verified `401` on unauthenticated `/v1/studio/{status,proofs,causal-memory}` (`ADR-0010` owner boundary) and `200 OK` across all `10` authenticated routes (`/`, `/studio`, `/health`, `/v1/studio/status`, `/v1/studio/agent-card`, `/v1/studio/proofs`, `/v1/studio/causal-memory`, `/v1/research/papers?intake_wave=pca_2026&limit=10`, `/v1/security/run-suite`, `/docs`) with `$0.0` spend ceiling and `0` security suite breaches.
+
+---
+
 ## `2026-12-01` — Promote `CAP-SUPABASE-EDGE-001` (`DECLARED` → `PROVEN` `PRODUCTION`, `24 PROVEN · 3 DECLARED · 0 STALE`)
 
 - **Report Artifact:** [`docs/evidence/reports/2026-12-01-supabase-edge-vault-live-verification.json`](reports/2026-12-01-supabase-edge-vault-live-verification.json)
