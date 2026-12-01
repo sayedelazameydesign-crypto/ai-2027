@@ -1078,19 +1078,21 @@
       "id": "CAP-BOT-CORE-001",
       "name": "Telegram Approval Bot & Governed Executor Core Logic",
       "subsystem": "approval-bot",
-      "summary": "Fail-closed approval voting, payload-hash binding, single-use consumption, and kernel2027 secret redaction.",
+      "summary": "Fail-closed approval voting, payload-hash binding, single-use consumption, decision-audit reconciliation (#205), and kernel2027 secret redaction.",
       "implementation_status": "IMPLEMENTED",
       "proof_level": "UNIT",
-      "claim_status": "PROVEN",
+      "claim_status": "STALE",
       "source": {
         "branch": "main",
         "paths": [
+          "src/watchers/approval_bot.py",
           "scripts/approval_bot_ci.py",
           "tests/test_approval_bot.py",
           "tests/test_approval_bot_ci.py",
           "tests/test_governed_executor.py"
         ],
         "watched_paths": [
+          "src/watchers/approval_bot.py",
           "scripts/approval_bot_ci.py",
           "tests/test_approval_bot.py",
           "tests/test_approval_bot_ci.py",
@@ -1122,7 +1124,8 @@
         "requires_zero_code_drift": true
       },
       "limitations": [
-        "Hermetic stdlib unit proof only; scheduled live Telegram execution is tracked separately in CAP-BOT-SCHEDULED-001."
+        "Hermetic stdlib unit proof only; scheduled live Telegram execution is tracked separately in CAP-BOT-SCHEDULED-001.",
+        "Marked STALE under zero-code-drift policy after adding Issue #205 decision-audit reconciliation until the post-squash main Evidence-First CI run SHA is recorded."
       ]
     },
     {

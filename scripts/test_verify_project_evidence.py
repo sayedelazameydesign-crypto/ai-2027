@@ -145,6 +145,7 @@ class ProjectMemoryEvidenceTests(unittest.TestCase):
         self.assertEqual(brief["public_production_proven_now"], [])
         self.assertTrue(any("CAP-BOT-SCHEDULED-001" in item for item in brief["failed_capabilities"]))
         self.assertTrue(any("CAP-PAGES-PUBLIC-HTTP-001" in item for item in brief["stale_capabilities"]))
+        self.assertTrue(any("CAP-BOT-CORE-001" in item for item in brief["stale_capabilities"]))
         self.assertIn("CAP-PY27-STUDIO-API-001 [0.0.0.0:8080]", brief["local_or_container_runtime_proven"])
         self.assertTrue(any("CAP-PY27-STUDIO-API-001" in item for item in brief["proven_capabilities"]))
         self.assertTrue(any("CAP-UI-GATEWAY-001" in item for item in brief["proven_capabilities"]))

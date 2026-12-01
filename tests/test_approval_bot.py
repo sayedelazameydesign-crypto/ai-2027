@@ -583,5 +583,153 @@ class TestWaapiNotify(unittest.TestCase):
         self.assertEqual(ab.build_vote_url(ap, ""), "")
 
 
+class TestDecisionReconciliation(unittest.TestCase):
+    """Issue #205: reconcile terminal decisions whose audit append failed."""
+
+    def test_audit_append_failure_stages_sender_and_reconciles_once_with_real_sender(self):
+        gate, sheet, _ = make_gate(allowed=["777"])
+        seed_approval(sheet.worksheet("pa_approvals"), approval_id="A1")
+        audit_ws = sheet.worksheet("pa_audit_logs_202611")
+
+        def fail_once(row, value_input_option="USER_ENTERED"):
+            raise RuntimeError("transient audit append failure")
+
+        real_append = audit_ws.append_row
+        audit_ws.append_row = fail_once
+        with self.assertRaises(RuntimeError):
+            gate.handle_callback(callback("A1", verb="grant", sender="777", query_id="q-1"))
+        audit_ws.append_row = real_append
+
+        # Decision row IS persisted, audit row is missing, sender is staged in state.
+        persisted = sheet.worksheet("pa_approvals").rows[1]
+        self.assertEqual(persisted[ab.COL_STATUS], "granted")
+        self.assertEqual(persisted[ab.COL_CONSUMED_AT], NOW_ISO)
+        self.assertEqual(persisted[ab.COL_VERSION], "2")
+        self.assertEqual(len(audit_ws.rows), 1)  # header only
+        self.assertEqual(gate._pending_decisions["A1"], {
+            "approval_id": "A1",
+            "state": "granted",
+            "sender": "777",
+            "query_id": "q-1",
+            "at": NOW_ISO,
+        })
+
+        # Next run restores staged state and reconciles once with the real sender.
+        next_gate, _, _ = make_gate(allowed=["777"], sheet=sheet)
+        next_gate.restore_pending_decisions(gate._pending_decisions)
+        reconciled = next_gate.reconcile_decisions()
+        self.assertEqual(reconciled, [{
+            "approval_id": "A1",
+            "state": "granted",
+            "sender_source": "state",
+        }])
+        self.assertNotIn("777", str(reconciled), "returned log summary never carries sender id")
+        self.assertEqual(next_gate._pending_decisions, {})
+
+        audit_rows = audit_ws.rows[1:]
+        self.assertEqual(len(audit_rows), 1)
+        arow = audit_rows[0]
+        self.assertEqual(arow[16], "approval.granted")
+        self.assertEqual(arow[18], "granted")
+        self.assertEqual(arow[19], '["A1"]')
+        self.assertEqual(arow[21], "POL-004:DELEGATION-GRANTED")
+        expected_payload_hash = ab.compute_sha256({
+            "reconciled": True,
+            "consumed_at": NOW_ISO,
+            "version": "2",
+            "sender": "777",
+        })
+        self.assertEqual(arow[20], expected_payload_hash)
+
+        # Second run emits nothing.
+        self.assertEqual(next_gate.reconcile_decisions(), [])
+        self.assertEqual(len(audit_ws.rows[1:]), 1)
+
+    def test_hard_kill_without_saved_state_falls_back_to_allowlisted_unrecorded(self):
+        gate, sheet, _ = make_gate(allowed=["777"])
+        seed_approval(sheet.worksheet("pa_approvals"), approval_id="D1")
+        seed_approval(sheet.worksheet("pa_approvals"), approval_id="E1",
+                      expires_at="2026-11-26T11:00:00.000Z")
+        audit_ws = sheet.worksheet("pa_audit_logs_202611")
+        real_append = audit_ws.append_row
+        audit_ws.append_row = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("SIGKILL"))
+        with self.assertRaises(RuntimeError):
+            gate.handle_callback(callback("D1", verb="deny", sender="777", query_id="q-d"))
+        with self.assertRaises(RuntimeError):
+            gate.handle_callback(callback("E1", verb="grant", sender="777", query_id="q-e"))
+        audit_ws.append_row = real_append
+
+        # Fresh gate with empty pending_decisions (state file never saved).
+        fresh_gate, _, _ = make_gate(allowed=["777"], sheet=sheet)
+        reconciled = fresh_gate.reconcile_decisions()
+        self.assertEqual(reconciled, [
+            {"approval_id": "D1", "state": "denied", "sender_source": "unrecorded"},
+            {"approval_id": "E1", "state": "expired", "sender_source": "unrecorded"},
+        ])
+        audit_rows = audit_ws.rows[1:]
+        self.assertEqual(len(audit_rows), 2)
+        self.assertEqual(audit_rows[0][16], "approval.denied")
+        self.assertEqual(audit_rows[0][21], "POL-004:DELEGATION-DENIED")
+        self.assertEqual(audit_rows[0][20], ab.compute_sha256({
+            "reconciled": True,
+            "consumed_at": NOW_ISO,
+            "version": "2",
+            "sender": "allowlisted:unrecorded",
+        }))
+        self.assertEqual(audit_rows[1][16], "approval.expired")
+        self.assertEqual(audit_rows[1][21], "POL-004:DELEGATION-DENIED")
+        self.assertEqual(audit_rows[1][20], ab.compute_sha256({
+            "reconciled": True,
+            "consumed_at": NOW_ISO,
+            "version": "2",
+            "sender": "allowlisted:unrecorded",
+        }))
+        self.assertEqual(fresh_gate.reconcile_decisions(), [])
+
+    def test_reconciler_ignores_pending_deleted_consumed_and_empty_consumed_at(self):
+        gate, sheet, _ = make_gate(allowed=["777"])
+        ws = sheet.worksheet("pa_approvals")
+        seed_approval(ws, approval_id="P1", status="pending")
+        seed_approval(ws, approval_id="G_SEED", status="granted", consumed_at="")
+        seed_approval(ws, approval_id="C1", status="consumed", consumed_at=NOW_ISO)
+        deleted = seed_approval(ws, approval_id="DEL1", status="granted", consumed_at=NOW_ISO)
+        deleted[11] = NOW_ISO  # deleted_at
+        self.assertEqual(gate.reconcile_decisions(), [])
+        self.assertEqual(len(sheet.worksheet("pa_audit_logs_202611").rows[1:]), 0)
+
+    def test_watchdog_audit_chain_passes_after_reconciliation(self):
+        from scripts.live_smoke_runner import verify_audit_chain
+
+        gate, sheet, _ = make_gate(allowed=["777"])
+        ws = sheet.worksheet("pa_approvals")
+        audit_ws = sheet.worksheet("pa_audit_logs_202611")
+        # Provision standard live-sheet genesis row (prev_hash="", 64-hex self_hash).
+        genesis = [""] * 25
+        genesis[24] = "0" * 64
+        audit_ws.append_row(genesis)
+
+        seed_approval(ws, approval_id="A1")
+        seed_approval(ws, approval_id="A2")
+        seed_approval(ws, approval_id="A3")
+
+        gate.send_pending_cards()
+        gate.handle_callback(callback("A1", verb="grant", sender="777", query_id="q1"))
+
+        real_append = audit_ws.append_row
+        audit_ws.append_row = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("audit fail"))
+        with self.assertRaises(RuntimeError):
+            gate.handle_callback(callback("A2", verb="grant", sender="777", query_id="q2"))
+        audit_ws.append_row = real_append
+
+        # Reconcile A2, then apply A3 normally; chain must stay intact end-to-end.
+        reconciled = gate.reconcile_decisions()
+        self.assertEqual(len(reconciled), 1)
+        gate.handle_callback(callback("A3", verb="deny", sender="777", query_id="q3"))
+
+        data_rows = [[str(cell) for cell in r] for r in audit_ws.get_all_values()[1:]]
+        self.assertEqual(len(data_rows), 5)  # genesis + cards_sent + A1 + reconciled A2 + A3
+        self.assertEqual(verify_audit_chain(data_rows), [])
+
+
 if __name__ == "__main__":
     unittest.main()
