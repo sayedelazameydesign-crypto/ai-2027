@@ -112,6 +112,16 @@ def test_scan_source_ignores_non_index_counters() -> None:
     assert findings[0].kind == "while_lte_bound"
 
 
+def test_scan_source_documents_alias_limitation() -> None:
+    # Explicit scope limit (see module docstring): no alias tracking.
+    # `j = i; arr[j]` hides the index behind another name, so the direct
+    # AST check misses it. This test pins the current behaviour so a
+    # future alias-aware upgrade changes it deliberately, not silently.
+    assert scan_source("while i <= len(items):\n    j = i\n    print(items[j])\n    i += 1\n") == []
+    # Passing the index through a helper is likewise out of scope.
+    assert scan_source("while i <= len(items):\n    use(i)\n    i += 1\n") == []
+
+
 def test_scan_source_ignores_correct_idioms() -> None:
     assert scan_source("for i in range(len(items)):\n    print(items[i])\n") == []
     assert scan_source("while i < len(items):\n    i += 1\n") == []

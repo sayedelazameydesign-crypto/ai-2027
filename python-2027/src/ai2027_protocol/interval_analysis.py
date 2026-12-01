@@ -18,6 +18,20 @@ This module is deliberately small and honest:
   and ``while i <= len(x)`` (or ``<= n`` where ``n`` bounds a fixed-size
   buffer). Findings are *review prompts*, never proof obligations.
 
+Explicit scope limits of the heuristic (deliberate, not oversights):
+
+* **Direct AST only, no alias tracking.** If the index is copied to
+  another name (``j = i; arr[j]``) or passed through a helper
+  (``use(i)``), the scanner does not follow it and may miss the pattern.
+  That is accepted: the scanner targets the direct ``arr[i]`` idiom that
+  dominates this codebase, and alias analysis would be a different tool.
+* **No interprocedural analysis.** Updates hidden inside called functions
+  are invisible; ``_update_direction`` returning ``None`` ("unknown") is
+  treated as possibly-increasing, never as proof of safety.
+* **Subscript check is syntactic.** ``arr[i]`` counts even when the
+  subscript is guarded by a ``break`` or ``if`` — the scanner asks for
+  human review, it does not decide reachability.
+
 Stdlib only. No provider, no I/O beyond reading the files the caller names.
 """
 
