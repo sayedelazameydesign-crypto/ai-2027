@@ -223,7 +223,7 @@ jobs:
           # 'service_not_found' into 'never created' vs 'created, wrong name'.
           import urllib.request, urllib.error, ssl
           for url in ("https://ai-2027-live-agent.onrender.com/api/health",
-                      "https://ai-2027-studio.onrender.com/v1/studio/status"):
+                      "https://ai-2027-studio.onrender.com/health"):
               try:
                   req = urllib.request.Request(url, method="GET",
                                                headers={"User-Agent": "render-report-read"})

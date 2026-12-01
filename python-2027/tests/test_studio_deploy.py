@@ -145,10 +145,10 @@ async def test_studio_status_never_carries_credential_shaped_text(
 
 
 @pytest.mark.asyncio
-async def test_studio_status_is_the_health_probe_the_deployment_declares(
+async def test_public_health_probe_does_not_require_credentials(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The route named in render.yaml's healthCheckPath must answer 200.
+    """The public /health route must answer 200 without API credentials.
 
     A liveness probe that returns 500 would make Render redeploy a healthy
     service forever, so the probe route has to answer cleanly with no
@@ -158,12 +158,12 @@ async def test_studio_status_is_the_health_probe_the_deployment_declares(
         monkeypatch.delenv(name, raising=False)
 
     async with _client(tmp_path) as client:
-        response = await client.get("/v1/studio/status")
+        response = await client.get("/health")
 
     assert response.status_code == 200
     payload = response.json()
-    assert payload["service"] == "ai2027-agent-studio"
-    assert "providers" in payload
+    assert payload["ok"] is True
+    assert "providers" not in payload
 
 
 @pytest.mark.asyncio
@@ -409,3 +409,20 @@ def test_unset_or_blank_openrouter_model_falls_back_to_the_free_router(
 
         assert provider.model == "openrouter/free"
         assert tier.value == "free_tier"
+
+
+def test_blueprint_requires_owner_auth_even_in_read_only_mode() -> None:
+    block = _studio_env_block()
+    assert _env_var(block, "AI2027_REQUIRE_AUTH")["value"] == "1"
+    assert _env_var(block, "AI2027_API_TOKEN")["sync"] == "false"
+    assert any(line.strip() == "healthCheckPath: /health" for line in block)
+
+
+def test_launcher_preserves_local_and_offline_smoke_contract() -> None:
+    source = (REPO_ROOT / "scripts" / "studio_up.sh").read_text(encoding="utf-8")
+    assert 'HOST="127.0.0.1"' in source
+    assert '"preferred_provider": "deterministic"' in source
+    assert '"allow_remote": False' in source
+    assert 'headers["Authorization"] = "Bearer " + os.environ["AI2027_API_TOKEN"]' in source
+    assert ".venv/bin/python -m ensurepip --upgrade" in source
+    assert ".venv/bin/pip install" not in source

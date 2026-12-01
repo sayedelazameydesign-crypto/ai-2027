@@ -1,0 +1,1290 @@
+{
+  "schema_version": "2.0",
+  "project": "AI-2027",
+  "repository": "sayedelazameydesign-crypto/ai-2027",
+  "baseline_branch": "main",
+  "baseline_commit_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+  "generated_at": "2026-11-29",
+  "capabilities": [
+    {
+      "id": "CAP-KERNEL-001",
+      "name": "Shared Stdlib Reliability Kernel (10 Primitives + AST Guard)",
+      "subsystem": "kernel-2027",
+      "summary": "Zero-dependency redaction, SHA-256, canonical JSON, hash-chained audit, circuit breakers, backoff, approvals, idempotency, endpoint guard, and intent resolution.",
+      "implementation_status": "IMPLEMENTED",
+      "proof_level": "INTEGRATION",
+      "claim_status": "PROVEN",
+      "source": {
+        "branch": "main",
+        "paths": ["kernel-2027/kernel2027", "scripts/kernel_guard.py"],
+        "watched_paths": ["kernel-2027", "scripts/kernel_guard.py"],
+        "pull_request": 214
+      },
+      "verification": {
+        "verification_check_id": "CHK-KERNEL-2027",
+        "verified_commit_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "workflow_run_id": "46279200862",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200862",
+        "run_head_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "result": "passed",
+        "test_count": 152,
+        "verified_at": "2026-11-29",
+        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
+        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+      },
+      "test_environment": {
+        "surface": "github_actions_ubuntu_and_local_sandbox",
+        "bind_address": null,
+        "runtime": "python-3.10-3.11-3.12",
+        "network_scope": "none"
+      },
+      "freshness_policy": {
+        "mode": "CODE_COUPLED",
+        "max_age_days": 90,
+        "requires_zero_code_drift": true
+      },
+      "limitations": [
+        "Stdlib-only library layer; network and HTTP transport live in higher layers."
+      ]
+    },
+    {
+      "id": "CAP-KERNEL-002",
+      "name": "Deterministic 7-Stage Sandbox Cognitive Kernel",
+      "subsystem": "agi-system",
+      "summary": "Pure-Python Understand->Plan->Policy->Execute->Verify->Evidence->Report loop with independent filesystem verifier.",
+      "implementation_status": "IMPLEMENTED",
+      "proof_level": "RUNTIME",
+      "claim_status": "PROVEN",
+      "source": {
+        "branch": "main",
+        "paths": ["projects/agi-system/core", "projects/agi-system/tests"],
+        "watched_paths": ["projects/agi-system/core", "projects/agi-system/tests"],
+        "pull_request": 166
+      },
+      "verification": {
+        "verification_check_id": "CHK-AGI-SYSTEM-CORE",
+        "verified_commit_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "workflow_run_id": "46279200862",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200862",
+        "run_head_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "result": "passed",
+        "test_count": 104,
+        "verified_at": "2026-11-29",
+        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
+        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+      },
+      "test_environment": {
+        "surface": "github_actions_ubuntu_and_local_sandbox",
+        "bind_address": "127.0.0.1",
+        "runtime": "python-3.10-3.11-3.12",
+        "network_scope": "loopback_only"
+      },
+      "freshness_policy": {
+        "mode": "RUNTIME_COUPLED",
+        "max_age_days": 14,
+        "requires_zero_code_drift": true
+      },
+      "limitations": [
+        "Rule-based deterministic planner only; no neural LLM inside projects/agi-system.",
+        "Frozen archive path with two documented security patches D-1 and D-3 in docs/DEVIATIONS.md."
+      ]
+    },
+    {
+      "id": "CAP-PY27-ROUTER-001",
+      "name": "Free-First Model Router & BudgetGuard (MAX_SPEND_USD = 0)",
+      "subsystem": "python-2027",
+      "summary": "Async multi-provider router enforcing $0 default spend, UNKNOWN_COST blocking, circuit breaking, and deterministic offline fallback.",
+      "implementation_status": "IMPLEMENTED",
+      "proof_level": "INTEGRATION",
+      "claim_status": "PROVEN",
+      "source": {
+        "branch": "main",
+        "paths": [
+          "python-2027/src/ai2027_protocol/router.py",
+          "python-2027/src/ai2027_protocol/budget.py",
+          "python-2027/src/ai2027_protocol/ai_providers.py"
+        ],
+        "watched_paths": [
+          "python-2027/src/ai2027_protocol/router.py",
+          "python-2027/src/ai2027_protocol/budget.py",
+          "python-2027/src/ai2027_protocol/ai_providers.py"
+        ],
+        "pull_request": 215
+      },
+      "verification": {
+        "verification_check_id": "CHK-PY27-PROTOCOL-CI",
+        "verified_commit_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "workflow_run_id": "46279200855",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200855",
+        "run_head_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "result": "passed",
+        "test_count": 1239,
+        "verified_at": "2026-11-29",
+        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
+        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+      },
+      "test_environment": {
+        "surface": "github_actions_ubuntu_and_local_sandbox",
+        "bind_address": null,
+        "runtime": "python-3.10-3.11-3.12-3.13-3.14",
+        "network_scope": "none"
+      },
+      "freshness_policy": {
+        "mode": "CODE_COUPLED",
+        "max_age_days": 90,
+        "requires_zero_code_drift": true
+      },
+      "limitations": [
+        "Hermetic CI tests mock remote LLM HTTP endpoints; live Gemini/NVIDIA probes are opt-in main-only workflows requiring owner keys."
+      ]
+    },
+    {
+      "id": "CAP-PY27-AUDITOR-001",
+      "name": "Python 2027 10-Rule Protocol Compliance Auditor",
+      "subsystem": "python-2027",
+      "summary": "Automated AST/structural auditor checking R1-R10 including <=650 LOC ceiling, typing, docstrings, concurrency, and security hygiene.",
+      "implementation_status": "IMPLEMENTED",
+      "proof_level": "RUNTIME",
+      "claim_status": "PROVEN",
+      "source": {
+        "branch": "main",
+        "paths": ["python-2027/src/ai2027_protocol/auditor.py"],
+        "watched_paths": ["python-2027/src/ai2027_protocol/auditor.py"],
+        "pull_request": 215
+      },
+      "verification": {
+        "verification_check_id": "CHK-PY27-AUDITOR",
+        "verified_commit_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "workflow_run_id": "46279200855",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200855",
+        "run_head_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "result": "passed",
+        "test_count": 10,
+        "verified_at": "2026-11-29",
+        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
+        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+      },
+      "test_environment": {
+        "surface": "github_actions_ubuntu_and_local_sandbox",
+        "bind_address": null,
+        "runtime": "python-3.11.2",
+        "network_scope": "none"
+      },
+      "freshness_policy": {
+        "mode": "RUNTIME_COUPLED",
+        "max_age_days": 14,
+        "requires_zero_code_drift": true
+      },
+      "limitations": [
+        "100.0% score applies to python-2027 (202 Python files / 60,466 LOC), not to frozen archived projects under projects/."
+      ]
+    },
+    {
+      "id": "CAP-PY27-STUDIO-API-001",
+      "name": "AI-2027 Agent Studio FastAPI Service & Bilingual Web Workspace",
+      "subsystem": "python-2027",
+      "summary": "Unified FastAPI server and RTL/LTR HTML workspace serving sessions, SSE plans, verified artifacts, budget state, research radar, and security endpoints.",
+      "implementation_status": "IMPLEMENTED",
+      "proof_level": "RUNTIME",
+      "claim_status": "STALE",
+      "source": {
+        "branch": "main",
+        "paths": [
+          "python-2027/src/ai2027_protocol/server.py",
+          "python-2027/src/ai2027_protocol/studio.py",
+          "python-2027/src/ai2027_protocol/static/studio.html"
+        ],
+        "watched_paths": [
+          "python-2027/src/ai2027_protocol/server.py",
+          "python-2027/src/ai2027_protocol/studio.py",
+          "python-2027/src/ai2027_protocol/static/studio.html"
+        ],
+        "pull_request": 215
+      },
+      "verification": {
+        "verification_check_id": "CHK-PY27-STUDIO-RUNTIME",
+        "verified_commit_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "workflow_run_id": "46279200855",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200855",
+        "run_head_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "result": "passed",
+        "test_count": 7,
+        "verified_at": "2026-11-29",
+        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
+        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+      },
+      "test_environment": {
+        "surface": "container_bind_0.0.0.0_and_ci",
+        "bind_address": "0.0.0.0:8080",
+        "runtime": "python-3.11.2-uvicorn",
+        "network_scope": "sandbox_container_preview"
+      },
+      "freshness_policy": {
+        "mode": "RUNTIME_COUPLED",
+        "max_age_days": 14,
+        "requires_zero_code_drift": true
+      },
+      "limitations": [
+        "Verified on container bind 0.0.0.0:8080 inside sandbox and ASGI tests in CI; NOT deployed as an internet-facing multi-user production service.",
+        "Marked STALE under zero-drift policy because server.py gained the ADR-0010/0012 owner/browser auth boundary in PR #217/#221 after main baseline 661b656 (PR #221 CI passed in runs 46544777126 & 46544777139; re-anchor to post-squash main run SHA)."
+      ]
+    },
+    {
+      "id": "CAP-PY27-PCA-001",
+      "name": "Proof-Carrying Autonomy L1-L5 Contracts & Executor (ADR-0009)",
+      "subsystem": "python-2027",
+      "summary": "Enforces L1 policy/budget/taxonomy proof, L2 bounded execution trace, L3 independent verifier (verifier != actor), L4 integer hash-chained ledger proof, and L5 memory gate.",
+      "implementation_status": "IMPLEMENTED",
+      "proof_level": "INTEGRATION",
+      "claim_status": "PROVEN",
+      "source": {
+        "branch": "main",
+        "paths": [
+          "python-2027/src/ai2027_protocol/proof_contracts.py",
+          "python-2027/src/ai2027_protocol/proof_executor.py",
+          "python-2027/src/ai2027_protocol/runtime_core/__init__.py",
+          "python-2027/tests/test_proof_autonomy.py"
+        ],
+        "watched_paths": [
+          "python-2027/src/ai2027_protocol/proof_contracts.py",
+          "python-2027/src/ai2027_protocol/proof_executor.py",
+          "python-2027/src/ai2027_protocol/runtime_core/__init__.py",
+          "python-2027/tests/test_proof_autonomy.py"
+        ],
+        "pull_request": 215
+      },
+      "verification": {
+        "verification_check_id": "CHK-PY27-PCA",
+        "verified_commit_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "workflow_run_id": "46279200855",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200855",
+        "run_head_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "result": "passed",
+        "test_count": 1239,
+        "verified_at": "2026-11-29",
+        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
+        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+      },
+      "test_environment": {
+        "surface": "github_actions_ubuntu_and_local_sandbox",
+        "bind_address": null,
+        "runtime": "python-3.10-3.11-3.12-3.13-3.14",
+        "network_scope": "none"
+      },
+      "freshness_policy": {
+        "mode": "CODE_COUPLED",
+        "max_age_days": 90,
+        "requires_zero_code_drift": true
+      },
+      "limitations": [
+        "Studio web UI does not yet expose dedicated REST endpoints/tabs for browsing ProofBundle history (tracked in docs/ROADMAP.md Priority 2)."
+      ]
+    },
+    {
+      "id": "CAP-PY27-CAUSAL-MEM-001",
+      "name": "Epistemic Causal Experience Memory (ADR-0009)",
+      "subsystem": "python-2027",
+      "summary": "SQLite-backed causal edge memory distinguishing CORRELATIONAL, OBSERVATIONAL, and INTERVENTIONAL claims with counter-evidence auto-demotion.",
+      "implementation_status": "IMPLEMENTED",
+      "proof_level": "UNIT",
+      "claim_status": "PROVEN",
+      "source": {
+        "branch": "main",
+        "paths": [
+          "python-2027/src/ai2027_protocol/causal_memory.py",
+          "python-2027/tests/test_causal_memory.py"
+        ],
+        "watched_paths": [
+          "python-2027/src/ai2027_protocol/causal_memory.py",
+          "python-2027/tests/test_causal_memory.py"
+        ],
+        "pull_request": 215
+      },
+      "verification": {
+        "verification_check_id": "CHK-PY27-CAUSAL-MEMORY",
+        "verified_commit_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "workflow_run_id": "46279200855",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200855",
+        "run_head_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "result": "passed",
+        "test_count": 1239,
+        "verified_at": "2026-11-29",
+        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
+        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+      },
+      "test_environment": {
+        "surface": "github_actions_ubuntu_and_local_sandbox",
+        "bind_address": null,
+        "runtime": "python-3.10-3.11-3.12-3.13-3.14",
+        "network_scope": "none"
+      },
+      "freshness_policy": {
+        "mode": "CODE_COUPLED",
+        "max_age_days": 90,
+        "requires_zero_code_drift": true
+      },
+      "limitations": [
+        "Deterministic lexical/graph indexing over SQLite; does not claim full structural causal model identifiability without explicit interventional trials."
+      ]
+    },
+    {
+      "id": "CAP-PY27-RADAR-001",
+      "name": "Research Radar v2 & 19 Primary-Source Verified Paper Registry",
+      "subsystem": "python-2027",
+      "summary": "Curated 19-paper manifest (12 core_12 + 3 next_wave + 4 pca_2026) with DOI/OpenAlex/arXiv provenance and hash-chained SQLite audit trail.",
+      "implementation_status": "IMPLEMENTED",
+      "proof_level": "RUNTIME",
+      "claim_status": "PROVEN",
+      "source": {
+        "branch": "main",
+        "paths": [
+          "research/verified_candidates.json",
+          "python-2027/src/ai2027_protocol/research_catalog.py",
+          "python-2027/src/ai2027_protocol/research_api.py",
+          "python-2027/tests/test_research_catalog.py"
+        ],
+        "watched_paths": [
+          "research/verified_candidates.json",
+          "python-2027/src/ai2027_protocol/research_catalog.py",
+          "python-2027/src/ai2027_protocol/research_api.py",
+          "python-2027/tests/test_research_catalog.py"
+        ],
+        "pull_request": 215
+      },
+      "verification": {
+        "verification_check_id": "CHK-PY27-RESEARCH-RADAR",
+        "verified_commit_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "workflow_run_id": "46279200855",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200855",
+        "run_head_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "result": "passed",
+        "test_count": 19,
+        "verified_at": "2026-11-29",
+        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
+        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+      },
+      "test_environment": {
+        "surface": "container_bind_0.0.0.0_and_ci",
+        "bind_address": "0.0.0.0:8080",
+        "runtime": "python-3.11.2",
+        "network_scope": "sandbox_container_preview"
+      },
+      "freshness_policy": {
+        "mode": "RUNTIME_COUPLED",
+        "max_age_days": 14,
+        "requires_zero_code_drift": true
+      },
+      "limitations": [
+        "Three of the 19 entries (PaperBench, AgentDyn, OSWorld 2.0) are explicitly tagged as arXiv preprints rather than peer-reviewed proceedings."
+      ]
+    },
+    {
+      "id": "CAP-PY27-EXP-RUNNER-001",
+      "name": "Isolated Scientific Experiment Runner",
+      "subsystem": "python-2027",
+      "summary": "Executes candidate research experiments inside an isolated supervisor child process enforcing per-run RSS, CPU, timeout, and filesystem bounds.",
+      "implementation_status": "IMPLEMENTED",
+      "proof_level": "INTEGRATION",
+      "claim_status": "PROVEN",
+      "source": {
+        "branch": "main",
+        "paths": [
+          "python-2027/src/ai2027_protocol/research_experiment.py",
+          "python-2027/tests/test_research_experiment_helpers.py"
+        ],
+        "watched_paths": [
+          "python-2027/src/ai2027_protocol/research_experiment.py",
+          "python-2027/tests/test_research_experiment_helpers.py"
+        ],
+        "pull_request": 214
+      },
+      "verification": {
+        "verification_check_id": "CHK-PY27-EXP-RUNNER",
+        "verified_commit_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "workflow_run_id": "46279200855",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200855",
+        "run_head_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "result": "passed",
+        "test_count": 1239,
+        "verified_at": "2026-11-29",
+        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
+        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+      },
+      "test_environment": {
+        "surface": "github_actions_ubuntu_and_local_sandbox",
+        "bind_address": null,
+        "runtime": "python-3.10-3.11-3.12-3.13-3.14",
+        "network_scope": "none"
+      },
+      "freshness_policy": {
+        "mode": "CODE_COUPLED",
+        "max_age_days": 90,
+        "requires_zero_code_drift": true
+      },
+      "limitations": [
+        "Uses POSIX subprocess/rlimit + optional cgroup v2 isolation when permitted; not a hardware VM hypervisor."
+      ]
+    },
+    {
+      "id": "CAP-PY27-SECURITY-001",
+      "name": "CeliaSecurityFirewall & Integer Hash-Chained SecurityEvidenceLedger",
+      "subsystem": "python-2027",
+      "summary": "Prompt-injection/jailbreak firewall and tamper-evident integer-only SQLite evidence ledger.",
+      "implementation_status": "IMPLEMENTED",
+      "proof_level": "RUNTIME",
+      "claim_status": "PROVEN",
+      "source": {
+        "branch": "main",
+        "paths": [
+          "python-2027/src/ai2027_protocol/jailbreak_guard.py",
+          "python-2027/src/ai2027_protocol/security_ledger.py",
+          "python-2027/src/ai2027_protocol/security_api.py"
+        ],
+        "watched_paths": [
+          "python-2027/src/ai2027_protocol/jailbreak_guard.py",
+          "python-2027/src/ai2027_protocol/security_ledger.py",
+          "python-2027/src/ai2027_protocol/security_api.py"
+        ],
+        "pull_request": 215
+      },
+      "verification": {
+        "verification_check_id": "CHK-PY27-SECURITY-SUITE",
+        "verified_commit_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "workflow_run_id": "46279200855",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200855",
+        "run_head_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "result": "passed",
+        "test_count": 1239,
+        "verified_at": "2026-11-29",
+        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
+        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+      },
+      "test_environment": {
+        "surface": "container_bind_0.0.0.0_and_ci",
+        "bind_address": "0.0.0.0:8080",
+        "runtime": "python-3.11.2",
+        "network_scope": "sandbox_container_preview"
+      },
+      "freshness_policy": {
+        "mode": "RUNTIME_COUPLED",
+        "max_age_days": 14,
+        "requires_zero_code_drift": true
+      },
+      "limitations": [
+        "Rule- and structural-boundary firewall; open-ended indirect prompt injection remains an active benchmark challenge per AgentDyn (arXiv:2602.03117)."
+      ]
+    },
+    {
+      "id": "CAP-PY27-RAG-LEXICAL-001",
+      "name": "CeliaMemoryStore Persistent SQLite Lexical RAG",
+      "subsystem": "python-2027",
+      "summary": "Indexes repository docs (80 files / 1,464 chunks) into SQLite with deterministic lexical fallback retrieval.",
+      "implementation_status": "IMPLEMENTED",
+      "proof_level": "RUNTIME",
+      "claim_status": "PROVEN",
+      "source": {
+        "branch": "main",
+        "paths": ["python-2027/src/ai2027_protocol/celia_memory.py"],
+        "watched_paths": ["python-2027/src/ai2027_protocol/celia_memory.py"],
+        "pull_request": 215
+      },
+      "verification": {
+        "verification_check_id": "CHK-PY27-RAG-LEXICAL",
+        "verified_commit_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "workflow_run_id": "46279200855",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200855",
+        "run_head_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "result": "passed",
+        "test_count": 12,
+        "verified_at": "2026-11-29",
+        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
+        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+      },
+      "test_environment": {
+        "surface": "local_sandbox_and_ci",
+        "bind_address": null,
+        "runtime": "python-3.11.2",
+        "network_scope": "none"
+      },
+      "freshness_policy": {
+        "mode": "RUNTIME_COUPLED",
+        "max_age_days": 14,
+        "requires_zero_code_drift": true
+      },
+      "limitations": [
+        "Runs in deterministic lexical mode (is_neural=false) when no local Ollama embedding daemon is available."
+      ]
+    },
+    {
+      "id": "CAP-PY27-OLLAMA-LIVE-001",
+      "name": "Live Local Ollama Neural Inference & Embeddings",
+      "subsystem": "python-2027",
+      "summary": "Loopback Ollama runtime client and Phase-0 hardware readiness verifier for local neural chat and embeddings.",
+      "implementation_status": "IMPLEMENTED",
+      "proof_level": "UNIT",
+      "claim_status": "DECLARED",
+      "source": {
+        "branch": "main",
+        "paths": [
+          "python-2027/src/ai2027_protocol/ollama_layer.py",
+          "python-2027/src/ai2027_protocol/ollama_readiness.py"
+        ],
+        "watched_paths": [
+          "python-2027/src/ai2027_protocol/ollama_layer.py",
+          "python-2027/src/ai2027_protocol/ollama_readiness.py"
+        ],
+        "pull_request": 215
+      },
+      "verification": {
+        "verification_check_id": "CHK-PY27-OLLAMA-OFFLINE",
+        "verified_commit_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "workflow_run_id": "46279200855",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200855",
+        "run_head_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "result": "not_run",
+        "test_count": 0,
+        "verified_at": "2026-11-29",
+        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
+        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+      },
+      "test_environment": {
+        "surface": "hermetic_mock_only",
+        "bind_address": null,
+        "runtime": "python-3.11.2",
+        "network_scope": "none"
+      },
+      "freshness_policy": {
+        "mode": "CODE_COUPLED",
+        "max_age_days": 90,
+        "requires_zero_code_drift": true
+      },
+      "limitations": [
+        "Client and readiness logic pass unit tests, but no live ollama daemon is installed on GitHub-hosted CI runners or this sandbox."
+      ]
+    },
+    {
+      "id": "CAP-PY27-ACADEMY-001",
+      "name": "ClaudeAcademyConnector & MCP Stdio Server",
+      "subsystem": "python-2027",
+      "summary": "Read-only curriculum connector and JSON-RPC 2.0 MCP stdio protocol server.",
+      "implementation_status": "IMPLEMENTED",
+      "proof_level": "INTEGRATION",
+      "claim_status": "PROVEN",
+      "source": {
+        "branch": "main",
+        "paths": [
+          "python-2027/src/ai2027_protocol/academy_connector.py",
+          "python-2027/src/ai2027_protocol/mcp_stdio.py"
+        ],
+        "watched_paths": [
+          "python-2027/src/ai2027_protocol/academy_connector.py",
+          "python-2027/src/ai2027_protocol/mcp_stdio.py"
+        ],
+        "pull_request": 207
+      },
+      "verification": {
+        "verification_check_id": "CHK-PY27-ACADEMY-MCP",
+        "verified_commit_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "workflow_run_id": "46279200855",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200855",
+        "run_head_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "result": "passed",
+        "test_count": 1239,
+        "verified_at": "2026-11-29",
+        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
+        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+      },
+      "test_environment": {
+        "surface": "github_actions_ubuntu_and_local_sandbox",
+        "bind_address": null,
+        "runtime": "python-3.10-3.11-3.12-3.13-3.14",
+        "network_scope": "none"
+      },
+      "freshness_policy": {
+        "mode": "CODE_COUPLED",
+        "max_age_days": 90,
+        "requires_zero_code_drift": true
+      },
+      "limitations": [
+        "Live external curriculum HTTP fetch is opt-in via claude-academy-live-probe.yml; default CI verifies offline snapshot/transport contracts."
+      ]
+    },
+    {
+      "id": "CAP-MEM-L1-001",
+      "name": "Evidence-Gated Stdlib L1 Memory Store",
+      "subsystem": "memory",
+      "summary": "Stdlib sqlite3 store admitting only VERIFIED runs passing independent SHA-256 verification; measured paraphrase recall@3 = 11/16 (0.688), 0/7 near-miss FP.",
+      "implementation_status": "IMPLEMENTED",
+      "proof_level": "RUNTIME",
+      "claim_status": "PROVEN",
+      "source": {
+        "branch": "main",
+        "paths": ["memory/store.py", "memory/evaluate.py", "memory/test_memory.py"],
+        "watched_paths": ["memory"],
+        "pull_request": 166
+      },
+      "verification": {
+        "verification_check_id": "CHK-MEMORY-L1",
+        "verified_commit_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "workflow_run_id": "46279200862",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200862",
+        "run_head_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "result": "passed",
+        "test_count": 19,
+        "verified_at": "2026-11-29",
+        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
+        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+      },
+      "test_environment": {
+        "surface": "github_actions_ubuntu_and_local_sandbox",
+        "bind_address": null,
+        "runtime": "python-3.11.2",
+        "network_scope": "none"
+      },
+      "freshness_policy": {
+        "mode": "RUNTIME_COUPLED",
+        "max_age_days": 14,
+        "requires_zero_code_drift": true
+      },
+      "limitations": [
+        "Lexical IDF over a declared thesaurus (not neural embeddings); misses unseen synonyms honestly."
+      ]
+    },
+    {
+      "id": "CAP-FLEET-001",
+      "name": "Fleet-2027 Durable Multi-Agent Coordinator",
+      "subsystem": "fleet-2027",
+      "summary": "Stdlib durable task DAG, retry/dead-letter queue, independent verifier, and hash-chained SQLite audit trail.",
+      "implementation_status": "IMPLEMENTED",
+      "proof_level": "INTEGRATION",
+      "claim_status": "PROVEN",
+      "source": {
+        "branch": "main",
+        "paths": ["fleet-2027/fleet2027", "fleet-2027/tests"],
+        "watched_paths": ["fleet-2027"],
+        "pull_request": 214
+      },
+      "verification": {
+        "verification_check_id": "CHK-FLEET-2027",
+        "verified_commit_sha": "909be52805b4bb802cc976ae7e69104a8a18696c",
+        "workflow_run_id": "46274107930",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46274107930",
+        "run_head_sha": "909be52805b4bb802cc976ae7e69104a8a18696c",
+        "result": "passed",
+        "test_count": 285,
+        "verified_at": "2026-11-29",
+        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
+        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+      },
+      "test_environment": {
+        "surface": "github_actions_ubuntu",
+        "bind_address": null,
+        "runtime": "python-3.11-3.12",
+        "network_scope": "none"
+      },
+      "freshness_policy": {
+        "mode": "CODE_COUPLED",
+        "max_age_days": 90,
+        "requires_zero_code_drift": true
+      },
+      "limitations": [
+        "Local SQLite durability; not a distributed multi-node consensus engine."
+      ]
+    },
+    {
+      "id": "CAP-CELIA-RT-001",
+      "name": "CELIA Multi-Environment Cross-OS Runtime & Self-Healing (ADR-0008)",
+      "subsystem": "celia_runtime",
+      "summary": "Executes and verifies receipts across browser, linux, windows, powershell, and python with bounded self-healing.",
+      "implementation_status": "IMPLEMENTED",
+      "proof_level": "RUNTIME",
+      "claim_status": "PROVEN",
+      "source": {
+        "branch": "main",
+        "paths": [
+          "celia_runtime/__init__.py",
+          "celia_runtime/test_runtime.py",
+          "celia_runtime/test_self_healing.py",
+          "celia_runtime/test_phase21_security.py"
+        ],
+        "watched_paths": ["celia_runtime"],
+        "pull_request": 213
+      },
+      "verification": {
+        "verification_check_id": "CHK-CELIA-RUNTIME",
+        "verified_commit_sha": "2b3f6ca5828595840666240caeddf2d9a24307fb",
+        "workflow_run_id": "46270815426",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46270815426",
+        "run_head_sha": "2b3f6ca5828595840666240caeddf2d9a24307fb",
+        "result": "passed",
+        "test_count": 26,
+        "verified_at": "2026-11-29",
+        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
+        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+      },
+      "test_environment": {
+        "surface": "github_actions_ubuntu_and_windows_plus_sandbox",
+        "bind_address": "127.0.0.1",
+        "runtime": "python-3.11-ubuntu-and-windows",
+        "network_scope": "loopback_only"
+      },
+      "freshness_policy": {
+        "mode": "RUNTIME_COUPLED",
+        "max_age_days": 14,
+        "requires_zero_code_drift": true
+      },
+      "limitations": [
+        "Browser environment uses local deterministic/Stage-1 adapter verification unless external BrowserSkill daemon is attached."
+      ]
+    },
+    {
+      "id": "CAP-SUBSTRATE-UNIT-001",
+      "name": "Agent Substrate Controller & Structural Kubeconfig Preflight",
+      "subsystem": "agent-substrate",
+      "summary": "Stdlib Kubernetes reconciliation controller, HTTP gateway, and read-only kubeconfig structural validation gate.",
+      "implementation_status": "IMPLEMENTED",
+      "proof_level": "UNIT",
+      "claim_status": "PROVEN",
+      "source": {
+        "branch": "main",
+        "paths": ["agent-substrate/substrate", "agent-substrate/tests", "scripts/kubeconfig_preflight_check.py"],
+        "watched_paths": ["agent-substrate", "scripts/kubeconfig_preflight_check.py"],
+        "pull_request": 214
+      },
+      "verification": {
+        "verification_check_id": "CHK-AGENT-SUBSTRATE-UNIT",
+        "verified_commit_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "workflow_run_id": "46279200862",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200862",
+        "run_head_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "result": "passed",
+        "test_count": 48,
+        "verified_at": "2026-11-29",
+        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
+        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+      },
+      "test_environment": {
+        "surface": "github_actions_ubuntu_and_local_sandbox",
+        "bind_address": null,
+        "runtime": "python-3.11.2",
+        "network_scope": "none"
+      },
+      "freshness_policy": {
+        "mode": "CODE_COUPLED",
+        "max_age_days": 90,
+        "requires_zero_code_drift": true
+      },
+      "limitations": [
+        "Unit tests use fake Kubernetes API servers; live cluster connectivity is tracked separately in CAP-SUBSTRATE-K8S-LIVE-001."
+      ]
+    },
+    {
+      "id": "CAP-SUBSTRATE-K8S-LIVE-001",
+      "name": "Agent Substrate Live Kubernetes Cluster Deployment",
+      "subsystem": "agent-substrate",
+      "summary": "Live Kubernetes API server reconciliation and pod lifecycle execution.",
+      "implementation_status": "IMPLEMENTED",
+      "proof_level": "NONE",
+      "claim_status": "DECLARED",
+      "source": {
+        "branch": "main",
+        "paths": ["agent-substrate/manifests", ".github/workflows/agent-substrate-deploy.yml"],
+        "watched_paths": ["agent-substrate/manifests", ".github/workflows/agent-substrate-deploy.yml"],
+        "pull_request": 214
+      },
+      "verification": {
+        "verification_check_id": "CHK-AGENT-SUBSTRATE-LIVE-K8S",
+        "verified_commit_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "workflow_run_id": null,
+        "workflow_run_url": null,
+        "run_head_sha": null,
+        "result": "not_run",
+        "test_count": 0,
+        "verified_at": "2026-11-29",
+        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
+        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+      },
+      "test_environment": {
+        "surface": "unconfigured_live_cluster",
+        "bind_address": null,
+        "runtime": "kubernetes",
+        "network_scope": "none"
+      },
+      "freshness_policy": {
+        "mode": "LIVE_STATE_COUPLED",
+        "max_age_days": 7,
+        "requires_zero_code_drift": true
+      },
+      "limitations": [
+        "No live Kubernetes cluster kubeconfig is configured under zero-spend CI."
+      ]
+    },
+    {
+      "id": "CAP-CONN-GATE-001",
+      "name": "Connectors Hub Local Auth, Schema & Approval Gate",
+      "subsystem": "connectors-hub",
+      "summary": "Bearer-authenticated loopback HTTP service enforcing proposal/approval state transitions and read-only catalog sanitization.",
+      "implementation_status": "IMPLEMENTED",
+      "proof_level": "INTEGRATION",
+      "claim_status": "PROVEN",
+      "source": {
+        "branch": "main",
+        "paths": ["connectors-hub/src", "connectors-hub/tests"],
+        "watched_paths": ["connectors-hub/src", "connectors-hub/tests"],
+        "pull_request": 207
+      },
+      "verification": {
+        "verification_check_id": "CHK-CONNECTORS-HUB-GATE",
+        "verified_commit_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "workflow_run_id": "46279200862",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200862",
+        "run_head_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "result": "passed",
+        "test_count": 1,
+        "verified_at": "2026-11-29",
+        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
+        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+      },
+      "test_environment": {
+        "surface": "github_actions_ubuntu",
+        "bind_address": "127.0.0.1:8765",
+        "runtime": "python-3.11-3.12",
+        "network_scope": "loopback_only"
+      },
+      "freshness_policy": {
+        "mode": "CODE_COUPLED",
+        "max_age_days": 90,
+        "requires_zero_code_drift": true
+      },
+      "limitations": [
+        "Proves local auth, schema validation, and Studio catalog bridge only; external SaaS provider calls are tracked separately in CAP-CONN-PROVIDERS-001."
+      ]
+    },
+    {
+      "id": "CAP-CONN-PROVIDERS-001",
+      "name": "Connectors Hub External SaaS Provider Integrations",
+      "subsystem": "connectors-hub",
+      "summary": "External SaaS connector adapters tested against mock HTTP transports.",
+      "implementation_status": "SIMULATED_BACKEND",
+      "proof_level": "UNIT",
+      "claim_status": "SIMULATED",
+      "source": {
+        "branch": "main",
+        "paths": ["connectors-hub/src", "connectors-hub/tests"],
+        "watched_paths": ["connectors-hub/src", "connectors-hub/tests"],
+        "pull_request": 186
+      },
+      "verification": {
+        "verification_check_id": "CHK-CONNECTORS-HUB-MOCKS",
+        "verified_commit_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "workflow_run_id": "46279200862",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200862",
+        "run_head_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "result": "passed",
+        "test_count": 1,
+        "verified_at": "2026-11-29",
+        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
+        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+      },
+      "test_environment": {
+        "surface": "github_actions_ubuntu_mock_providers",
+        "bind_address": null,
+        "runtime": "python-3.11-3.12",
+        "network_scope": "none"
+      },
+      "freshness_policy": {
+        "mode": "CODE_COUPLED",
+        "max_age_days": 90,
+        "requires_zero_code_drift": true
+      },
+      "limitations": [
+        "CI executes mock provider transports only; live third-party OAuth reads/writes are not proven in CI."
+      ]
+    },
+    {
+      "id": "CAP-HUD-LIVE-001",
+      "name": "Live Agent & Command HUD Loopback Stack + 100-Attack Red-Team",
+      "subsystem": "command-hud",
+      "summary": "Loopback HTTP control plane over agi-system kernel with 100 adversarial path/policy attacks (0 breaches) and 17/17 HTTP smoke checks.",
+      "implementation_status": "IMPLEMENTED",
+      "proof_level": "RUNTIME",
+      "claim_status": "PROVEN",
+      "source": {
+        "branch": "main",
+        "paths": ["live-agent/server.py", "command-hud/server.py", "command-hud/redteam.py"],
+        "watched_paths": ["live-agent", "command-hud"],
+        "pull_request": 166
+      },
+      "verification": {
+        "verification_check_id": "CHK-HUD-LIVE-AGENT",
+        "verified_commit_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "workflow_run_id": "46279200862",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200862",
+        "run_head_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "result": "passed",
+        "test_count": 19,
+        "verified_at": "2026-11-29",
+        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
+        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+      },
+      "test_environment": {
+        "surface": "github_actions_ubuntu_and_local_sandbox",
+        "bind_address": "127.0.0.1:8090",
+        "runtime": "python-3.11.2",
+        "network_scope": "loopback_only"
+      },
+      "freshness_policy": {
+        "mode": "RUNTIME_COUPLED",
+        "max_age_days": 14,
+        "requires_zero_code_drift": true
+      },
+      "limitations": [
+        "Deliberately refuses non-loopback binds; must never be exposed directly to public traffic."
+      ]
+    },
+    {
+      "id": "CAP-UI-GATEWAY-001",
+      "name": "Workspace UI Loopback Credential Proxy & Bilingual Client",
+      "subsystem": "workspace-ui",
+      "summary": "React/TypeScript/Vite client and loopback-only middleware injecting local owner-only credentials without exposing tokens to browser JS.",
+      "implementation_status": "IMPLEMENTED",
+      "proof_level": "INTEGRATION",
+      "claim_status": "STALE",
+      "source": {
+        "branch": "main",
+        "paths": ["workspace-ui/vite.config.ts", "workspace-ui/src", "workspace-ui/test/celia-contract.test.mjs"],
+        "watched_paths": ["workspace-ui"],
+        "pull_request": 204
+      },
+      "verification": {
+        "verification_check_id": "CHK-WORKSPACE-UI-GATEWAY",
+        "verified_commit_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "workflow_run_id": "46279200862",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200862",
+        "run_head_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "result": "passed",
+        "test_count": 4,
+        "verified_at": "2026-11-29",
+        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
+        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+      },
+      "test_environment": {
+        "surface": "github_actions_ubuntu_loopback_http",
+        "bind_address": "127.0.0.1:4173",
+        "runtime": "node-20-and-python-3.11",
+        "network_scope": "loopback_only"
+      },
+      "freshness_policy": {
+        "mode": "CODE_COUPLED",
+        "max_age_days": 90,
+        "requires_zero_code_drift": true
+      },
+      "limitations": [
+        "Single-user local development bridge only; rejects public/tunnel/Arena preview Host headers by security design.",
+        "Marked STALE under zero-drift policy because workspace-ui gained pre-prod browser auth/CSRF handling in PR #217/#221 after main baseline 661b656 (PR #221 CI passed in run 46544777126; re-anchor to post-squash main run SHA)."
+      ]
+    },
+    {
+      "id": "CAP-EDGE-SIGNER-001",
+      "name": "Passkey Approval Worker Ed25519 Signing Core (ADR-0006)",
+      "subsystem": "worker",
+      "summary": "Content-bound Ed25519 signature verification core shared across Cloudflare Worker JS and stdlib Python.",
+      "implementation_status": "IMPLEMENTED",
+      "proof_level": "UNIT",
+      "claim_status": "PROVEN",
+      "source": {
+        "branch": "main",
+        "paths": ["worker/approval-worker/src/crypto.js", "worker/approval-worker/test/crypto.test.js"],
+        "watched_paths": ["worker/approval-worker"],
+        "pull_request": 187
+      },
+      "verification": {
+        "verification_check_id": "CHK-APPROVAL-WORKER-CRYPTO",
+        "verified_commit_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "workflow_run_id": "46279200862",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200862",
+        "run_head_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "result": "passed",
+        "test_count": 3,
+        "verified_at": "2026-11-29",
+        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
+        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+      },
+      "test_environment": {
+        "surface": "github_actions_ubuntu_and_local_sandbox",
+        "bind_address": null,
+        "runtime": "node-20",
+        "network_scope": "none"
+      },
+      "freshness_policy": {
+        "mode": "CODE_COUPLED",
+        "max_age_days": 90,
+        "requires_zero_code_drift": true
+      },
+      "limitations": [
+        "Proves pure cryptographic signing/verification and Python interop; live Cloudflare Worker KV deployment is not probed here."
+      ]
+    },
+    {
+      "id": "CAP-SUPABASE-EDGE-001",
+      "name": "Supabase Edge Webhook Functions (celia-telegram & ycloud-webhook)",
+      "subsystem": "supabase",
+      "summary": "Deno Edge Functions and SQL migrations for CELIA Telegram and YCloud WhatsApp webhooks.",
+      "implementation_status": "PARTIAL",
+      "proof_level": "UNIT",
+      "claim_status": "DECLARED",
+      "source": {
+        "branch": "main",
+        "paths": [
+          "supabase/functions/celia-telegram/index.ts",
+          "supabase/functions/ycloud-webhook/index.ts",
+          "supabase/migrations"
+        ],
+        "watched_paths": ["supabase"],
+        "pull_request": 214
+      },
+      "verification": {
+        "verification_check_id": "CHK-SUPABASE-EDGE-DENO",
+        "verified_commit_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "workflow_run_id": "46279200862",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200862",
+        "run_head_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "result": "passed",
+        "test_count": 2,
+        "verified_at": "2026-11-29",
+        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
+        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+      },
+      "test_environment": {
+        "surface": "github_actions_ubuntu_deno",
+        "bind_address": null,
+        "runtime": "deno",
+        "network_scope": "none"
+      },
+      "freshness_policy": {
+        "mode": "CODE_COUPLED",
+        "max_age_days": 90,
+        "requires_zero_code_drift": true
+      },
+      "limitations": [
+        "Deno unit/parity vectors pass in CI, but all four Supabase projects on the owner account are currently INACTIVE (paused per zero-spend policy)."
+      ]
+    },
+    {
+      "id": "CAP-BOT-CORE-001",
+      "name": "Telegram Approval Bot & Governed Executor Core Logic",
+      "subsystem": "approval-bot",
+      "summary": "Fail-closed approval voting, payload-hash binding, single-use consumption, and kernel2027 secret redaction.",
+      "implementation_status": "IMPLEMENTED",
+      "proof_level": "UNIT",
+      "claim_status": "PROVEN",
+      "source": {
+        "branch": "main",
+        "paths": [
+          "scripts/approval_bot_ci.py",
+          "tests/test_approval_bot.py",
+          "tests/test_approval_bot_ci.py",
+          "tests/test_governed_executor.py"
+        ],
+        "watched_paths": [
+          "scripts/approval_bot_ci.py",
+          "tests/test_approval_bot.py",
+          "tests/test_approval_bot_ci.py",
+          "tests/test_governed_executor.py"
+        ],
+        "pull_request": 214
+      },
+      "verification": {
+        "verification_check_id": "CHK-APPROVAL-BOT-UNIT",
+        "verified_commit_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "workflow_run_id": "46279200862",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200862",
+        "run_head_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "result": "passed",
+        "test_count": 3,
+        "verified_at": "2026-11-29",
+        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
+        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+      },
+      "test_environment": {
+        "surface": "github_actions_ubuntu",
+        "bind_address": null,
+        "runtime": "python-3.10-3.11-3.12",
+        "network_scope": "none"
+      },
+      "freshness_policy": {
+        "mode": "CODE_COUPLED",
+        "max_age_days": 90,
+        "requires_zero_code_drift": true
+      },
+      "limitations": [
+        "Hermetic stdlib unit proof only; scheduled live Telegram execution is tracked separately in CAP-BOT-SCHEDULED-001."
+      ]
+    },
+    {
+      "id": "CAP-BOT-SCHEDULED-001",
+      "name": "Scheduled Telegram Approval Workflow Cycle (.github/workflows/approval-bot.yml)",
+      "subsystem": "approval-bot",
+      "summary": "Five-minute scheduled GitHub Actions Telegram polling/relay cycle inside the celia-runtime environment.",
+      "implementation_status": "IMPLEMENTED",
+      "proof_level": "RUNTIME",
+      "claim_status": "FAILED",
+      "source": {
+        "branch": "main",
+        "paths": [".github/workflows/approval-bot.yml", "scripts/approval_bot_ci.py"],
+        "watched_paths": [".github/workflows/approval-bot.yml", "scripts/approval_bot_ci.py"],
+        "pull_request": 212
+      },
+      "verification": {
+        "verification_check_id": "CHK-APPROVAL-BOT-SCHEDULED",
+        "verified_commit_sha": "c66ec509736f98d3dc4ad3f90413f24cade976d7",
+        "workflow_run_id": "46254589644",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46254589644",
+        "run_head_sha": "c66ec509736f98d3dc4ad3f90413f24cade976d7",
+        "result": "failed",
+        "test_count": 1,
+        "verified_at": "2026-11-29",
+        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
+        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+      },
+      "test_environment": {
+        "surface": "github_actions_scheduled",
+        "bind_address": null,
+        "runtime": "github-environment-celia-runtime",
+        "network_scope": "public_internet"
+      },
+      "freshness_policy": {
+        "mode": "RUNTIME_COUPLED",
+        "max_age_days": 14,
+        "requires_zero_code_drift": false
+      },
+      "limitations": [
+        "Failed at step 'Run (fail-closed preflight; secrets stay in env only)' on scheduled run 46254589644; indicates missing/misconfigured environment secrets or variables in celia-runtime rather than broken unit logic."
+      ]
+    },
+    {
+      "id": "CAP-PAGES-BUILD-001",
+      "name": "Static Showcase Site & In-Memory JS Kernel Demo Build",
+      "subsystem": "website",
+      "summary": "Static HTML/JS site and 12-assertion in-memory JS kernel port built and published by pages.yml.",
+      "implementation_status": "IMPLEMENTED",
+      "proof_level": "INTEGRATION",
+      "claim_status": "PROVEN",
+      "source": {
+        "branch": "main",
+        "paths": ["website/index.html", "website/demo.html", "website/kernel-demo.js", "website/showcase.html"],
+        "watched_paths": ["website"],
+        "pull_request": 214
+      },
+      "verification": {
+        "verification_check_id": "CHK-PAGES-BUILD",
+        "verified_commit_sha": "909be52805b4bb802cc976ae7e69104a8a18696c",
+        "workflow_run_id": "46274107869",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46274107869",
+        "run_head_sha": "909be52805b4bb802cc976ae7e69104a8a18696c",
+        "result": "passed",
+        "test_count": 1,
+        "verified_at": "2026-11-29",
+        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
+        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+      },
+      "test_environment": {
+        "surface": "github_actions_ubuntu",
+        "bind_address": null,
+        "runtime": "node-20-and-github-pages-artifact",
+        "network_scope": "github_allowlist"
+      },
+      "freshness_policy": {
+        "mode": "CODE_COUPLED",
+        "max_age_days": 90,
+        "requires_zero_code_drift": true
+      },
+      "limitations": [
+        "Proves artifact build/upload (GitHub Pages API status='built') and JS demo contract tests; live public HTTPS response verification is tracked separately in CAP-PAGES-PUBLIC-HTTP-001.",
+        "website/demo.html is an in-memory JS port of the 7-stage loop, not the Python kernel."
+      ]
+    },
+    {
+      "id": "CAP-PAGES-PUBLIC-HTTP-001",
+      "name": "Public HTTPS Serving of GitHub Pages Site (sayedelazameydesign-crypto.github.io/ai-2027/)",
+      "subsystem": "website",
+      "summary": "Live external HTTP 200 and content check of deployed GitHub Pages URLs via live-egress-audit.yml.",
+      "implementation_status": "IMPLEMENTED",
+      "proof_level": "PRODUCTION",
+      "claim_status": "STALE",
+      "source": {
+        "branch": "main",
+        "paths": ["website", "docs/public-urls.json", "scripts/live_egress_audit.py"],
+        "watched_paths": ["website"],
+        "pull_request": 214
+      },
+      "verification": {
+        "verification_check_id": "CHK-PAGES-PUBLIC-HTTP",
+        "verified_commit_sha": "0ae58ee2d9b7b1d85a1569b9f81f7d1b6048d896",
+        "workflow_run_id": "46239509132",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46239509132",
+        "run_head_sha": "0ae58ee2d9b7b1d85a1569b9f81f7d1b6048d896",
+        "result": "passed",
+        "test_count": 1,
+        "verified_at": "2026-11-29",
+        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
+        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+      },
+      "test_environment": {
+        "surface": "github_actions_scheduled",
+        "bind_address": "https://sayedelazameydesign-crypto.github.io/ai-2027/",
+        "runtime": "python-3.11-live-egress",
+        "network_scope": "public_internet"
+      },
+      "freshness_policy": {
+        "mode": "LIVE_STATE_COUPLED",
+        "max_age_days": 7,
+        "requires_zero_code_drift": true
+      },
+      "limitations": [
+        "Marked STALE because website/showcase.html changed in commit 909be52805b4bb802cc976ae7e69104a8a18696c after live-egress-audit run 46239509132 (0ae58ee2...), and Arena sandboxes cannot reach *.github.io directly."
+      ]
+    },
+    {
+      "id": "CAP-ARCHIVE-48-001",
+      "name": "48-Repository Upstream Archive Mirror (projects/*)",
+      "subsystem": "projects-archive",
+      "summary": "Read-only mirror of 48 historical owner repositories (4,034 files): 1 PROVEN (agi-system), 40 DECLARED, 6 SIMULATED, 1 FAILED.",
+      "implementation_status": "ARCHIVED_MIRROR",
+      "proof_level": "STATIC",
+      "claim_status": "DECLARED",
+      "source": {
+        "branch": "main",
+        "paths": ["projects", "catalog.json", "command-hud/audit.py"],
+        "watched_paths": ["catalog.json", "command-hud/audit.py"],
+        "pull_request": 166
+      },
+      "verification": {
+        "verification_check_id": "CHK-ARCHIVE-48-AUDIT",
+        "verified_commit_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "workflow_run_id": "46279200862",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200862",
+        "run_head_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "result": "passed",
+        "test_count": 48,
+        "verified_at": "2026-11-29",
+        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
+        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+      },
+      "test_environment": {
+        "surface": "local_sandbox_and_ci",
+        "bind_address": null,
+        "runtime": "python-3.11.2",
+        "network_scope": "none"
+      },
+      "freshness_policy": {
+        "mode": "STATIC_ARCHIVE",
+        "max_age_days": 180,
+        "requires_zero_code_drift": true
+      },
+      "limitations": [
+        "47 of the 48 archived projects are NOT live executed services in this repository; 23 lack upstream LICENSE files; audit.py --fast skips subprocess probe for agi-system (use full audit.py --skip-egress for 1 PROVEN)."
+      ]
+    }
+  ]
+}

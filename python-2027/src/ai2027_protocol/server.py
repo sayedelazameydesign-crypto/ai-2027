@@ -16,6 +16,8 @@ from .academy_connector import ClaudeAcademyConnector
 from .ai_providers import describe_provider_readiness
 from .auditor import ProtocolAuditor
 from .benchmark import run_benchmark_suite
+from .browser_auth import BrowserAuth, BrowserConfig
+from .browser_boundary import BrowserBoundary
 from .celia_memory import (
     CeliaIndexSummary,
     CeliaMemoryHit,
@@ -36,6 +38,7 @@ from .contracts import (
     StrictModel,
     TelemetrySink,
 )
+from .http_boundary import install_http_boundary, load_api_token
 from .jailbreak_guard import CeliaSecurityFirewall
 from .ollama_layer import OllamaRuntimeClient
 from .ollama_readiness import OllamaVerificationReport, verify_ollama_capabilities
@@ -90,11 +93,16 @@ def create_app(
     router: FreeFirstRouter | None = None,
     telemetry: TelemetrySink | None = None,
     read_only: bool | None = None,
+    require_auth: bool = False,
     research_gateway: ResearchGateway | None = None,
     academy_connector: ClaudeAcademyConnector | None = None,
     research_decision_secret: str | None = None,
+    browser_auth: BrowserAuth | None = None,
 ) -> FastAPI:
     """Build a configured FastAPI application with replaceable router and telemetry."""
+    browser_config = BrowserConfig.from_environment() if browser_auth is None else None
+    browser = browser_auth or (BrowserAuth(browser_config) if browser_config else None)
+    api_token = load_api_token(required=require_auth or browser is not None)
     root = (workspace_root or _DEFAULT_ROOT).resolve()
     resolved_studio_dir = (studio_dir or (root / ".ai2027_studio")).resolve()
     runtime: TelemetrySink = telemetry or ObservabilityRuntime(
@@ -141,6 +149,10 @@ def create_app(
         telemetry=runtime,
         read_only=is_read_only,
     )
+    if browser is not None:
+        studio_router.routes[:] = [
+            route for route in studio_router.routes if getattr(route, "path", None) != "/"
+        ]
     app.include_router(studio_router)
 
     topics_path = root / "research" / "topics.toml"
@@ -333,4 +345,22 @@ def create_app(
         except SecurityValidationError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+    app.state.browser_auth_enabled = browser is not None
+    install_http_boundary(app, token=api_token, browser=browser)
+    if browser is not None:
+        from fastapi.responses import FileResponse
+        from fastapi.staticfiles import StaticFiles
+
+        # Build output is operator-controlled and is never the Vite credential bridge.
+        dist = Path(os.environ.get("AI2027_WORKSPACE_DIST", str(root / "workspace-ui" / "dist")))
+        if not (dist / "index.html").is_file() or not (dist / "assets").is_dir():
+            raise ValueError("Browser mode requires a built Workspace UI directory.")
+
+        @app.get("/", include_in_schema=False)
+        async def browser_index() -> FileResponse:
+            return FileResponse(dist / "index.html")
+
+        app.mount("/assets", StaticFiles(directory=dist / "assets"), name="workspace-assets")
+        browser.install(app)
+        app.add_middleware(BrowserBoundary, origin=browser.config.origin)
     return app

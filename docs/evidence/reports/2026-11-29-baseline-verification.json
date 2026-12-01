@@ -1,0 +1,212 @@
+{
+  "report_id": "EVIDENCE-BASELINE-2026-11-29",
+  "generated_at": "2026-11-29T15:50:00Z",
+  "repository": "sayedelazameydesign-crypto/ai-2027",
+  "baseline_branch": "main",
+  "baseline_commit_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+  "main_commit_count": 593,
+  "pull_requests_summary": {
+    "open_at_baseline": 0,
+    "merged_total": 185,
+    "closed_unmerged_total": 5,
+    "latest_merged_prs": [215, 214, 213, 212, 211, 210, 209, 208, 207, 204]
+  },
+  "sandbox_environment": {
+    "os": "linux",
+    "python": "3.11.2",
+    "outbound_network_allowlist": [
+      "github.com",
+      "codeload.github.com",
+      "api.github.com",
+      "registry.npmjs.org",
+      "pypi.org",
+      "files.pythonhosted.org"
+    ],
+    "public_github_pages_http_reachable_from_sandbox": false
+  },
+  "github_actions_runs_on_main": [
+    {
+      "workflow_name": "Evidence-First CI",
+      "workflow_file": ".github/workflows/ci.yml",
+      "run_id": "46279200862",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200862",
+      "head_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+      "conclusion": "success",
+      "created_at": "2026-11-29T15:34:44Z"
+    },
+    {
+      "workflow_name": "Python 2027 Protocol CI",
+      "workflow_file": ".github/workflows/python-2027.yml",
+      "run_id": "46279200855",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200855",
+      "head_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+      "conclusion": "success",
+      "created_at": "2026-11-29T15:34:44Z"
+    },
+    {
+      "workflow_name": "CodeQL",
+      "workflow_file": ".github/workflows/codeql.yml",
+      "run_id": "46279200836",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200836",
+      "head_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+      "conclusion": "success",
+      "created_at": "2026-11-29T15:34:44Z"
+    },
+    {
+      "workflow_name": "Deploy static site to GitHub Pages",
+      "workflow_file": ".github/workflows/pages.yml",
+      "run_id": "46274107869",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46274107869",
+      "head_sha": "909be52805b4bb802cc976ae7e69104a8a18696c",
+      "conclusion": "success",
+      "created_at": "2026-11-29T14:40:18Z"
+    },
+    {
+      "workflow_name": "Fleet 2027 · durable agents",
+      "workflow_file": ".github/workflows/fleet-2027.yml",
+      "run_id": "46274107930",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46274107930",
+      "head_sha": "909be52805b4bb802cc976ae7e69104a8a18696c",
+      "conclusion": "success",
+      "created_at": "2026-11-29T14:40:18Z"
+    },
+    {
+      "workflow_name": "CELIA Multi-Environment Runtime",
+      "workflow_file": ".github/workflows/celia-runtime.yml",
+      "run_id": "46270815426",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46270815426",
+      "head_sha": "2b3f6ca5828595840666240caeddf2d9a24307fb",
+      "conclusion": "success",
+      "created_at": "2026-11-29T14:04:34Z"
+    },
+    {
+      "workflow_name": "Linux + sudo tooling tests",
+      "workflow_file": ".github/workflows/linux-sudo-tools.yml",
+      "run_id": "46270815261",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46270815261",
+      "head_sha": "2b3f6ca5828595840666240caeddf2d9a24307fb",
+      "conclusion": "success",
+      "created_at": "2026-11-29T14:04:34Z"
+    },
+    {
+      "workflow_name": "Watchdog · 24x7",
+      "workflow_file": ".github/workflows/watchdog-24x7.yml",
+      "run_id": "46260903839",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46260903839",
+      "head_sha": "c66ec509736f98d3dc4ad3f90413f24cade976d7",
+      "conclusion": "success",
+      "created_at": "2026-11-29T12:10:45Z"
+    },
+    {
+      "workflow_name": "Approval bot · Telegram (free tier)",
+      "workflow_file": ".github/workflows/approval-bot.yml",
+      "run_id": "46254589644",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46254589644",
+      "head_sha": "c66ec509736f98d3dc4ad3f90413f24cade976d7",
+      "conclusion": "failure",
+      "failed_step": "Run (fail-closed preflight; secrets stay in env only)",
+      "created_at": "2026-11-29T10:54:27Z"
+    },
+    {
+      "workflow_name": "Windows environment check",
+      "workflow_file": ".github/workflows/windows-env-check.yml",
+      "run_id": "46248603714",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46248603714",
+      "head_sha": "f9aa2f7a6265cc10aedcb9010a343b9f98fdd05c",
+      "conclusion": "success",
+      "created_at": "2026-11-29T09:40:58Z"
+    },
+    {
+      "workflow_name": "Live egress audit",
+      "workflow_file": ".github/workflows/live-egress-audit.yml",
+      "run_id": "46239509132",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46239509132",
+      "head_sha": "0ae58ee2d9b7b1d85a1569b9f81f7d1b6048d896",
+      "conclusion": "success",
+      "created_at": "2026-11-29T07:46:18Z"
+    },
+    {
+      "workflow_name": "Ember beat",
+      "workflow_file": ".github/workflows/ember.yml",
+      "run_id": "46238106523",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46238106523",
+      "head_sha": "0ae58ee2d9b7b1d85a1569b9f81f7d1b6048d896",
+      "conclusion": "success",
+      "created_at": "2026-11-29T07:27:47Z"
+    }
+  ],
+  "local_measured_suites": {
+    "python_2027_pytest": {
+      "passed": 1239,
+      "failed": 0,
+      "coverage_percent": 92.18,
+      "mypy_strict_files": 198,
+      "protocol_audit_score_percent": 100.0
+    },
+    "kernel_2027_unittest": {
+      "passed": 152,
+      "failed": 0
+    },
+    "agi_system_unittest": {
+      "passed": 104,
+      "failed": 0
+    },
+    "fleet_2027_collected": {
+      "collected": 285
+    },
+    "agent_substrate_unittest": {
+      "passed": 48,
+      "failed": 0
+    },
+    "celia_runtime_suites": {
+      "passed": 26,
+      "failed": 0
+    },
+    "memory_unittest": {
+      "passed": 19,
+      "failed": 0
+    },
+    "command_hud_unittest": {
+      "passed": 19,
+      "failed": 0
+    },
+    "workspace_ui_contract": {
+      "passed": 4,
+      "failed": 0
+    },
+    "approval_worker_crypto": {
+      "passed": 3,
+      "failed": 0
+    },
+    "website_demo_contract": {
+      "passed": 1,
+      "failed": 0
+    },
+    "studio_container_runtime_probe": {
+      "bind_address": "0.0.0.0:8080",
+      "scope": "sandbox_container_only_not_public_production",
+      "endpoints_200": [
+        "/",
+        "/health",
+        "/v1/studio/status",
+        "/v1/research/papers?intake_wave=pca_2026&limit=10",
+        "/v1/research/audit?limit=3",
+        "/v1/security/run-suite",
+        "/docs"
+      ],
+      "research_papers_synced": 19,
+      "research_audit_events": 93,
+      "celia_memory_rag_chunks": 1464
+    },
+    "archive_48_audit_full": {
+      "projects": 48,
+      "actual_files": 4034,
+      "status_counts": {
+        "PROVEN": 1,
+        "DECLARED": 40,
+        "SIMULATED": 6,
+        "FAILED": 1
+      }
+    }
+  }
+}

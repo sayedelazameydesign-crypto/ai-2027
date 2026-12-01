@@ -8,7 +8,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PY27="$ROOT/python-2027"
-HOST="0.0.0.0"
+HOST="127.0.0.1"
 PORT="8080"
 CHECK=0
 
@@ -32,7 +32,10 @@ if [ ! -d ".venv" ]; then
   python3 -m venv .venv
 fi
 if [ ! -x ".venv/bin/uv" ]; then
-  .venv/bin/pip install -q --upgrade pip "uv==${UV_VERSION}"
+  # uv-created environments need not contain pip. Bootstrap it with stdlib
+  # ensurepip rather than assuming the pip executable already exists.
+  .venv/bin/python -m ensurepip --upgrade
+  .venv/bin/python -m pip install -q "uv==${UV_VERSION}"
 fi
 .venv/bin/uv sync --locked --python .venv/bin/python
 
@@ -56,14 +59,18 @@ cleanup() {
 trap cleanup EXIT
 
 python3 - "$PORT" <<'PY'
-import json, sys, time, urllib.request
+import json, os, sys, time, urllib.request
 
 port = sys.argv[1]
 base = f"http://127.0.0.1:{port}"
+headers = {"Content-Type": "application/json"}
+if os.environ.get("AI2027_API_TOKEN"):
+    headers["Authorization"] = "Bearer " + os.environ["AI2027_API_TOKEN"]
 deadline = time.time() + 15
 while time.time() < deadline:
     try:
-        with urllib.request.urlopen(f"{base}/v1/studio/status", timeout=2) as r:
+        status_req = urllib.request.Request(f"{base}/v1/studio/status", headers=headers)
+        with urllib.request.urlopen(status_req, timeout=2) as r:
             st = json.loads(r.read())
             assert st["kernel_available"] is True
             assert st["cost_usd"] == 0.0
@@ -76,7 +83,7 @@ else:
 req = urllib.request.Request(
     f"{base}/v1/studio/sessions",
     data=json.dumps({"title": "smoke"}).encode(),
-    headers={"Content-Type": "application/json"},
+    headers=headers,
     method="POST",
 )
 with urllib.request.urlopen(req, timeout=5) as r:
@@ -85,8 +92,11 @@ sid = sess["session_id"]
 
 run_req = urllib.request.Request(
     f"{base}/v1/studio/sessions/{sid}/run",
-    data=json.dumps({"task": "Inspect workspace and produce verified HTML artifact", "max_steps": 4}).encode(),
-    headers={"Content-Type": "application/json"},
+    data=json.dumps({
+        "task": "Inspect workspace and produce verified HTML artifact",
+        "max_steps": 4, "preferred_provider": "deterministic", "allow_remote": False,
+    }).encode(),
+    headers=headers,
     method="POST",
 )
 with urllib.request.urlopen(run_req, timeout=15) as r:

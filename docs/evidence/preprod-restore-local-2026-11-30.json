@@ -1,0 +1,34 @@
+{
+  "scope": "offline-preprod-fixture",
+  "verdict": "PASS",
+  "checks": {
+    "source_deleted_before_restore": true,
+    "fresh_session_store_loaded": true,
+    "cold_process_reload_passed": true,
+    "artifact_hashes_match": true,
+    "ledger_chain_valid": true,
+    "sqlite_committed_wal_rows_restored": true,
+    "empty_directory_restored": true,
+    "corrupt_data_refused_without_publish": true,
+    "replaced_manifest_refused": true,
+    "existing_destination_not_overwritten": true,
+    "cloud_storage_blocked": true
+  },
+  "snapshot": {
+    "manifest_sha256": "c404d0ba96b7e69b92b873c6bad9c8e6ca33bd14a2ef3bed7f96ea26e4182304",
+    "files": 7,
+    "sqlite_databases": 1,
+    "bytes": 27312
+  },
+  "sqlite_rows": 100,
+  "snapshot_seconds": 0.015355,
+  "restore_seconds": 0.00264,
+  "total_seconds": 0.475485,
+  "limits": [
+    "Synthetic local data only; no customer data or cloud requests.",
+    "All fixture writers exited before snapshot; not an online backup.",
+    "Local restore duration is not a cloud RTO or an RPO guarantee.",
+    "No OAuth login, hosting durability or power-loss fsync guarantee proven.",
+    "S3/R2/B2 adapter remains blocked, not a tested live SDK integration."
+  ]
+}
