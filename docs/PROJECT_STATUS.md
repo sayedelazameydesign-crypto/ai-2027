@@ -15,7 +15,7 @@ Every entry in [`docs/evidence/registry.json`](evidence/registry.json) separates
 | --- | --- | --- | --- | --- | --- | --- |
 | `CAP-KERNEL-001` | `kernel-2027` 10 Shared Primitives + `kernel_guard` | `IMPLEMENTED` | `INTEGRATION` | `PASSED` (`152` tests) | Sandbox + GitHub Actions Ubuntu (`46279200862`) | **`PROVEN`** |
 | `CAP-KERNEL-002` | `projects/agi-system/core` Deterministic Kernel | `IMPLEMENTED` | `RUNTIME` | `PASSED` (`104` tests + HUD probe) | Local Python + Actions Ubuntu (`46279200862`) | **`PROVEN`** |
-| `CAP-PY27-ROUTER-001` | `FreeFirstRouter` & `BudgetGuard` (`MAX_SPEND=0`) | `IMPLEMENTED` | `INTEGRATION` | `PASSED` (part of `1,239` `python-2027` suite) | Python 3.10–3.14 CI (`46279200855`) | **`PROVEN`** |
+| `CAP-PY27-ROUTER-001` | `FreeFirstRouter` & `BudgetGuard` (`MAX_SPEND=0`) | `IMPLEMENTED` | `INTEGRATION` | `PASSED` on `661b656` (`1,239` suite); `budget.py`/`ai_providers.py` updated for the Gemini 2.5 Flash reroute (2026-12-01) — re-anchor after merge | Python 3.10–3.14 CI (`46279200855`) | **`STALE`** |
 | `CAP-PY27-AUDITOR-001` | `ProtocolAuditor` (10 Rules, `<= 650` LOC gate) | `IMPLEMENTED` | `RUNTIME` | `PASSED` (`100.0%`, `10/10` across 202 files) | CLI + CI (`46279200855`) | **`PROVEN`** |
 | `CAP-PY27-STUDIO-API-001` | `AI-2027 Agent Studio` FastAPI + Bilingual Web UI | `IMPLEMENTED` | `RUNTIME` | `PASSED` on `661b656` (`46279200855`); `server.py` updated in `#217`/`#221` (`ADR-0010`/`0012`) | Container bind `0.0.0.0:8080` + CI — **not** public internet prod | **`STALE`** |
 | `CAP-PY27-PCA-001` | Proof-Carrying Autonomy `L1–L5` (`ADR-0009`) | `IMPLEMENTED` | `INTEGRATION` | `PASSED` (`test_proof_autonomy.py` + `AgentRuntimeCore`) | Sandbox + Python 3.10–3.14 CI (`46279200855`) | **`PROVEN`** |

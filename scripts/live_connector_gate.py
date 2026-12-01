@@ -190,6 +190,17 @@ def judge(report: dict[str, Any], result: GateResult) -> GateResult:
         f"server_model={evidence.get('server_model_version')} "
         f"requested_at={evidence.get('requested_at')} sha256={'set' if evidence.get('response_sha256') else 'missing'}",
     )
+    # A provider can reroute a deprecated ID to another model and still answer
+    # 200 (Gemini did this to gemini-2.5-flash on 2026-12-01). The evidence would
+    # then credit a model that never ran, so a reported mismatch fails the gate.
+    # ``None`` (no served model reported, or a router alias) is not judged.
+    matches = evidence.get("served_model_matches")
+    result.check(
+        "served-model-is-requested-model",
+        matches is not False,
+        f"requested={evidence.get('model')} served={evidence.get('server_model_version')} "
+        f"match={'unknown' if matches is None else matches}",
+    )
     result.check(
         "billing-tier-is-free",
         evidence.get("billing_tier") in FREE_TIERS and evidence.get("cost_usd") == 0.0,

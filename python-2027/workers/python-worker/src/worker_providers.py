@@ -48,7 +48,7 @@ def _provider_specs(
             "max_tokens": max_tokens,
         }
 
-    gem_model = env_get(env, "GEMINI_MODEL", "gemini-2.5-flash")
+    gem_model = env_get(env, "GEMINI_MODEL", "gemini-3.5-flash-lite")
     nv_model = env_get(env, "NVIDIA_MODEL", "meta/llama-3.3-70b-instruct")
     groq_model = env_get(env, "GROQ_MODEL", "openai/gpt-oss-20b")
     or_model = env_get(env, "OPENROUTER_MODEL", "openrouter/free")

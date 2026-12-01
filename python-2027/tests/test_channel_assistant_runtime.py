@@ -33,7 +33,7 @@ class _FakeProvider:
 
     def __init__(self, *, text: str = "مرحباً، تفضل.") -> None:
         self.kind = ProviderKind.GEMINI
-        self.model = "gemini-2.5-flash"
+        self.model = "gemini-3.5-flash-lite"
         self.is_remote = True
         self.billing_tier = BillingTier.FREE_TIER
         self._text = text

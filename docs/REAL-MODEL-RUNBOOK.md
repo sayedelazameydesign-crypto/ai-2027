@@ -143,7 +143,7 @@ python3 scripts/compare_benchmarks.py \
 
 ```bash
 gh workflow run real-model.yml                                # يدويًا (ثلاثة مصارف)
-gh workflow run real-model.yml -f model=gemini-2.5-flash      # مصرف محدد
+gh workflow run real-model.yml -f model=gemini-3.5-flash-lite # مصرف محدد
 # أو تلقائيًا عند تغيّر bench/** أو السكربت على main
 ```
 
@@ -152,7 +152,7 @@ gh workflow run real-model.yml -f model=gemini-2.5-flash      # مصرف محد�
 | # | المصرف | المفتاح | النموذج الافتراضي | لماذا مجاني (إثبات) |
 |---|--------|---------|-------------------|---------------------|
 | 1 | OpenRouter | `OPENROUTER_API_KEY` | `openrouter/free` | موجّه مجاني أو معرّف `:free` |
-| 2 | Gemini (OpenAI shim) | `GEMINI_API_KEY` | `gemini-2.5-flash` | `FREE_TIER` في `docs/MODEL-CATALOG.md` |
+| 2 | Gemini (OpenAI shim) | `GEMINI_API_KEY` | `gemini-3.5-flash-lite` | `FREE_TIER` في `docs/MODEL-CATALOG.md` |
 | 3 | NVIDIA NIM | `NVIDIA_API_KEY` | `z-ai/glm-5.3-flash` | `FREE_TIER` في `docs/MODEL-CATALOG.md` |
 
 كل مصرف يُجرَّب بالتناوب حتى ينجح أحدها. نجاح واحد = رقم. فشل الثلاثة = فشل الوظيفة بصوت عالٍ.

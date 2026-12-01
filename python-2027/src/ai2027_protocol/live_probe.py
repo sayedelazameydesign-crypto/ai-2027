@@ -32,6 +32,7 @@ from kernel2027.redaction import redact as kernel_redact
 
 from .ai_providers import HttpJsonResult, HttpxJsonTransport, ProviderError
 from .contracts import BillingTier, PromptRequest, ProviderKind
+from .model_catalog import served_model_matches
 
 MARKER = "PAP-2027-LIVE-OK"
 PROBE_PROMPT = (
@@ -144,6 +145,9 @@ class ProbeEvidence:
     mock: bool
     cost_usd: float | None
     response_headers: dict[str, str]
+    #: False when the server says another model answered (a silent reroute),
+    #: None when it reported no model or the request named a router alias.
+    served_model_matches: bool | None = None
 
     def as_dict(self) -> dict[str, Any]:
         """Return the evidence as plain JSON-ready data."""
@@ -169,6 +173,7 @@ class ProbeEvidence:
             "mock": self.mock,
             "cost_usd": self.cost_usd,
             "response_headers": dict(self.response_headers),
+            "served_model_matches": self.served_model_matches,
         }
 
 
@@ -387,6 +392,7 @@ async def probe(
             )
             source = "response-header" if request_id else "absent"
 
+        server_model = _lookup(payload, _SERVER_MODEL_KEYS)
         evidence = ProbeEvidence(
             provider=provider_name,
             model=model,
@@ -400,7 +406,7 @@ async def probe(
             http_status=recorder.status_code,
             request_id=request_id,
             request_id_source=source,
-            server_model_version=_lookup(payload, _SERVER_MODEL_KEYS),
+            server_model_version=server_model,
             usage=_usage(payload),
             response_sha256=hashlib.sha256(text.encode("utf-8")).hexdigest(),
             response_bytes=len(text.encode("utf-8")),
@@ -409,6 +415,7 @@ async def probe(
             mock=provider.kind.value == "deterministic" or not provider.is_remote,
             cost_usd=0.0 if tier in (BillingTier.FREE_TIER, BillingTier.LOCAL) else None,
             response_headers=dict(recorder.headers),
+            served_model_matches=served_model_matches(model, server_model),
         )
         return ProbeAttempt(provider=provider_name, model=model, status="ok", evidence=evidence)
     finally:

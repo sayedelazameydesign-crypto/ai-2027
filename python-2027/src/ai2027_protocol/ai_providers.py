@@ -164,7 +164,7 @@ class GeminiFreeProvider:
         chosen_model = (
             model.strip()
             if model and model.strip()
-            else _env_or_default("GEMINI_MODEL", "gemini-2.5-flash")
+            else _env_or_default("GEMINI_MODEL", DEFAULT_MODELS[ProviderKind.GEMINI])
         )
         if not _MODEL_PATTERN.fullmatch(chosen_model):
             raise ValueError("Invalid Gemini model identifier")

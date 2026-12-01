@@ -20,12 +20,8 @@ _SECRET_SCRUB_RE = re.compile(
 FREE_MODELS: dict[str, frozenset[str]] = {
     "gemini": frozenset(
         {
-            "gemini-2.5-flash",
+            "gemini-3.5-flash-lite",
             "gemini-2.5-flash-lite",
-            "gemini-2.0-flash",
-            "gemini-2.0-flash-lite",
-            "gemini-1.5-flash",
-            "gemini-1.5-flash-8b",
         }
     ),
     # Only IDs the provider still serves. A retired ID left in this map is how a
@@ -38,6 +34,11 @@ FREE_MODELS: dict[str, frozenset[str]] = {
 
 #: Mirrors ai2027_protocol/model_catalog.py (a Worker cannot import the package).
 RETIRED_MODELS: dict[str, dict[str, str]] = {
+    "gemini": {
+        "gemini-2.5-flash": "gemini-3.5-flash-lite",
+        "gemini-2.0-flash": "gemini-3.5-flash-lite",
+        "gemini-2.0-flash-lite": "gemini-3.5-flash-lite",
+    },
     "nvidia": {
         "meta/llama-3.1-8b-instruct": "meta/llama-3.3-70b-instruct",
     },

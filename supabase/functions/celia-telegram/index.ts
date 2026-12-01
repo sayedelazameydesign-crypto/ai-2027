@@ -578,7 +578,7 @@ const MAX_OUTPUT_TOKENS = 1024;
 
 export function geminiProvider(env: Env, fetchFn: Fetch = fetch): Provider {
   const key = (env("GEMINI_API_KEY") || "").trim();
-  const model = (env("GEMINI_MODEL") || "gemini-2.5-flash").trim();
+  const model = (env("GEMINI_MODEL") || "gemini-3.5-flash-lite").trim();
   return {
     name: "gemini",
     configured: () => !!key && MODEL_ID.test(model) && /flash/.test(model),

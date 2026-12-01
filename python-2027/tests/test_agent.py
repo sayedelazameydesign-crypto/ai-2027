@@ -28,7 +28,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 
 class _ScriptedJsonLlmProvider:
     kind = ProviderKind.GEMINI
-    model = "gemini-2.5-flash"
+    model = "gemini-3.5-flash-lite"
     is_remote = True
     billing_tier = BillingTier.FREE_TIER
 

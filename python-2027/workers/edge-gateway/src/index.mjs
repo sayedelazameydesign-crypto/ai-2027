@@ -1,16 +1,17 @@
 const MAX_BODY_BYTES = 32_768;
 const PUBLIC_READ_ROUTES = new Set(["/health", "/v1/protocol"]);
 const GEMINI_FREE_MODELS = new Set([
-  "gemini-2.5-flash",
+  "gemini-3.5-flash-lite",
   "gemini-2.5-flash-lite",
-  "gemini-2.0-flash",
-  "gemini-2.0-flash-lite",
-  "gemini-1.5-flash",
-  "gemini-1.5-flash-8b",
 ]);
 // Only IDs NVIDIA still serves. meta/llama-3.1-8b-instruct answers HTTP 410 Gone.
 const NVIDIA_FREE_MODELS = new Set(["meta/llama-3.3-70b-instruct"]);
 const RETIRED_MODELS = {
+  gemini: {
+    "gemini-2.5-flash": "gemini-3.5-flash-lite",
+    "gemini-2.0-flash": "gemini-3.5-flash-lite",
+    "gemini-2.0-flash-lite": "gemini-3.5-flash-lite",
+  },
   nvidia: { "meta/llama-3.1-8b-instruct": "meta/llama-3.3-70b-instruct" },
   groq: {
     "llama-3.1-8b-instant": "openai/gpt-oss-20b",
@@ -361,7 +362,7 @@ export async function handleGatewayFetch(
   let unknownBlocked = 0;
 
   if (allowRemote && env.GEMINI_API_KEY && !String(env.GEMINI_API_KEY).includes("placeholder")) {
-    const model = String(env.GEMINI_MODEL || "").trim() || "gemini-2.5-flash";
+    const model = String(env.GEMINI_MODEL || "").trim() || "gemini-3.5-flash-lite";
     const budget = classifyGatewayModel("gemini", model, env);
     if (budget.billingTier === "unknown_cost" && maxSpend <= 0) {
       unknownBlocked += 1;

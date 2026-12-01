@@ -61,8 +61,8 @@ FREE_PROVIDERS = {
         "endpoint": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
         "key_env": "GEMINI_API_KEY",
         "model_env": "GEMINI_MODEL",
-        "default_model": "gemini-2.5-flash",
-        "free_models": ("gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"),
+        "default_model": "gemini-3.5-flash-lite",
+        "free_models": ("gemini-3.5-flash-lite", "gemini-2.5-flash-lite"),
     },
     "groq": {
         # 30 requests/min, 1,000/day, 200,000 tokens/day on the free plan
