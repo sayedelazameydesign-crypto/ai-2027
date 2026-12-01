@@ -96,7 +96,7 @@
       "summary": "Async multi-provider router enforcing $0 default spend, UNKNOWN_COST blocking, circuit breaking, and deterministic offline fallback.",
       "implementation_status": "IMPLEMENTED",
       "proof_level": "INTEGRATION",
-      "claim_status": "STALE",
+      "claim_status": "PROVEN",
       "source": {
         "branch": "main",
         "paths": [
@@ -109,19 +109,19 @@
           "python-2027/src/ai2027_protocol/budget.py",
           "python-2027/src/ai2027_protocol/ai_providers.py"
         ],
-        "pull_request": 215
+        "pull_request": 225
       },
       "verification": {
         "verification_check_id": "CHK-PY27-PROTOCOL-CI",
-        "verified_commit_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
-        "workflow_run_id": "46279200855",
-        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200855",
-        "run_head_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "verified_commit_sha": "85b19ecf6daffd7ceab7715eb695bc0a46e2417e",
+        "workflow_run_id": "46611075522",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46611075522",
+        "run_head_sha": "85b19ecf6daffd7ceab7715eb695bc0a46e2417e",
         "result": "passed",
-        "test_count": 1239,
-        "verified_at": "2026-11-29",
-        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
-        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+        "test_count": 1411,
+        "verified_at": "2026-12-01",
+        "evidence_artifact_path": "docs/evidence/reports/2026-12-01-py27-router-reanchor-verification.json",
+        "evidence_artifact_sha256": "54be1d15bc2a521db00738639bc587287dd0785337223d08af39cbce2b9d9a61"
       },
       "test_environment": {
         "surface": "github_actions_ubuntu_and_local_sandbox",

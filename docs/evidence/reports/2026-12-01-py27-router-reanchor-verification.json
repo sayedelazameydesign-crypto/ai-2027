@@ -1,0 +1,81 @@
+{
+  "report_id": "EVIDENCE-PY27-ROUTER-REANCHOR-2026-12-01",
+  "generated_at": "2026-12-01T09:10:00Z",
+  "repository": "sayedelazameydesign-crypto/ai-2027",
+  "baseline_branch": "main",
+  "baseline_commit_sha": "85b19ecf6daffd7ceab7715eb695bc0a46e2417e",
+  "purpose": "Re-anchor CAP-PY27-ROUTER-001 after PR #225 (budget.py / ai_providers.py: Gemini default migrated off retired gemini-2.5-flash) invalidated the 661b656 anchor under the zero-drift policy.",
+  "pull_requests_summary": {
+    "merged": [225],
+    "merge_method": "squash",
+    "previous_router_anchor_sha": "661b656b8630b299c6fc915d24ffceda2c79da70"
+  },
+  "github_actions_runs_on_main": [
+    {
+      "workflow_name": "Python 2027 Protocol CI",
+      "workflow_file": ".github/workflows/python-2027.yml",
+      "run_id": "46611075522",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46611075522",
+      "head_sha": "85b19ecf6daffd7ceab7715eb695bc0a46e2417e",
+      "conclusion": "success",
+      "created_at": "2026-12-01T08:53:12Z"
+    },
+    {
+      "workflow_name": "Evidence-First CI",
+      "workflow_file": ".github/workflows/ci.yml",
+      "run_id": "46611075711",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46611075711",
+      "head_sha": "85b19ecf6daffd7ceab7715eb695bc0a46e2417e",
+      "conclusion": "success",
+      "created_at": "2026-12-01T08:53:12Z"
+    },
+    {
+      "workflow_name": "Project Memory & Evidence Verification",
+      "workflow_file": ".github/workflows/evidence-verification.yml",
+      "run_id": "46611075684",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46611075684",
+      "head_sha": "85b19ecf6daffd7ceab7715eb695bc0a46e2417e",
+      "conclusion": "success",
+      "created_at": "2026-12-01T08:53:12Z"
+    },
+    {
+      "workflow_name": "Fleet 2027 · durable agents",
+      "workflow_file": ".github/workflows/fleet-2027.yml",
+      "run_id": "46611075516",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46611075516",
+      "head_sha": "85b19ecf6daffd7ceab7715eb695bc0a46e2417e",
+      "conclusion": "success",
+      "created_at": "2026-12-01T08:53:12Z"
+    },
+    {
+      "workflow_name": "CodeQL",
+      "workflow_file": ".github/workflows/codeql.yml",
+      "run_id": "46611075578",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46611075578",
+      "head_sha": "85b19ecf6daffd7ceab7715eb695bc0a46e2417e",
+      "conclusion": "success",
+      "created_at": "2026-12-01T08:53:12Z"
+    },
+    {
+      "workflow_name": "Gemini live smoke check",
+      "workflow_file": ".github/workflows/gemini-live-check.yml",
+      "run_id": "46611180435",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46611180435",
+      "head_sha": "85b19ecf6daffd7ceab7715eb695bc0a46e2417e",
+      "event": "workflow_dispatch",
+      "conclusion": "success",
+      "created_at": "2026-12-01T08:53:52Z",
+      "note": "Owner-dispatched on main. The skip path (no GEMINI_API_KEY) always emits a ::notice annotation; the job has zero annotations, so the script exited 0 (live call succeeded). Inferred from the API: the job log and step summary are not readable from the sandbox. The served model is not recorded here."
+    }
+  ],
+  "local_measured_suites": {
+    "python_2027_pytest": {
+      "commit_tree": "85b19ecf6daffd7ceab7715eb695bc0a46e2417e",
+      "passed": 1411,
+      "subtests_passed": 37,
+      "failed": 0,
+      "coverage_percent": 92.21,
+      "note": "Measured in the sandbox on a tree identical to main@85b19ec (byte-identical to PR #225 head cc123a7). CI job logs are served from blob.core.windows.net, which is outside the sandbox network allowlist, so the CI-side test count could not be read; CI run conclusions above are from the GitHub API."
+    }
+  }
+}
