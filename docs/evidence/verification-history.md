@@ -4,6 +4,16 @@ Append-only ledger of major repository verification milestones. Older snapshots 
 
 ---
 
+## `2026-12-01` — Promote `CAP-SUPABASE-EDGE-001` (`DECLARED` → `PROVEN` `PRODUCTION`, `24 PROVEN · 3 DECLARED · 0 STALE`)
+
+- **Report Artifact:** [`docs/evidence/reports/2026-12-01-supabase-edge-vault-live-verification.json`](reports/2026-12-01-supabase-edge-vault-live-verification.json)
+- **Context:** Promoted `CAP-SUPABASE-EDGE-001` from `DECLARED` (`PARTIAL` / `UNIT`) to `PROVEN` (`IMPLEMENTED` / `PRODUCTION`, `LIVE_STATE_COUPLED`, `max_age_days: 7`, `24 PROVEN · 3 DECLARED · 0 STALE · 1 SIMULATED · 1 FAILED`) anchored to live GitHub Actions OIDC Vault sync run [`46715948159`](https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46715948159) on `main @ e4b2859ce97b0484b6c74c5221afd9ce5f8dccef` (`PR #238`), alongside `Evidence-First CI` [`46707435227`](https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46707435227) (`73` Deno + PGlite SQL RPC tests), `Project Memory & Evidence Verification` [`46707435044`](https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46707435044), `CodeQL` [`46707435031`](https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46707435031), and `Ember beat` [`46711107344`](https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46711107344) with zero code drift on `supabase/`.
+- **Measured Highlights:**
+  - `supabase-secret-sync.yml` (`46715948159`) authenticated via live GitHub OIDC against `/ycloud-webhook/import-secrets` (HTTP `200`), verified SHA-256 Vault secret digests across all `7` Vault secrets (`ai2027/AI2027_WHATSAPP_WEBHOOK`, `ai2027/CELIA_TELEGRAM_TOKEN`, `ai2027/GEMINI_API_KEY`, `ai2027/GROQ_API_KEY`, `ai2027/NVIDIA_API_KEY`, `ai2027/OPENROUTER_API_KEY`, `ai2027/YCLOUD_WEBHOOK_SECRET`), and verified live `/celia-telegram/healthz` HTTP `200` (`token_source: "vault"`, `providers: 4`).
+  - Live `CELIA_WEBHOOK=on` (`shadow`) cutover on `ai-2027-24x7` (`ziaedqqhvsmcwcmlbcpi`): `GET /celia-telegram/setup` (`pg_net` `1065` → HTTP `200`, `bot: "@CeliaFashionBot"`, `webhook_actual: "celia"`, `store: true`, `relay: true`), `GET /celia-telegram/healthz` (`pg_net` `1066` → HTTP `200`, `ok: true`), `GET /ycloud-webhook/healthz` (`pg_net` `1070` → HTTP `200`), and `GET /ycloud-webhook/status` (`pg_net` `1071` → HTTP `200`, `chain.ok: true` across `994` rows, `last_24h` `288/288` pass, `0` fail). Scheduled relay consumer (`approval-bot.yml --mode run`) remains honestly separated as `FAILED` in `CAP-BOT-SCHEDULED-001`.
+
+---
+
 ## `2026-12-01` — Re-anchor `CAP-PAGES-PUBLIC-HTTP-001` (`STALE` → `PROVEN`, `23 PROVEN · 0 STALE`) & Deploy `celia_memory_apply` + `celia-telegram v5` on `ai-2027-24x7`
 
 - **Report Artifact:** [`docs/evidence/reports/2026-12-01-pages-egress-and-supabase-verification.json`](reports/2026-12-01-pages-egress-and-supabase-verification.json)

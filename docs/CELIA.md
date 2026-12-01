@@ -51,7 +51,7 @@
 | الهوية والشخصية | **PROVEN** (offline) | `tests/test_celia_persona.py` |
 | Telegram — محادثة | **PROVEN live** | تشغيل `mode=assistant`: `result=replied provider=gemini tier=free_tier cost_usd=0.00` |
 | Telegram — دائم | جاهز، ينتظر دمج #204 + `AI2027_ASSISTANT_ENABLED=1` | `docs/CHANNEL-ASSISTANT.md` §11 |
-| Telegram — **بوت واحد متكامل، فوري + أنيميشن** (Supabase Edge) | @CeliaFashionBot نفسه عبر `celia-telegram` (v4: relay + ظل افتراضي + أسرار من Vault)؛ ينتظر تشغيل مزامنة الأسرار بعد الدمج | `index_test.ts` (44) · `tests/test_celia_relay.py` · `TestIntegratedBotCycle` · `TestRollbackDrainsTheQueue` · §2.2 |
+| Telegram — **بوت واحد متكامل، فوري + أنيميشن** (Supabase Edge) | **PROVEN** (`PRODUCTION` — وضع الظل): @CeliaFashionBot عبر `celia-telegram` (v5 منشورة + هجرة `20261201173352` `celia_memory_apply` + 7 أسرار في Vault عبر `46715948159` + `CELIA_WEBHOOK=on` + `webhook_actual: celia` + `providers: 4`)؛ الرد الفوري مقفل خلف `CELIA_CHAT=instant` | `index_test.ts` (44) · `tests/test_celia_relay.py` · `46715948159` · `healthz`/`setup` HTTP 200 · §2.2 |
 | WhatsApp — مسودات | **PROVEN** offline (مسار VM) | `scripts/test_free_stack_assistant.py` |
 | WhatsApp — إرسال بعد الموافقة | **غير موجود** في أي مسار (VM أو Supabase) | — |
 | الذاكرة قصيرة المدى | آخر 8 دورات من المحادثة (ملف حالة البوت) | `channel_assistant_runtime.SnapshotConversationStore` |
@@ -210,19 +210,14 @@ approval-bot (كل 5 د) ──POST /relay {updates, offset, owners}──▶ ا
 
 | نقطة تفتيش | الفعل | التحقق | التراجع (وزمنه) |
 |---|---|---|---|
-| 0 ✅ | الهجرات `…0400` و`…0500` + نشر الدالتين | `healthz`: `chat: shadow`, `store: true`, `token_source: none` | لا أثر على البوت |
-| 1 | (بعد الشرط المسبق، تدوير مفتاح Google، دمج #204، والـEnvironment) تشغيل **«Sync webhook secrets to Supabase Vault»** على `main` (يعمل من `main` فقط) | جدول التشغيل: `celia-telegram uses Vault · Telegram accepted it` و`free provider(s) configured`؛ `healthz`: `token_source: vault`, `webhook_actual: none` | لا شيء لتراجعه: بلا webhook لا تصل الدالة أي رسالة |
-| 2 | **الظل:** `CELIA_WEBHOOK=on` ثم `/setup` (**بعد الدمج حصراً**) | `webhook_actual: celia`؛ سجل الدورة `stage=transport updates=relay`؛ لا 409 في مسار الدورة | `CELIA_WEBHOOK=off` + `/setup` — **الدورة التالية (≤ 5 دقائق)** |
+| 0 ✅ | الهجرات `…0400` و`…0500` و`20261201173352` (`celia_memory_apply`) + نشر الدالتين (`celia-telegram` v5 · `ycloud-webhook` v8) | `healthz`: `chat: shadow`, `store: true`, `token_source: vault`, `providers: 4` | لا أثر على البوت |
+| 1 ✅ | تشغيل **«Sync webhook secrets to Supabase Vault»** على `main` (`46715948159` على `e4b2859`) | جدول التشغيل: `celia-telegram uses Vault · Telegram accepted it` و`4 free provider(s) configured` (`7` أسرار في Vault) | لا شيء لتراجعه: بلا webhook لا تصل الدالة أي رسالة |
+| 2 ✅ | **الظل:** `CELIA_WEBHOOK=on` ثم `/setup` (`pg_net` `1065` ← HTTP `200`) | `webhook_actual: celia`، `chat: shadow`، `store: true`، `relay: true`؛ بانتظار إتمام أسرار الورقة في `celia-runtime` لـ`approval-bot.yml` | `CELIA_WEBHOOK=off` + `/setup` — **الدورة التالية (≤ 5 دقائق)** |
 | 3 | فحص الموافقات الحي — **ضغطة حقيقية** | إشعار «وصلت» فوري ← الصف `granted` + `granted=1` في سجل الدورة | نفسه (≤ 5 دقائق) |
-| 4 | **القطع:** `CELIA_CHAT=instant` — **بوابات:** (1) ضغطة حقيقية في 3 عادت `granted` · (2) Environment `celia-runtime` مقصورة على `main` والأسرار الستة منقولة إليها (أو قبول مكتوب) · (3) مفتاح Google مُدوَّر أو مؤكَّد أنه ليس `AIzaSyA_…` (قبل الخطوة 1) · (4) celia-telegram v5 منشورة (أو ملاحظة مكتوبة بتكافؤ v4) · `providers ≥ 1` | رد فوري بالأنيميشن؛ `/memory` يعرض ما حفظته الدورة | حذف `CELIA_CHAT` — **فوري** (الطلب التالي) |
+| 4 | **القطع:** `CELIA_CHAT=instant` — **بوابات:** (1) ضغطة حقيقية في 3 عادت `granted` · (2) Environment `celia-runtime` مقصورة على `main` والأسرار الستة منقولة إليها (أو قبول مكتوب) · (3) مفتاح Google مُدوَّر أو مؤكَّد أنه ليس `AIzaSyA_…` (قبل الخطوة 1) · (4) celia-telegram v5 منشورة ✅ · `providers ≥ 1` (`4` ✅) | رد فوري بالأنيميشن؛ `/memory` يعرض ما حفظته الدورة | حذف `CELIA_CHAT` — **فوري** (الطلب التالي) |
 | 5 | تجميد الورقة | لا كتابة على تبويب `celia_memory` (مضمون بالكود) | إزالة الـwebhook يعيد مسار الورقة القديم |
 
-**الحي مقابل المُلتزَم (celia-telegram):** الحي v4، والمُلتزَم يختلف عنه في سطر واحد فقط: تسمية `token_source` للتوكن المأخوذ من أسرار
-الدالة (`env` ⇐ `function_secret`). **ملاحظة تكافؤ (بوابة 4·4):** هذه الحالة لا تقع على أي مسار مستعمل — المسار المعتمد Vault
-(`token_source: vault` متطابقة في v4 وv5)، وقبل المزامنة `none` (متطابقة). لا يقرأ أي كود التسمية `env`
-(`supabase_secret_sync.py` يشترط `vault` حرفياً). **قيد الموصل:** `get_edge_function` يعيد رأس الملف وذيله فقط، فلا يمكن التحقق
-بايتاً ببايت من أي نشر عبره (ولا من v4 نفسها: تحققها كان بالسلوك — المسارات والرسائل — لا بالمحتوى). لذلك تُنشر v5 **مع أول تغيير
-غير تجميلي للدالة** (#206)، ومعها بصمة ذاتية في `healthz` (تجزئة SPEC + نواتج متجهات التكافؤ، محسوبة مسبقاً من Python) تجعل
+**الحي مقابل المُلتزَم (celia-telegram):** نُشرت **v5** حياً على مشروع `ai-2027-24x7` (`ziaedqqhvsmcwcmlbcpi`) بعد دمج `#206` و`#238`، مع هجرة `20261201173352` (`celia_memory_apply`) ومزامنة Vault (`46715948159`)، فتطابق المنشور والمُلتزَم في `token_source: vault` ومسارات `/relay` (`memory_apply`) و`/setup` و`/healthz`. **قيد الموصل التاريخي:** `get_edge_function` يعيد رأس الملف وذيله فقط، لذلك أُضيفت بصمة ذاتية في `healthz` (تجزئة SPEC + نواتج متجهات التكافؤ، محسوبة مسبقاً من Python) تجعل
 مطابقة المنشور للمُلتزَم قابلة للفحص حياً.
 
 **سلسلة التوريد (من يقرأ توكن سيليا في GitHub):** `SUPABASE_ACCESS_TOKEN` **غير مستعمل في أي workflow** (مسودة PAT أُلغيت قبل
