@@ -205,8 +205,8 @@ class ModelProvider(ABC):
 
 | المزود | `.env` |
 |--------|--------|
-| **Gemini مجاني** | `MODEL_PROVIDER=gemini` `GEMINI_API_KEY=...` `GEMINI_MODEL=gemini-2.5-flash` |
-| **NVIDIA NIM** | `MODEL_PROVIDER=openai` `OPENAI_BASE_URL=https://integrate.api.nvidia.com/v1` `NVIDIA_API_KEY=...` `OPENAI_MODEL=meta/llama-3.3-70b-instruct` |
+| **Gemini مجاني** | `MODEL_PROVIDER=gemini` `GEMINI_API_KEY=...` `GEMINI_MODEL=gemini-3.5-flash-lite` |
+| **NVIDIA NIM** | `MODEL_PROVIDER=openai` `OPENAI_BASE_URL=https://integrate.api.nvidia.com/v1` `NVIDIA_API_KEY=...` `OPENAI_MODEL=z-ai/glm-5.3-flash` |
 | OpenAI | `OPENAI_BASE_URL=https://api.openai.com/v1` `OPENAI_API_KEY=...` |
 | Ollama | `OPENAI_BASE_URL=http://localhost:11434/v1` `OPENAI_API_KEY=ollama` |
 | بلا مفتاح | `MODEL_PROVIDER=mock` |
@@ -215,7 +215,7 @@ class ModelProvider(ABC):
 ```python
 from nimna import build_agent, Settings
 from nimna.providers.openai_compat import OpenAICompatibleProvider
-agent = build_agent(Settings.from_env(), provider=OpenAICompatibleProvider(api_key="...", base_url="https://integrate.api.nvidia.com/v1", model="meta/llama-3.3-70b-instruct"))
+agent = build_agent(Settings.from_env(), provider=OpenAICompatibleProvider(api_key="...", base_url="https://integrate.api.nvidia.com/v1", model="z-ai/glm-5.3-flash"))
 print(agent.run("لخص الملفات").reply)
 ```
 Gemini يعيد المحاولة تلقائياً عند 429 بتراجع أسي (3 محاولات). عطّل المراجع إذا ضاقت الحصة: `AGENT_VERIFY=false`.
@@ -325,7 +325,7 @@ docker compose --profile computer up -d desktop    # سطح مكتب معزول 
 | `AGENT_MAX_RESPONSE_TOKENS` | 4096 | سقف توكن |
 | `COST_GUARD_ENABLED` / `COST_GUARD_HARD` | true / true | بوابة تكلفة قبل طلب النموذج |
 | `MAX_SPEND_USD` | 0 | الحد الصلب الافتراضي؛ unknown/paid يُحظر. القيمة الموجبة سقف **لعمر العملية** (دفتر في الذاكرة يُصفَّر عند كل إعادة تشغيل/نشر) — ليست حداً شهرياً أو على الحساب |
-| `GEMINI_FREE_TIER_MODELS` | `gemini-2.5-flash` | نماذج Gemini المُعلَنة مجانية؛ أي `GEMINI_MODEL` آخر مع `MAX_SPEND_USD=0` يرفض الإقلاع (`CostPolicyError`) |
+| `GEMINI_FREE_TIER_MODELS` | `gemini-3.5-flash-lite,gemini-2.5-flash-lite` | نماذج Gemini المُعلَنة مجانية؛ أي `GEMINI_MODEL` آخر مع `MAX_SPEND_USD=0` يرفض الإقلاع (`CostPolicyError`) |
 | `MODEL_COST_*_USD_PER_1K` | — | أسعار المزود المدفوع المعلنة صراحة |
 | `AGENT_MAX_CONSECUTIVE_FAILURES` | 5 | توقف بعد أخطاء متتالية |
 | `AGENT_MAX_SKILLS` | 3 | مهارات/طلب |

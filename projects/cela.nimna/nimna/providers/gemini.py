@@ -36,7 +36,7 @@ def _as_response_dict(content: str) -> dict[str, Any]:
 class GeminiProvider(ModelProvider):
     name = "gemini"
 
-    def __init__(self, api_key: str, model: str = "gemini-2.5-flash", *,
+    def __init__(self, api_key: str, model: str = "gemini-3.5-flash-lite", *,
                  temperature: float = 0.2, timeout: float = 120.0):
         if not api_key:
             raise ProviderError(

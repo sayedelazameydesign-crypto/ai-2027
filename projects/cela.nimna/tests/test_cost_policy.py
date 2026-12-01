@@ -19,7 +19,7 @@ from types import SimpleNamespace
 import pytest
 
 from nimna.api.app import create_app
-from nimna.config import DEFAULT_GEMINI_FREE_TIER_MODELS, Settings
+from nimna.config import DEFAULT_GEMINI_FREE_TIER_MODELS, RETIRED_MODELS, Settings
 from nimna.models import (
     BudgetExceededError,
     CostGuard,
@@ -38,7 +38,7 @@ def _settings(**overrides) -> SimpleNamespace:
     """Duck-typed settings, the way ModelRegistry/CostGuard consume them."""
     base = dict(
         provider="gemini",
-        model_name="gemini-2.5-flash",
+        model_name="gemini-3.5-flash-lite",
         max_spend_usd=0.0,
         cost_guard_enabled=True,
         cost_guard_hard=True,
@@ -56,8 +56,11 @@ def _settings(**overrides) -> SimpleNamespace:
 # ---------------------------------------------------------------------------
 
 def test_default_declaration_is_exactly_the_shipped_model():
-    assert DEFAULT_GEMINI_FREE_TIER_MODELS == ("gemini-2.5-flash",)
-    assert Settings.from_env(env_file=None).gemini_free_tier_models == ["gemini-2.5-flash"]
+    assert DEFAULT_GEMINI_FREE_TIER_MODELS == ("gemini-3.5-flash-lite", "gemini-2.5-flash-lite")
+    assert Settings.from_env(env_file=None).gemini_free_tier_models == [
+        "gemini-3.5-flash-lite",
+        "gemini-2.5-flash-lite",
+    ]
 
 
 def test_declared_gemini_model_is_zero_cost():
@@ -76,14 +79,14 @@ def test_undeclared_gemini_model_is_unknown_pricing_not_free():
 
 def test_extending_the_declaration_makes_the_model_free():
     settings = _settings(model_name="gemini-2.5-pro",
-                         gemini_free_tier_models=["gemini-2.5-flash", "gemini-2.5-pro"])
+                         gemini_free_tier_models=["gemini-3.5-flash-lite", "gemini-2.5-pro"])
     profile = ModelRegistry.for_settings(settings).list()[0]
     assert profile.cost.zero_cost is True
 
 
-@pytest.mark.parametrize("model_id", ["models/gemini-2.5-flash", " Gemini-2.5-Flash ", "GEMINI-2.5-FLASH"])
+@pytest.mark.parametrize("model_id", ["models/gemini-3.5-flash-lite", " Gemini-3.5-Flash-Lite ", "GEMINI-3.5-FLASH-LITE"])
 def test_declaration_matching_normalises_prefix_case_and_whitespace(model_id):
-    assert normalise_model_id(model_id) == "gemini-2.5-flash"
+    assert normalise_model_id(model_id) == "gemini-3.5-flash-lite"
     profile = ModelRegistry.for_settings(_settings(model_name=model_id)).list()[0]
     assert profile.cost.zero_cost is True
 
@@ -100,10 +103,10 @@ def test_mock_provider_stays_zero_cost_regardless_of_model_id():
 
 
 def test_env_list_parsing_for_free_tier_models(monkeypatch):
-    monkeypatch.setenv("GEMINI_FREE_TIER_MODELS", " gemini-2.5-flash , gemini-2.5-pro ,, ")
-    assert Settings.from_env(env_file=None).gemini_free_tier_models == ["gemini-2.5-flash", "gemini-2.5-pro"]
+    monkeypatch.setenv("GEMINI_FREE_TIER_MODELS", " gemini-3.5-flash-lite , gemini-2.5-pro ,, ")
+    assert Settings.from_env(env_file=None).gemini_free_tier_models == ["gemini-3.5-flash-lite", "gemini-2.5-pro"]
     monkeypatch.setenv("GEMINI_FREE_TIER_MODELS", "   ")
-    assert Settings.from_env(env_file=None).gemini_free_tier_models == ["gemini-2.5-flash"]
+    assert Settings.from_env(env_file=None).gemini_free_tier_models == list(DEFAULT_GEMINI_FREE_TIER_MODELS)
 
 
 # ---------------------------------------------------------------------------
@@ -209,7 +212,7 @@ def test_boot_refuses_undeclared_model_before_constructing_fastapi(monkeypatch, 
 
 def test_boot_proceeds_once_the_model_is_declared(monkeypatch, tmp_path):
     _production_gemini_env(monkeypatch, tmp_path, "gemini-2.5-pro")
-    monkeypatch.setenv("GEMINI_FREE_TIER_MODELS", "gemini-2.5-flash,gemini-2.5-pro")
+    monkeypatch.setenv("GEMINI_FREE_TIER_MODELS", "gemini-3.5-flash-lite,gemini-2.5-pro")
     app = create_app(Settings.from_env(env_file=None))
     status = app.state.agent.cost_guard.status()
     assert status["model"] == "gemini-2.5-pro"
@@ -230,7 +233,7 @@ def test_boot_proceeds_with_an_explicit_budget_instead(monkeypatch, tmp_path):
 
 def test_shipped_default_model_still_boots_under_zero_budget(monkeypatch, tmp_path):
     """Regression guard for the live deployment's exact configuration."""
-    _production_gemini_env(monkeypatch, tmp_path, "gemini-2.5-flash")
+    _production_gemini_env(monkeypatch, tmp_path, "gemini-3.5-flash-lite")
     app = create_app(Settings.from_env(env_file=None))
     assert app.state.agent.cost_guard.status()["zero_cost_profile"] is True
 
@@ -251,3 +254,41 @@ def test_nimna_serve_exits_2_for_undeclared_model(tmp_path):
     assert "refusing to start" in proc.stderr
     assert "GEMINI_FREE_TIER_MODELS" in proc.stderr
     assert FAKE_GEMINI_KEY not in proc.stdout + proc.stderr
+
+
+# ---------------------------------------------------------------------------
+# retired models: refused at boot whatever the budget or declaration says
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("model_id", sorted(RETIRED_MODELS))
+def test_no_shipped_default_is_retired(model_id):
+    assert normalise_model_id(model_id) not in {normalise_model_id(m) for m in DEFAULT_GEMINI_FREE_TIER_MODELS}
+    settings = Settings()
+    assert normalise_model_id(settings.gemini_model) != model_id
+    assert normalise_model_id(settings.openai_model) != model_id
+
+
+@pytest.mark.parametrize("model_id", ["gemini-2.5-flash", "models/Gemini-2.0-Flash"])
+def test_retired_gemini_refuses_boot_even_when_declared_free(model_id):
+    """Google auto-routes a retired id to another model: a 'free' declaration must not hide that."""
+    settings = _settings(model_name=model_id, gemini_free_tier_models=[model_id])
+    with pytest.raises(CostPolicyError, match=r"retired on 20\d\d-\d\d-\d\d.*gemini-3\.5-flash-lite"):
+        CostGuard.from_settings(settings)
+
+
+def test_retired_nvidia_refuses_boot_even_with_a_budget():
+    settings = _settings(
+        provider="openai",
+        model_name="meta/llama-3.3-70b-instruct",
+        model_cost_input_usd_per_1k=0.001,
+        model_cost_output_usd_per_1k=0.001,
+        max_spend_usd=5.0,
+    )
+    with pytest.raises(CostPolicyError, match="2026-08-26.*z-ai/glm-5.3-flash"):
+        CostGuard.from_settings(settings)
+
+
+def test_retired_model_refuses_boot_even_with_the_guard_disabled():
+    settings = _settings(model_name="gemini-2.5-flash", cost_guard_enabled=False)
+    with pytest.raises(CostPolicyError, match="retired"):
+        CostGuard.from_settings(settings)

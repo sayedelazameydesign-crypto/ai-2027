@@ -118,7 +118,25 @@ def _key_source(primary: str, fallback: str) -> tuple[str | None, str | None]:
 # process refuses to boot (CostPolicyError) instead of silently blocking every
 # request.  Extend with GEMINI_FREE_TIER_MODELS (comma-separated) — doing so is
 # an explicit statement that the model is free on *your* provider account.
-DEFAULT_GEMINI_FREE_TIER_MODELS: tuple[str, ...] = ("gemini-2.5-flash",)
+DEFAULT_GEMINI_FREE_TIER_MODELS: tuple[str, ...] = ("gemini-3.5-flash-lite", "gemini-2.5-flash-lite")
+
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+# NVIDIA NIM free endpoint; the base URL below defaults to NVIDIA.
+DEFAULT_OPENAI_MODEL = "z-ai/glm-5.3-flash"
+
+# Model ids the provider has shut down: (retired_on, replacement).
+# Mirrors python-2027/src/ai2027_protocol/model_catalog.py.  A retired Gemini
+# id is silently auto-routed by Google to another model, and a retired NVIDIA id
+# answers HTTP 410, so the runtime refuses to boot on one (CostGuard) and the
+# deploy gate (scripts/check_fastapi_cloud_link.py) rejects it before shipping.
+# Sources: ai.google.dev/gemini-api/docs/deprecations; NVIDIA NIM HTTP 410.
+RETIRED_MODELS: dict[str, tuple[str, str]] = {
+    "gemini-2.5-flash": ("2026-12-01", "gemini-3.5-flash-lite"),
+    "gemini-2.0-flash": ("2026-06-01", "gemini-3.5-flash-lite"),
+    "gemini-2.0-flash-lite": ("2026-06-01", "gemini-3.5-flash-lite"),
+    "meta/llama-3.3-70b-instruct": ("2026-08-26", "z-ai/glm-5.3-flash"),
+    "meta/llama-3.1-8b-instruct": ("2026-08-26", "z-ai/glm-5.3-flash"),
+}
 
 
 @dataclass
@@ -129,11 +147,11 @@ class Settings:
     provider: str = "gemini"  # gemini | openai | mock
     gemini_api_key: str | None = None
     gemini_key_source: str | None = None  # which env var supplied it
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = DEFAULT_GEMINI_MODEL
     openai_base_url: str = "https://integrate.api.nvidia.com/v1"
     openai_api_key: str | None = None
     openai_key_source: str | None = None
-    openai_model: str = "meta/llama-3.3-70b-instruct"
+    openai_model: str = DEFAULT_OPENAI_MODEL
     temperature: float = 0.2
     request_timeout: float = 120.0
     # token budget forwarded to the model (where the provider supports it)
@@ -245,13 +263,12 @@ class Settings:
             provider=(_env("MODEL_PROVIDER", "gemini") or "gemini").lower(),
             gemini_api_key=gemini_key,
             gemini_key_source=gemini_src,
-            gemini_model=_env("GEMINI_MODEL", "gemini-2.5-flash") or "gemini-2.5-flash",
+            gemini_model=_env("GEMINI_MODEL", DEFAULT_GEMINI_MODEL) or DEFAULT_GEMINI_MODEL,
             openai_base_url=_env("OPENAI_BASE_URL", "https://integrate.api.nvidia.com/v1")
             or "https://integrate.api.nvidia.com/v1",
             openai_api_key=openai_key,
             openai_key_source=openai_src,
-            openai_model=_env("OPENAI_MODEL", "meta/llama-3.3-70b-instruct")
-            or "meta/llama-3.3-70b-instruct",
+            openai_model=_env("OPENAI_MODEL", DEFAULT_OPENAI_MODEL) or DEFAULT_OPENAI_MODEL,
             temperature=_env_float("MODEL_TEMPERATURE", 0.2),
             request_timeout=_env_float("MODEL_TIMEOUT", 120.0),
             max_response_tokens=_env_int("AGENT_MAX_RESPONSE_TOKENS", 4096),

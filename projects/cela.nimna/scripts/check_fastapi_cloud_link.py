@@ -66,8 +66,8 @@ def _norm_model(model_id: object) -> str:
     return text[len("models/"):] if text.startswith("models/") else text
 
 
-def _default_free_tier_models() -> set[str]:
-    """Code default of GEMINI_FREE_TIER_MODELS.
+def _config_attr(name: str, fallback: object) -> object:
+    """Read one constant from `nimna/config.py`.
 
     `nimna/config.py` is stdlib-only, so it is loaded standalone (not via the
     `nimna` package) — the gate must keep working with just PyYAML installed.
@@ -79,10 +79,21 @@ def _default_free_tier_models() -> set[str]:
         # dataclasses resolve string annotations through sys.modules[__name__]
         sys.modules[spec.name] = module
         spec.loader.exec_module(module)
-        declared = getattr(module, "DEFAULT_GEMINI_FREE_TIER_MODELS", ())
+        return getattr(module, name, fallback)
     except Exception:
-        declared = ()
-    return {_norm_model(item) for item in declared} - {""}
+        return fallback
+
+
+def _default_free_tier_models() -> set[str]:
+    """Code default of GEMINI_FREE_TIER_MODELS."""
+    declared = _config_attr("DEFAULT_GEMINI_FREE_TIER_MODELS", ())
+    return {_norm_model(item) for item in declared} - {""}  # type: ignore[union-attr]
+
+
+def _retired_models() -> dict[str, tuple[str, str]]:
+    """`nimna/config.py::RETIRED_MODELS` — ids the provider no longer serves."""
+    retired = _config_attr("RETIRED_MODELS", {})
+    return {_norm_model(k): v for k, v in dict(retired).items()}  # type: ignore[call-overload]
 
 
 def _code_env_names() -> set[str]:
@@ -452,6 +463,17 @@ def _check_env(entries: list, errors: list[str]) -> None:
     for key, expected in REQUIRED_HARD_ENV.items():
         if values.get(key) != expected:
             errors.append(f"env {key}: يجب {expected!r} (وجد {values.get(key)!r})")
+    # نموذج متقاعد يرفض الإقلاع أياً كانت الميزانية أو الإعلان المجاني
+    # (CostGuard.assert_boot_policy): Gemini يحوّله صامتاً لنموذج آخر وNVIDIA يرد 410.
+    retired = _retired_models()
+    for key in ("GEMINI_MODEL", "OPENAI_MODEL"):
+        model = _norm_model(values.get(key, ""))
+        if model in retired:
+            retired_on, replacement = retired[model]
+            errors.append(
+                f"env {key}={model!r}: نموذج متقاعد منذ {retired_on} — الإقلاع سيُرفض "
+                f"(CostPolicyError). استخدم {replacement}"
+            )
     # ميزانية صفر لا تخدم إلا نموذجاً مُعلَناً مجانياً. مرآة CI لـ
     # CostGuard.assert_boot_policy: تبديل GEMINI_MODEL بلا توسيع
     # GEMINI_FREE_TIER_MODELS ينشر بناءً يرفض الإقلاع (CostPolicyError).
