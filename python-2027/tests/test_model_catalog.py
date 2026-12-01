@@ -353,9 +353,10 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 #: themselves and is the one place they are expected; test files use dead IDs
 #: on purpose to prove they are blocked.
 #:
-#: The Cloudflare workers are not scanned yet: they mirror this catalogue by
-#: hand and still default NVIDIA to meta/llama-3.3-70b-instruct (retired
-#: 2026-08-26). That drift predates this test and is fixed separately.
+#: The Cloudflare workers' default surfaces are scanned here too. Their
+#: hand-mirrored retirement maps (worker_guard.py, edge-gateway index.mjs)
+#: legitimately name retired IDs as keys, so those two files are checked by
+#: test_worker_model_maps_mirror_the_catalog instead of by this regex.
 _CONFIG_SURFACES = (
     ".env.example",
     "python-2027/.env.example",
@@ -363,6 +364,8 @@ _CONFIG_SURFACES = (
     "scripts/*.py",
     "python-2027/src/ai2027_protocol/*.py",
     "supabase/functions/*/index.ts",
+    "python-2027/workers/python-worker/wrangler.toml",
+    "python-2027/workers/python-worker/src/worker_providers.py",
 )
 
 
@@ -387,3 +390,63 @@ def test_no_shipped_default_names_a_retired_model() -> None:
                         rel = path.relative_to(_REPO_ROOT)
                         offenders.append(f"{rel}:{lineno}: {entry.model}")
     assert not offenders, "retired model IDs still shipped as defaults:\n" + "\n".join(offenders)
+
+
+_WORKER_SRC = _REPO_ROOT / "python-2027" / "workers" / "python-worker" / "src"
+_EDGE_GATEWAY = _REPO_ROOT / "python-2027" / "workers" / "edge-gateway" / "src" / "index.mjs"
+
+
+def _js_string_set(source: str, name: str) -> set[str]:
+    """Contents of ``const NAME = new Set([...])``, resolving one const alias."""
+    match = re.search(rf"const {name} = new Set\(\[(.*?)\]\)", source, re.S)
+    assert match, f"{name} not found in index.mjs"
+    items: set[str] = set(re.findall(r'"([^"]+)"', match.group(1)))
+    for alias in re.findall(r"\b([A-Z][A-Z0-9_]+)\b", match.group(1)):
+        const = re.search(rf'const {alias} = "([^"]+)";', source)
+        assert const, f"{alias} referenced by {name} is not a string const"
+        items.add(const.group(1))
+    return items
+
+
+def _js_retired_map(source: str) -> dict[str, dict[str, str]]:
+    block = re.search(r"const RETIRED_MODELS = \{(.*?)\n\};", source, re.S)
+    assert block, "RETIRED_MODELS not found in index.mjs"
+    out: dict[str, dict[str, str]] = {}
+    for provider, body in re.findall(r"(\w+): \{(.*?)\}", block.group(1), re.S):
+        out[provider] = dict(re.findall(r'"([^"]+)": "([^"]+)"', body))
+    return out
+
+
+def test_worker_model_maps_mirror_the_catalog(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Both Cloudflare workers copy the catalogue by hand; pin them to it.
+
+    A Worker cannot import ai2027_protocol, so its free set and retirement map
+    are duplicated. This is how meta/llama-3.3-70b-instruct stayed the worker
+    default for months after NVIDIA retired it: nothing compared the copies.
+    """
+    monkeypatch.syspath_prepend(str(_WORKER_SRC))
+    import worker_guard
+
+    retired_ids = {entry.model for entry in RETIRED_MODELS}
+    catalog_retired: dict[str, dict[str, str]] = {}
+    for entry in RETIRED_MODELS:
+        catalog_retired.setdefault(entry.kind.value, {})[entry.model] = entry.replacement
+
+    js = _EDGE_GATEWAY.read_text(encoding="utf-8")
+    js_free = {
+        "gemini": _js_string_set(js, "GEMINI_FREE_MODELS"),
+        "nvidia": _js_string_set(js, "NVIDIA_FREE_MODELS"),
+    }
+    js_retired = _js_retired_map(js)
+
+    for provider in ("gemini", "nvidia"):
+        expected = set(FREE_TIER_MODELS[ProviderKind(provider)])
+        assert set(worker_guard.FREE_MODELS[provider]) == expected, provider
+        assert js_free[provider] == expected, provider
+        assert not expected & retired_ids, provider
+    for provider, mapping in catalog_retired.items():
+        assert worker_guard.RETIRED_MODELS[provider] == mapping, provider
+        assert js_retired[provider] == mapping, provider
+
+    default = re.search(r'const DEFAULT_NVIDIA_MODEL = "([^"]+)";', js)
+    assert default and default.group(1) == DEFAULT_MODELS[ProviderKind.NVIDIA]

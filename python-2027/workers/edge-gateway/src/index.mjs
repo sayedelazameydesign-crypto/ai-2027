@@ -4,18 +4,25 @@ const GEMINI_FREE_MODELS = new Set([
   "gemini-3.5-flash-lite",
   "gemini-2.5-flash-lite",
 ]);
-// Only IDs NVIDIA still serves. meta/llama-3.1-8b-instruct answers HTTP 410 Gone.
-const NVIDIA_FREE_MODELS = new Set(["meta/llama-3.3-70b-instruct"]);
+// Only IDs NVIDIA still serves. Both meta/llama-3.1-8b-instruct and
+// meta/llama-3.3-70b-instruct answer HTTP 410 Gone (retired 2026-08-26).
+const DEFAULT_NVIDIA_MODEL = "z-ai/glm-5.3-flash";
+const NVIDIA_FREE_MODELS = new Set([DEFAULT_NVIDIA_MODEL]);
 const RETIRED_MODELS = {
   gemini: {
     "gemini-2.5-flash": "gemini-3.5-flash-lite",
     "gemini-2.0-flash": "gemini-3.5-flash-lite",
     "gemini-2.0-flash-lite": "gemini-3.5-flash-lite",
   },
-  nvidia: { "meta/llama-3.1-8b-instruct": "meta/llama-3.3-70b-instruct" },
+  nvidia: {
+    "meta/llama-3.3-70b-instruct": "z-ai/glm-5.3-flash",
+    "meta/llama-3.1-8b-instruct": "z-ai/glm-5.3-flash",
+  },
   groq: {
     "llama-3.1-8b-instant": "openai/gpt-oss-20b",
     "llama-3.3-70b-versatile": "openai/gpt-oss-120b",
+    "meta-llama/llama-4-scout-17b-16e-instruct": "openai/gpt-oss-120b",
+    "qwen/qwen3-32b": "openai/gpt-oss-120b",
   },
 };
 const rateWindows = new Map();
@@ -419,7 +426,7 @@ export async function handleGatewayFetch(
   }
 
   if (allowRemote && env.NVIDIA_API_KEY && !String(env.NVIDIA_API_KEY).includes("placeholder")) {
-    const model = String(env.NVIDIA_MODEL || "").trim() || "meta/llama-3.3-70b-instruct";
+    const model = String(env.NVIDIA_MODEL || "").trim() || DEFAULT_NVIDIA_MODEL;
     const budget = classifyGatewayModel("nvidia", model, env);
     if (budget.billingTier === "unknown_cost" && maxSpend <= 0) {
       unknownBlocked += 1;

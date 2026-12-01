@@ -49,7 +49,7 @@ def _provider_specs(
         }
 
     gem_model = env_get(env, "GEMINI_MODEL", "gemini-3.5-flash-lite")
-    nv_model = env_get(env, "NVIDIA_MODEL", "meta/llama-3.3-70b-instruct")
+    nv_model = env_get(env, "NVIDIA_MODEL", "z-ai/glm-5.3-flash")
     groq_model = env_get(env, "GROQ_MODEL", "openai/gpt-oss-20b")
     or_model = env_get(env, "OPENROUTER_MODEL", "openrouter/free")
 

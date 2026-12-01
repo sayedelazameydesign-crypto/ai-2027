@@ -26,7 +26,8 @@ FREE_MODELS: dict[str, frozenset[str]] = {
     ),
     # Only IDs the provider still serves. A retired ID left in this map is how a
     # "free" worker check starts answering HTTP 404/410 while still claiming $0.
-    "nvidia": frozenset({"meta/llama-3.3-70b-instruct"}),
+    # NVIDIA retired meta/llama-3.3-70b-instruct on 2026-08-26 (HTTP 410 Gone).
+    "nvidia": frozenset({"z-ai/glm-5.3-flash"}),
     # Groq retired its free Llama models on 2026-08-16; GPT-OSS IDs are priced per
     # token, so they are admitted only through an explicit AI2027_FREE_MODELS entry.
     "groq": frozenset(),
@@ -40,7 +41,8 @@ RETIRED_MODELS: dict[str, dict[str, str]] = {
         "gemini-2.0-flash-lite": "gemini-3.5-flash-lite",
     },
     "nvidia": {
-        "meta/llama-3.1-8b-instruct": "meta/llama-3.3-70b-instruct",
+        "meta/llama-3.3-70b-instruct": "z-ai/glm-5.3-flash",
+        "meta/llama-3.1-8b-instruct": "z-ai/glm-5.3-flash",
     },
     "groq": {
         "llama-3.1-8b-instant": "openai/gpt-oss-20b",
