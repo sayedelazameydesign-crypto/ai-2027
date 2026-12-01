@@ -69,16 +69,24 @@ class LogScanTests(unittest.TestCase):
     def test_analyze_logs_clean_log_has_no_hits(self):
         analysis = lea._analyze_logs("INFO ok\nINFO done\n")
         self.assertEqual(analysis["silent_failure_count"], 0)
-        self.assertFalse(analysis["secret_leak"])
+        self.assertFalse(analysis["redaction_triggered"])
 
     def test_analyze_logs_detects_secret_leak_without_releaking(self):
         # Split literal: keeps the secret gate from flagging this fixture.
         fake_key = "sk-" + "abcdefghij" + "klmnopqrstuvwxyz0123456789"
         log = f"INFO token={fake_key} done\n"
         analysis = lea._analyze_logs(log)
-        self.assertTrue(analysis["secret_leak"])
+        self.assertTrue(analysis["redaction_triggered"])
         # The report itself must never contain the secret.
         self.assertNotIn("abcdefghij" + "klmnopqrstuvwxyz0123456789", str(analysis))
+
+    def test_analyze_logs_redacts_known_values_in_excerpts(self):
+        known = "internal-" + "deploy-value-42"
+        log = f"CRITICAL failed with {known}\n"
+        analysis = lea._analyze_logs(log, known_values=[known])
+        self.assertTrue(analysis["redaction_triggered"])
+        self.assertEqual(analysis["silent_failure_count"], 1)
+        self.assertNotIn(known, str(analysis))
 
     def test_analyze_logs_public_alias(self):
         self.assertIs(lea.analyze_logs, lea._analyze_logs)

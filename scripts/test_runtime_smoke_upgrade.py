@@ -36,7 +36,7 @@ class AnnotationTests(unittest.TestCase):
     def test_log_findings_become_annotations(self):
         log_analysis = {"silent_failures": [
             {"pattern": "Traceback", "line": 3, "excerpt": "Traceback (most recent call last):"}],
-            "secret_leak": True}
+            "redaction_triggered": True}
         out = rs.to_github_annotations([], log_analysis)
         self.assertIn("Traceback", out)
         self.assertIn("secret leak", out)
@@ -50,7 +50,7 @@ class LogScanTests(unittest.TestCase):
     def test_analyze_logs_clean(self):
         analysis = rs._analyze_logs("INFO all good\n")
         self.assertEqual(analysis["silent_failure_count"], 0)
-        self.assertFalse(analysis["secret_leak"])
+        self.assertFalse(analysis["redaction_triggered"])
 
 
 if __name__ == "__main__":

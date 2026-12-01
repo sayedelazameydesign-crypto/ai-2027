@@ -91,7 +91,7 @@ def _analyze_logs(log_text: str) -> dict:
     if _shared_analyze_logs is not None:
         return _shared_analyze_logs(log_text)
     return {"total_lines": len((log_text or "").splitlines()),
-            "silent_failures": [], "silent_failure_count": 0, "secret_leak": False}
+            "silent_failures": [], "silent_failure_count": 0, "redaction_triggered": False}
 
 
 def to_github_annotations(results: list[tuple[str, bool, str]],
@@ -109,7 +109,7 @@ def to_github_annotations(results: list[tuple[str, bool, str]],
         excerpt = _sanitize_gh_message(str(hit.get("excerpt", "")))
         lines.append(
             f"::error title={_sanitize_gh_message('silent log failure')}::{label}: {excerpt}")
-    if (log_analysis or {}).get("secret_leak"):
+    if (log_analysis or {}).get("redaction_triggered"):
         lines.append(
             "::error title=secret leak in logs::"
             "Server logs contain a credential-shaped string; see log_analysis.")
@@ -388,10 +388,10 @@ def main() -> int:
     if args.logs_file:
         log_analysis = _analyze_logs(
             args.logs_file.read_text(encoding="utf-8", errors="replace"))
-        if log_analysis.get("silent_failure_count") or log_analysis.get("secret_leak"):
+        if log_analysis.get("silent_failure_count") or log_analysis.get("redaction_triggered"):
             results.append(("logs: no silent failures / secret leaks", False,
                             f"{log_analysis.get('silent_failure_count', 0)} silent, "
-                            f"leak={log_analysis.get('secret_leak')}"))
+                            f"leak={log_analysis.get('redaction_triggered')}"))
             failed += 1
         else:
             results.append(("logs: no silent failures / secret leaks", True,

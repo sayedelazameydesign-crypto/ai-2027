@@ -184,7 +184,7 @@ def to_github_annotations(result: dict) -> str:
         excerpt = _sanitize_gh_message(str(kernel_redact(str(hit.get("excerpt", "")))))
         label = _sanitize_gh_message(str(hit.get("pattern", "silent failure")))
         lines.append(f"::error title={_sanitize_gh_message('silent log failure')}::{label}: {excerpt}")
-    if log_analysis.get("secret_leak"):
+    if log_analysis.get("redaction_triggered"):
         lines.append(
             "::error title=secret leak in logs::"
             "Server logs contain a credential-shaped string; see log_analysis."
@@ -192,13 +192,15 @@ def to_github_annotations(result: dict) -> str:
     return "\n".join(lines) + ("\n" if lines else "")
 
 
-def _analyze_logs(log_text: str, *, secrets=None) -> dict:
+def _analyze_logs(log_text: str, *, known_values=None) -> dict:
     """Scan server logs for silent failures under a 200 OK + leaked secrets.
 
-    Returns ``{"silent_failures": [...], "secret_leak": bool, ...}``. Every
+    Returns ``{"silent_failures": [...], "redaction_triggered": bool, ...}``. Every
     excerpt is passed through ``kernel2027.redact`` so the report itself
-    never re-leaks the secret it just found. ``secret_leak`` is True when
+    never re-leaks the secret it just found. ``redaction_triggered`` is True when
     redaction changes the text (a credential-shaped substring was present).
+    ``known_values`` (optional) are exact strings to redact in addition to the
+    kernel patterns; they are applied to excerpts and to the leak check alike.
     """
     text = log_text or ""
     lines = text.splitlines()
@@ -209,16 +211,16 @@ def _analyze_logs(log_text: str, *, secrets=None) -> dict:
                 hits.append({
                     "pattern": label,
                     "line": lineno,
-                    "excerpt": str(kernel_redact(line.strip()[:200])),
+                    "excerpt": str(kernel_redact(line.strip()[:200], known_values)),
                 })
                 break  # one hit per line is enough; the line is the evidence
-    redacted = str(kernel_redact(text, secrets))
-    secret_leak = redacted != text
+    redacted = str(kernel_redact(text, known_values))
+    redaction_triggered = bool(redacted != text)
     return {
         "total_lines": len(lines),
         "silent_failures": hits,
         "silent_failure_count": len(hits),
-        "secret_leak": secret_leak,
+        "redaction_triggered": redaction_triggered,
     }
 
 
@@ -372,10 +374,10 @@ def to_markdown(result: dict) -> str:
         lines += ["", "## Server log scan (silent failures under 200 OK)", "",
                   f"- Lines scanned: `{log_analysis.get('total_lines', 0)}`",
                   f"- Silent failures: `{log_analysis.get('silent_failure_count', 0)}`",
-                  f"- Secret leak in logs: `{log_analysis.get('secret_leak', False)}`"]
+                  f"- Secret leak in logs: `{log_analysis.get('redaction_triggered', False)}`"]
         for hit in log_analysis.get("silent_failures", []) or []:
             lines.append(f"  - line {hit.get('line')}: `{hit.get('pattern')}` — {hit.get('excerpt')}")
-        if log_analysis.get("secret_leak"):
+        if log_analysis.get("redaction_triggered"):
             lines += ["", "> 🔴 **A credential-shaped string was found in server logs.** "
                           "Rotate it and check how it reached the log."]
     lines += ["", "*Register: `docs/public-urls.json` · measurer: `scripts/live_egress_audit.py`.*"]
@@ -460,14 +462,14 @@ def main(argv: list[str] | None = None) -> int:
         log_analysis = result.get("log_analysis") or {}
         if log_analysis:
             print(f"  logs: {log_analysis.get('silent_failure_count', 0)} silent failure(s) · "
-                  f"secret_leak={log_analysis.get('secret_leak', False)}")
+                  f"redaction_triggered={log_analysis.get('redaction_triggered', False)}")
 
     if args.strict_exit:
         if result["counts"][REGRESSION]:
             return 1
         log_analysis = result.get("log_analysis") or {}
         if log_analysis and (log_analysis.get("silent_failure_count", 0)
-                             or log_analysis.get("secret_leak")):
+                             or log_analysis.get("redaction_triggered")):
             return 1
     return 0
 
