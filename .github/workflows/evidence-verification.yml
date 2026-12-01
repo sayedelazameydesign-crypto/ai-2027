@@ -1,0 +1,64 @@
+name: Project Memory & Evidence Verification
+
+# Mechanical gate ensuring AI-2027's persistent Project Memory, capability-level
+# Evidence Registry (docs/evidence/registry.json), ADR index, and cold-start
+# onboarding contract remain valid, SHA-verified, and free of executable JSON
+# commands or silent code-drift staleness.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evidence-verification-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-evidence:
+    name: Verify Project Memory & Evidence Registry · Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Compile validator & run kernel/stdlib guards
+        run: |
+          set -euo pipefail
+          python -m compileall -q scripts/verify_project_evidence.py scripts/test_verify_project_evidence.py
+          python scripts/kernel_guard.py
+          python scripts/ci_guard.py imports
+
+      - name: Strict Project Memory & Evidence Registry validation (with full git drift check)
+        run: python scripts/verify_project_evidence.py --strict --require-full-git
+
+      - name: Hermetic unit & cold-start onboarding contract suite
+        run: python -m unittest scripts.test_verify_project_evidence -v
+
+      - name: Generate cold-start Project Onboarding brief
+        if: matrix.python-version == '3.11'
+        run: python scripts/verify_project_evidence.py --onboarding-brief > /tmp/onboarding-brief.json
+
+      - name: Upload cold-start onboarding artifact
+        if: matrix.python-version == '3.11'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6
+        with:
+          name: project-onboarding-brief-${{ github.sha }}
+          path: /tmp/onboarding-brief.json
+          if-no-files-found: error
