@@ -206,6 +206,55 @@ def _len_target(node: ast.AST) -> str | None:
     return None
 
 
+def _uses_name_as_subscript(body: list[ast.stmt], name: str) -> bool:
+    """Whether ``name`` is used as a subscript index inside ``body``.
+
+    Matches ``arr[i]`` (slice is the name itself) and ``arr[i + 1]`` /
+    ``arr[i - 1]`` (the name appears anywhere in the slice expression).
+    A bare read like ``print(i)`` does *not* count — the variable must
+    actually index something for the off-by-one to matter.
+    """
+    for stmt in body:
+        for node in ast.walk(stmt):
+            if isinstance(node, ast.Subscript):
+                for child in ast.walk(node.slice):
+                    if isinstance(child, ast.Name) and child.id == name:
+                        return True
+    return False
+
+
+def _update_direction(body: list[ast.stmt], name: str) -> str | None:
+    """Direction ``name`` moves inside ``body``: "increasing"/"decreasing"/None.
+
+    Recognises ``i += 1`` / ``i = i + 1`` (increasing) and ``i -= 1`` /
+    ``i = i - 1`` (decreasing). Returns ``None`` when no update is found
+    (the loop may be infinite, or the update is too complex to see — the
+    caller treats ``None`` as "unknown", not as "safe").
+    """
+    for stmt in body:
+        for node in ast.walk(stmt):
+            if isinstance(node, ast.AugAssign) and isinstance(node.target, ast.Name):
+                if node.target.id != name:
+                    continue
+                if isinstance(node.op, ast.Add):
+                    return "increasing"
+                if isinstance(node.op, ast.Sub):
+                    return "decreasing"
+            elif isinstance(node, ast.Assign) and len(node.targets) == 1:
+                target = node.targets[0]
+                if not (isinstance(target, ast.Name) and target.id == name):
+                    continue
+                value = node.value
+                if isinstance(value, ast.BinOp) and isinstance(value.left, ast.Name):
+                    if value.left.id != name:
+                        continue
+                    if isinstance(value.op, ast.Add):
+                        return "increasing"
+                    if isinstance(value.op, ast.Sub):
+                        return "decreasing"
+    return None
+
+
 def scan_source(source: str, filename: str = "<source>") -> list[IntervalFinding]:
     """Heuristic off-by-one scan of one Python source string.
 
@@ -213,16 +262,19 @@ def scan_source(source: str, filename: str = "<source>") -> list[IntervalFinding
 
     * ``range(len(x) + 1)`` / ``range(..., len(x) + 1)`` — the produced
       index ``len(x)`` is out-of-bounds for ``x``.
-    * ``while i <= len(x)`` where ``i`` is a bare index variable — ``i``
-      can equal ``len(x)``.
-    * ``while i <= n`` where ``i`` is a bare index and ``n`` is a plain
-      name — same risk when ``n`` is a buffer size; flagged for review
-      because the scanner cannot prove what ``n`` holds.
+    * ``while i <= len(x)`` where ``i`` is a bare index variable *used as
+      a subscript* in the body — ``i`` can equal ``len(x)``.
+    * ``while i <= n`` where ``i`` is a bare index used as a subscript
+      and ``n`` is a plain name — same risk when ``n`` is a buffer size;
+      flagged for review because the scanner cannot prove what ``n`` holds.
 
     ``while i < len(x)`` and ``range(len(x))`` are *not* flagged: they are
     the correct idioms. ``while pos + 8 <= len(x)`` is also *not* flagged:
     the left side is arithmetic ("at least 8 bytes remain"), not a bare
-    index, so the guard is the safe idiom for chunked parsing.
+    index, so the guard is the safe idiom for chunked parsing. A bare
+    ``while i <= n`` whose ``i`` never indexes anything (a size, bound, or
+    decreasing counter) is likewise *not* flagged — the off-by-one only
+    matters when the variable actually subscripts.
     """
     try:
         tree = ast.parse(source, filename=filename)
@@ -252,8 +304,9 @@ def scan_source(source: str, filename: str = "<source>") -> list[IntervalFinding
                         ),
                     ))
         # while i <= len(x) / while i <= n — only when the left side is a
-        # bare index variable. `while pos + 8 <= len(x)` is the safe
-        # "N bytes remain" idiom and must not be flagged.
+        # bare index variable *used as a subscript* in the body.
+        # `while pos + 8 <= len(x)` (arithmetic left side) and bare
+        # counters/sizes that never index anything are not flagged.
         if isinstance(node, ast.While) and isinstance(node.test, ast.Compare):
             test = node.test
             if (
@@ -262,6 +315,11 @@ def scan_source(source: str, filename: str = "<source>") -> list[IntervalFinding
                 and len(test.comparators) == 1
                 and isinstance(test.left, ast.Name)
             ):
+                index_name = test.left.id
+                if not _uses_name_as_subscript(node.body, index_name):
+                    continue  # not an index — size/bound/counter, not our bug
+                if _update_direction(node.body, index_name) == "decreasing":
+                    continue  # decreasing counter, not a forward index
                 comparator = test.comparators[0]
                 target = _len_target(comparator)
                 if target is not None:

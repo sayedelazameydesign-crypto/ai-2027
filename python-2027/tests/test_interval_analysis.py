@@ -93,8 +93,21 @@ def test_scan_source_flags_while_lte_len() -> None:
 
 
 def test_scan_source_flags_while_lte_named_bound() -> None:
-    source = "while i <= n:\n    i += 1\n"
+    source = "while i <= n:\n    print(arr[i])\n    i += 1\n"
     findings = scan_source(source)
+    assert len(findings) == 1
+    assert findings[0].kind == "while_lte_bound"
+
+
+def test_scan_source_ignores_non_index_counters() -> None:
+    # A bare `while i <= n` whose `i` never subscripts is a size/bound/
+    # counter, not an array index — the off-by-one cannot bite there.
+    assert scan_source("while i <= n:\n    i += 1\n") == []
+    assert scan_source("while i <= len(items):\n    i += 1\n") == []
+    # Decreasing counter that happens to subscript is not a forward index.
+    assert scan_source("while i <= n:\n    print(arr[i])\n    i -= 1\n") == []
+    # Subscript with offset still counts as index usage.
+    findings = scan_source("while i <= n:\n    print(arr[i + 1])\n    i += 1\n")
     assert len(findings) == 1
     assert findings[0].kind == "while_lte_bound"
 
