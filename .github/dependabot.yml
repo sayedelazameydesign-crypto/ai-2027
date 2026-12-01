@@ -15,6 +15,12 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+    # github/codeql-action/init and /analyze must run the SAME version: a
+    # split bump fails with "Loaded a configuration file for version X, but
+    # running version Y" (#218/#219). Group them into one PR.
+    groups:
+      codeql-action:
+        patterns: ["github/codeql-action", "github/codeql-action/*"]
 
   - package-ecosystem: "pip"
     directory: "/packaging/agi-kernel"
