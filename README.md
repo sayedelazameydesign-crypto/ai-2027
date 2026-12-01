@@ -159,6 +159,14 @@ it misses synonyms. That number is published, not hidden: [`memory/README.md`](m
 | Decisions recorded, not remembered | `docs/adr/0001…0003` | ADR index |
 | What is *not* enforced is also written down | `docs/GOVERNANCE.md` | §"NOT enforced" |
 
+## 🧩 Code examples
+
+Runnable, verified examples of matrix representation across languages — Python/NumPy,
+C++, JavaScript (nested arrays + `TypedArray`), and a database storage model — live in
+[`examples/matrix-representation/`](examples/matrix-representation/README.md). Reviewers:
+verify the examples actually run (run requirements **and** test commands are documented
+there) and check the expected results before merging.
+
 ## ▶️ Actually running — verified over HTTP, not asserted
 
 Two local servers, one real kernel, and a smoke test that exercises the fail-closed API:
