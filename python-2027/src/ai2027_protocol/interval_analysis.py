@@ -292,12 +292,11 @@ def scan_source(source: str, filename: str = "<source>") -> list[IntervalFinding
     findings: list[IntervalFinding] = []
     for node in ast.walk(tree):
         # range(len(x) + 1) — stop is len(x)+1, so index len(x) is produced.
-        is_range_call = (
+        if (
             isinstance(node, ast.Call)
             and isinstance(node.func, ast.Name)
             and node.func.id == "range"
-        )
-        if is_range_call:
+        ):
             for arg in node.args:
                 if (
                     isinstance(arg, ast.BinOp)
@@ -337,16 +336,16 @@ def scan_source(source: str, filename: str = "<source>") -> list[IntervalFinding
                 if _update_direction(node.body, index_name) == "decreasing":
                     continue  # decreasing counter, not a forward index
                 comparator = test.comparators[0]
-                target = _len_target(comparator)
-                if target is not None:
+                len_target = _len_target(comparator)
+                if len_target is not None:
                     findings.append(
                         IntervalFinding(
                             filename=filename,
                             lineno=node.lineno,
                             kind="while_lte_len",
                             message=(
-                                f"while ... <= len({target}) lets the index reach "
-                                f"len({target}), which is out-of-bounds for {target}; "
+                                f"while ... <= len({len_target}) lets the index reach "
+                                f"len({len_target}), which is out-of-bounds for {len_target}; "
                                 "use < instead of <=."
                             ),
                         )

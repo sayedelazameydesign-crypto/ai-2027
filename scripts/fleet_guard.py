@@ -47,7 +47,7 @@ def check_imports() -> int:
     stdlib = set(sys.stdlib_module_names) | CONDITIONAL_STDLIB
     relative_modules = {
         "contracts", "store", "verifier", "registry", "runner", "examples", "llm",
-        "routing", "generalist", "bench", "ops",
+        "routing", "generalist", "bench", "ops", "wavefront",
     }
     # The shared kernel is stdlib-only by construction (its own tests assert
     # that), and is the only non-stdlib package allowed via an absolute import.
