@@ -24,10 +24,9 @@ These items have real code in `main` (`661b656`) but **must not** be reported as
 
 | Item | Current Status | Exact Gap |
 | --- | --- | --- |
-| **Scheduled Telegram Approval Cycle (`CAP-BOT-SCHEDULED-001`)** | **`FAILED`** (`RUNTIME` cron `46254589644`) | Hermetic unit tests pass (`CAP-BOT-CORE-001`), but scheduled `.github/workflows/approval-bot.yml` failed step `"Run (fail-closed preflight; secrets stay in env only)"` in the `celia-runtime` environment. |
-| **Public GitHub Pages HTTP Delivery (`CAP-PAGES-PUBLIC-HTTP-001`)** | **`STALE`** (`PRODUCTION`) | Build/deploy succeeded on `909be52` (`46274107869`), after the last `live-egress-audit.yml` HTTP probe on `0ae58ee` (`46239509132`); awaits next scheduled public HTTP content check. |
+| **Scheduled Telegram Approval Cycle (`CAP-BOT-SCHEDULED-001`)** | **`FAILED`** (`RUNTIME` cron `46254589644`) | Hermetic unit tests pass (`CAP-BOT-CORE-001`), but scheduled `.github/workflows/approval-bot.yml` failed step `"Run (fail-closed preflight; secrets stay in env only)"` in `celia-runtime` (`PA_MEMORY_SHEET_ID` · `GOOGLE_SERVICE_ACCOUNT_JSON` unset). |
 | **Connectors Hub External Providers (`CAP-CONN-PROVIDERS-001`)** | **`SIMULATED`** (`UNIT`) | Local auth/approval gate is `PROVEN` (`CAP-CONN-GATE-001`), but external SaaS adapters run against mock transports only (`$0` / zero live OAuth tokens in CI). |
-| **Supabase Edge Bot Deployment (`CAP-SUPABASE-EDGE-001`)** | **`DECLARED`** (Cloud) / **`PROVEN`** (`UNIT` Deno parity) | `celia-telegram` and `ycloud-webhook` pass Deno parity vectors, while the 4 owner Supabase projects are currently `INACTIVE` (paused by zero-cost policy). |
+| **Supabase Edge Bot Deployment (`CAP-SUPABASE-EDGE-001`)** | **`DECLARED`** (Live Traffic) / **`PROVEN`** (`UNIT` Deno + PG RPC) | `celia-telegram` (`v5`) and migration `20261201173352` (`celia_memory_apply`) are deployed on active project `ai-2027-24x7` (`ziaedqqhvsmcwcmlbcpi`) and pass `73` CI tests; live Telegram webhook traffic remains unprobed in automated CI. |
 | **Live Kubernetes Cluster (`CAP-SUBSTRATE-K8S-LIVE-001`)** | **`DECLARED`** | `agent-substrate` passes 48 unit/structural kubeconfig tests; no zero-cost live K8s cluster is wired to CI. |
 | **Live Local Ollama Daemon (`CAP-PY27-OLLAMA-LIVE-001`)** | **`DECLARED`** | Hardware & readiness verifier is unit-tested; live local model inference requires an operator machine running `ollama serve`. |
 

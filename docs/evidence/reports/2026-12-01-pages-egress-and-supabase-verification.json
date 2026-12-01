@@ -1,0 +1,93 @@
+{
+  "report_id": "EVIDENCE-PAGES-PUBLIC-HTTP-AND-SUPABASE-2026-12-01",
+  "generated_at": "2026-12-01T17:36:00Z",
+  "repository": "sayedelazameydesign-crypto/ai-2027",
+  "baseline_branch": "main",
+  "baseline_commit_sha": "3150adaad2abdae3726428be9aec5230188d29ac",
+  "purpose": "Re-anchor CAP-PAGES-PUBLIC-HTTP-001 (STALE -> PROVEN, 23 PROVEN / 0 STALE) to scheduled Live egress audit run 46563767290 on main@19ce9b269021429190830a8ae20bf4f70d3b8143 (zero drift on website/, docs/public-urls.json, and scripts/live_egress_audit.py), and record live Supabase ai-2027-24x7 (ziaedqqhvsmcwcmlbcpi) deployment of migration 20261201173352 (celia_memory_apply) and celia-telegram Edge Function v5.",
+  "github_actions_runs_on_main": [
+    {
+      "workflow_name": "Live egress audit",
+      "workflow_file": ".github/workflows/live-egress-audit.yml",
+      "run_id": "46563767290",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46563767290",
+      "head_sha": "19ce9b269021429190830a8ae20bf4f70d3b8143",
+      "conclusion": "success",
+      "created_at": "2026-12-01T02:47:51Z"
+    },
+    {
+      "workflow_name": "Evidence-First CI",
+      "workflow_file": ".github/workflows/ci.yml",
+      "run_id": "46699955641",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46699955641",
+      "head_sha": "3150adaad2abdae3726428be9aec5230188d29ac",
+      "conclusion": "success",
+      "created_at": "2026-12-01T17:10:15Z"
+    },
+    {
+      "workflow_name": "Project Memory & Evidence Verification",
+      "workflow_file": ".github/workflows/evidence-verification.yml",
+      "run_id": "46699955560",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46699955560",
+      "head_sha": "3150adaad2abdae3726428be9aec5230188d29ac",
+      "conclusion": "success",
+      "created_at": "2026-12-01T17:10:15Z"
+    },
+    {
+      "workflow_name": "CodeQL",
+      "workflow_file": ".github/workflows/codeql.yml",
+      "run_id": "46699955677",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46699955677",
+      "head_sha": "3150adaad2abdae3726428be9aec5230188d29ac",
+      "conclusion": "success",
+      "created_at": "2026-12-01T17:10:15Z"
+    }
+  ],
+  "live_egress_measurement": {
+    "measured_at": "2026-12-01T02:48:02Z",
+    "egress_state": "OPEN",
+    "counts": {
+      "ok": 8,
+      "regression": 0,
+      "recovered": 0,
+      "blocked": 0
+    },
+    "github_pages_probes": [
+      {
+        "url": "https://sayedelazameydesign-crypto.github.io/ai-2027/",
+        "status_code": 200,
+        "latency_ms": 309.8,
+        "verdict": "ok"
+      },
+      {
+        "url": "https://sayedelazameydesign-crypto.github.io/ai-2027/demo.html",
+        "status_code": 200,
+        "latency_ms": 308.5,
+        "verdict": "ok"
+      }
+    ]
+  },
+  "supabase_live_deployment": {
+    "project_name": "ai-2027-24x7",
+    "project_ref": "ziaedqqhvsmcwcmlbcpi",
+    "region": "eu-central-1",
+    "status": "ACTIVE_HEALTHY",
+    "postgres_version": "17.12.0.002",
+    "migration_version": "20261201173352",
+    "migration_name": "celia_memory_apply",
+    "edge_function_slug": "celia-telegram",
+    "edge_function_version": 5,
+    "verify_jwt": false,
+    "pg_proc_verified": {
+      "function_name": "celia_memory_apply",
+      "identity_args": "p_insert jsonb, p_delete integer[], p_expect_absent integer[]",
+      "return_type": "integer",
+      "security_definer": true,
+      "search_path": "public",
+      "service_role_can_execute": true,
+      "anon_can_execute": false,
+      "authenticated_can_execute": false,
+      "transactional_conflict_23505_verified": true
+    }
+  }
+}
