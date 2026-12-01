@@ -20,7 +20,8 @@ Two layers enforce that:
   that blocks 100% of model calls.
 
 "Free" is a *declaration*, not a discovery: only Gemini models listed in
-``GEMINI_FREE_TIER_MODELS`` (default: ``gemini-2.5-flash``) are zero-cost
+``GEMINI_FREE_TIER_MODELS`` (default: ``gemini-3.5-flash-lite``,
+``gemini-2.5-flash-lite``) are zero-cost
 without explicit prices.  Swapping ``GEMINI_MODEL`` to anything else therefore
 requires either extending that list or budgeting the model explicitly.
 """
@@ -30,7 +31,7 @@ import math
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Mapping, Optional
 
-from ..config import DEFAULT_GEMINI_FREE_TIER_MODELS
+from ..config import DEFAULT_GEMINI_FREE_TIER_MODELS, RETIRED_MODELS
 
 
 class BudgetExceededError(RuntimeError):
@@ -350,7 +351,21 @@ class CostGuard:
         )
 
     def assert_boot_policy(self) -> None:
-        """Raise :class:`CostPolicyError` when every model request would be blocked."""
+        """Raise :class:`CostPolicyError` when every model request would be blocked.
+
+        A retired model id is refused first, whatever the budget or free-tier
+        declaration says: Google silently auto-routes a retired Gemini id to a
+        different model and NVIDIA answers HTTP 410, so neither can honestly
+        serve the configured model.
+        """
+        retired = RETIRED_MODELS.get(normalise_model_id(self.profile.id))
+        if retired is not None:
+            retired_on, replacement = retired
+            raise CostPolicyError(
+                f"model '{self.profile.id}' (provider '{self.profile.provider}') was retired "
+                f"on {retired_on}; refusing to start a runtime pinned to a model the provider "
+                f"no longer serves as configured. Use {replacement} instead."
+            )
         reason = self.boot_policy_violation()
         if reason is None:
             return

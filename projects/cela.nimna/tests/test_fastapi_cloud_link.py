@@ -12,6 +12,8 @@ import sys
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "check_fastapi_cloud_link.py"
 
@@ -90,7 +92,7 @@ def test_model_swap_without_free_tier_declaration_is_rejected(tmp_path: Path) ->
     """CI mirror of CostGuard.assert_boot_policy: MAX_SPEND_USD=0 only serves declared models."""
     shipped = (ROOT / "fastapi-cloud.yaml").read_text(encoding="utf-8")
     swapped = shipped.replace(
-        '- key: GEMINI_MODEL\n    value: "gemini-2.5-flash"',
+        '- key: GEMINI_MODEL\n    value: "gemini-3.5-flash-lite"',
         '- key: GEMINI_MODEL\n    value: "gemini-2.5-pro"',
         1,
     )
@@ -103,12 +105,12 @@ def test_model_swap_without_free_tier_declaration_is_rejected(tmp_path: Path) ->
 def test_model_swap_with_extended_declaration_passes(tmp_path: Path) -> None:
     shipped = (ROOT / "fastapi-cloud.yaml").read_text(encoding="utf-8")
     swapped = shipped.replace(
-        '- key: GEMINI_MODEL\n    value: "gemini-2.5-flash"',
+        '- key: GEMINI_MODEL\n    value: "gemini-3.5-flash-lite"',
         '- key: GEMINI_MODEL\n    value: "gemini-2.5-pro"',
         1,
     ).replace(
-        '- key: GEMINI_FREE_TIER_MODELS\n    value: "gemini-2.5-flash"',
-        '- key: GEMINI_FREE_TIER_MODELS\n    value: "gemini-2.5-flash, models/Gemini-2.5-Pro"',
+        '- key: GEMINI_FREE_TIER_MODELS\n    value: "gemini-3.5-flash-lite"',
+        '- key: GEMINI_FREE_TIER_MODELS\n    value: "gemini-3.5-flash-lite, models/Gemini-2.5-Pro"',
         1,
     )
     code, log = _run_contract(tmp_path, swapped)
@@ -118,13 +120,30 @@ def test_model_swap_with_extended_declaration_passes(tmp_path: Path) -> None:
 def test_model_swap_falls_back_to_code_default_when_declaration_absent(tmp_path: Path) -> None:
     """Without GEMINI_FREE_TIER_MODELS in the contract the gate uses nimna/config.py's default."""
     shipped = (ROOT / "fastapi-cloud.yaml").read_text(encoding="utf-8")
-    without = shipped.replace('  - key: GEMINI_FREE_TIER_MODELS\n    value: "gemini-2.5-flash"\n', "", 1)
+    without = shipped.replace('  - key: GEMINI_FREE_TIER_MODELS\n    value: "gemini-3.5-flash-lite"\n', "", 1)
     assert without != shipped
     code, log = _run_contract(tmp_path, without)
     assert code == 0, log  # default model is declared by default
-    swapped = without.replace('value: "gemini-2.5-flash"', 'value: "gemini-2.5-pro"', 1)
+    swapped = without.replace('value: "gemini-3.5-flash-lite"', 'value: "gemini-2.5-pro"', 1)
     code, log = _run_contract(tmp_path, swapped)
     assert code == 1 and "GEMINI_FREE_TIER_MODELS" in log
+
+
+@pytest.mark.parametrize(
+    ("key", "retired"),
+    [("GEMINI_MODEL", "gemini-2.5-flash"), ("OPENAI_MODEL", "meta/llama-3.3-70b-instruct")],
+)
+def test_retired_model_is_rejected_even_when_declared_free(tmp_path: Path, key: str, retired: str) -> None:
+    """Mirror of CostGuard's retired-model boot refusal: a free declaration does not save it."""
+    shipped = (ROOT / "fastapi-cloud.yaml").read_text(encoding="utf-8")
+    if key == "GEMINI_MODEL":
+        mutated = shipped.replace('value: "gemini-3.5-flash-lite"', f'value: "{retired}"')
+    else:
+        mutated = shipped.rstrip("\n") + f'\n  - key: OPENAI_MODEL\n    value: "{retired}"\n'
+    assert mutated != shipped
+    code, log = _run_contract(tmp_path, mutated)
+    assert code == 1
+    assert key in log and retired in log and "CostPolicyError" in log
 
 
 def test_docker_paths_are_rejected(tmp_path: Path) -> None:

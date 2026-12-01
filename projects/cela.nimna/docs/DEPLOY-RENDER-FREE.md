@@ -112,7 +112,7 @@ curl -s "$BASE/api/chat" -H "X-Nimna-Key: $NIMNA_API_KEY" -H 'Content-Type: appl
 المتوقّع من `/api/health` (مقيس في هذا الفرع على بيئة dependencies مطابقة للصورة):
 
 ```json
-{ "status": "ok", "provider": "gemini", "model": "gemini-2.5-flash",
+{ "status": "ok", "provider": "gemini", "model": "gemini-3.5-flash-lite",
   "skills": 10, "tools": 28, "port": 10000 }
 ```
 
@@ -157,7 +157,7 @@ curl -s "$BASE/api/chat" -H "X-Nimna-Key: $NIMNA_API_KEY" -H 'Content-Type: appl
 
 ```text
 status: error
-error: cost guard blocked the run: cost guard blocked model 'meta/llama-3.3-70b-instruct':
+error: cost guard blocked the run: cost guard blocked model 'z-ai/glm-5.3-flash':
        pricing is unknown and MAX_SPEND_USD=0
 governance.cost.blocked_count: 1
 ```
@@ -166,7 +166,7 @@ governance.cost.blocked_count: 1
   error` (`nimna/core/state.py::RunStatus`)؛ الرفض يظهر كـ`error` + `blocked_count`.
 - منذ إضافة `CostPolicyError`: الحالة أعلاه (تسعير مجهول + `MAX_SPEND_USD=0` + `hard`)
   لم تعد تصل إلى وقت الطلب أصلاً — الإقلاع يُرفض. وفي Gemini «المجاني» إعلان لا اكتشاف:
-  فقط النماذج في `GEMINI_FREE_TIER_MODELS` (افتراضياً `gemini-2.5-flash`) تُعامَل كصفر
+  فقط النماذج في `GEMINI_FREE_TIER_MODELS` (افتراضياً `gemini-3.5-flash-lite` و`gemini-2.5-flash-lite`) تُعامَل كصفر
   تكلفة؛ تغيير `GEMINI_MODEL` بلا توسيع القائمة يرفض الإقلاع أيضاً.
 - Gemini يبقى يعمل لأن له ملف تسعير مجاني معلن (`zero_cost_profile: true`)، بينما
   أي مزوّد مدفوع بلا تسعير صريح يُرفض. للاستخدام المدفوع اضبط `MODEL_COST_INPUT_USD_PER_1K`,

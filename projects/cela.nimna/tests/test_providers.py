@@ -11,7 +11,7 @@ SPEC = ToolSpec(name="read_csv", description="d",
 
 
 def make_provider(handler):
-    provider = OpenAICompatibleProvider("KEY", "https://integrate.api.nvidia.com/v1", "meta/llama-3.3-70b-instruct")
+    provider = OpenAICompatibleProvider("KEY", "https://integrate.api.nvidia.com/v1", "z-ai/glm-5.3-flash")
     provider.client = httpx.Client(base_url=provider.base_url, headers=provider.client.headers,
                                    transport=httpx.MockTransport(handler))
     return provider
@@ -39,7 +39,7 @@ def test_openai_compatible_wire_format_and_parsing():
 
     assert captured["auth"] == "Bearer KEY"
     body = captured["body"]
-    assert body["model"] == "meta/llama-3.3-70b-instruct"
+    assert body["model"] == "z-ai/glm-5.3-flash"
     assert body["messages"][2]["tool_calls"][0]["function"] == {"name": "list_files", "arguments": "{}"}
     assert body["messages"][3] == {"role": "tool", "tool_call_id": "c0", "content": '{"count": 1}'}
     assert body["tools"][0]["function"]["name"] == "read_csv" and body["tool_choice"] == "auto"

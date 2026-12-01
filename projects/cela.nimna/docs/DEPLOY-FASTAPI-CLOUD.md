@@ -173,8 +173,8 @@ nimna.models.registry.CostPolicyError: cost guard would block every model reques
 | `NIMNA_ENV` | `production` | لا |
 | `NIMNA_API_KEY` | `secrets.token_urlsafe(32)` | نعم — إلزامي |
 | `MODEL_PROVIDER` | `gemini` | لا |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | لا — غيّره مع السطر التالي (انظر «قبل تغيير النموذج») |
-| `GEMINI_FREE_TIER_MODELS` | `gemini-2.5-flash` | لا — النماذج المُعلَنة مجانية؛ الوحيدة التي تقلع مع `MAX_SPEND_USD=0` |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | لا — غيّره مع السطر التالي (انظر «قبل تغيير النموذج») |
+| `GEMINI_FREE_TIER_MODELS` | `gemini-3.5-flash-lite` | لا — النماذج المُعلَنة مجانية؛ الوحيدة التي تقلع مع `MAX_SPEND_USD=0` |
 | `GEMINI_API_KEY` | مفتاح AI Studio | نعم — إلزامي للإقلاع |
 | `MAX_SPEND_USD` | `0` | لا |
 | `COST_GUARD_ENABLED` / `COST_GUARD_HARD` | `true` | لا |
@@ -192,9 +192,12 @@ nimna.models.registry.CostPolicyError: cost guard would block every model reques
 
 «مجاني» في هذا المستودع **إعلان لا اكتشاف**: بوابة التكلفة تعتبر صفرَ التكلفة
 فقط نماذج Gemini المذكورة في `GEMINI_FREE_TIER_MODELS` (الافتراضي في الكود:
-`gemini-2.5-flash` — `nimna/config.py::DEFAULT_GEMINI_FREE_TIER_MODELS`). أي
+`gemini-3.5-flash-lite` و`gemini-2.5-flash-lite` — `nimna/config.py::DEFAULT_GEMINI_FREE_TIER_MODELS`). أي
 `GEMINI_MODEL` آخر = تسعير مجهول، ومع `MAX_SPEND_USD=0` يُرفض الإقلاع
 (`CostPolicyError`) بدل أن يبدو `/api/health` سليماً بينما كل طلب محظور.
+والنموذج **المتقاعد** (`nimna/config.py::RETIRED_MODELS`، مثل `gemini-2.5-flash` منذ
+2026-12-01 الذي يحوّله Google صامتاً إلى `gemini-3.5-flash-lite`) يُرفض إقلاعه حتى لو أُعلن مجانياً
+أو خُصصت له ميزانية، والبوابة ترفضه قبل النشر.
 
 1. **النموذج الجديد مجاني على حسابك في AI Studio؟** أضِفه إلى
    `GEMINI_FREE_TIER_MODELS` (قائمة بفواصل) في **اللوحة** وفي
@@ -275,7 +278,7 @@ python scripts/check_fastapi_cloud_link.py
 3. Primary URL: https://celanimna-3ffa6b22.fastapicloud.dev — prove it with `GET /api/health`.
 4. Set `NIMNA_API_KEY` and `GEMINI_API_KEY` as secrets on **each** app. Boot is fail-closed.
    The same applies to the cost policy: with `MAX_SPEND_USD=0` only Gemini models listed in
-   `GEMINI_FREE_TIER_MODELS` (default `gemini-2.5-flash`) boot; any other model raises
+   `GEMINI_FREE_TIER_MODELS` (default `gemini-3.5-flash-lite`, `gemini-2.5-flash-lite`) boot; any other model raises
    `CostPolicyError` at start-up instead of silently blocking every request. Changing
    `GEMINI_MODEL` means extending that list (free on your account) **or** setting explicit
    `MODEL_COST_*_USD_PER_1K` prices plus a positive `MAX_SPEND_USD` — see the checklist above.
