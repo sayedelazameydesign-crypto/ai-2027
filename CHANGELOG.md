@@ -13,6 +13,42 @@ fail or when any GitHub Action is not pinned to a full-length SHA.
 
 ## [Unreleased]
 
+### Fixed — retired model defaults, silent reroute, and worker drift (2026-12-01, #224–#229)
+- **Gemini default migrated off `gemini-2.5-flash`** (shut down 2026-12-01; Google
+  auto-routes it to `gemini-3.5-flash-lite`). `DEFAULT_MODELS["gemini"]` is now
+  `gemini-3.5-flash-lite`; `gemini-2.5-flash`, `gemini-2.0-flash` and
+  `gemini-2.0-flash-lite` are recorded in `RETIRED_MODELS`; env examples,
+  workflows, scripts and docs swept (#225).
+- **Silent-reroute detection:** `served_model_matches()` + a fatal
+  `served-model-is-requested-model` check in `scripts/live_connector_gate.py`; router
+  aliases report `match=unknown` and pass (#225).
+- **Cloudflare workers** no longer default NVIDIA to the retired
+  `meta/llama-3.3-70b-instruct` (HTTP 410 since 2026-08-26): `z-ai/glm-5.3-flash`,
+  full retirement mirror, and `test_worker_model_maps_mirror_the_catalog` pins both
+  workers to the catalog (#227).
+- **`projects/cela.nimna`:** Gemini `gemini-3.5-flash-lite` (free tier
+  {3.5-flash-lite, 2.5-flash-lite}), NVIDIA `z-ai/glm-5.3-flash`; a retired model now
+  refuses to boot even when declared free or budgeted, and the deploy gate rejects
+  it (#229).
+- Guards: `test_no_shipped_default_names_a_retired_model` scans shipped config;
+  every new guard was mutation-tested.
+
+### CI maintenance — CodeQL init + analyze bumped together (2026-12-01, #224)
+- `github/codeql-action` `init` and `analyze` pinned together to v4.39.5
+  (`915412ff…`). Bumping either alone breaks the run on a version mismatch, so this
+  supersedes Dependabot #218/#219.
+
+### Evidence — re-anchors after code drift (2026-12-01, #223, #226, #228)
+- `CAP-FLEET-001` re-anchored to `main@d6f562e` (run `46556611646`, 299 tests) after
+  #222 (#223); `PROJECT_STATUS.md` row synced (#228).
+- `CAP-PY27-ROUTER-001` re-anchored to `main@85b19ec` (run `46611075522`) after #225
+  touched `budget.py`/`ai_providers.py` (#226).
+
+### Added — stdlib-only upgrades from the data-analysis review (2026-12-01, #222)
+- Parallel smoke tests and log scan, KV-cache budget in `ollama_readiness`, interval
+  analysis + research radar, and wavefront analysis in `fleet-2027`. All $0 and
+  stdlib-only, composed on `kernel-2027` primitives.
+
 ### Security — fail-closed static frontend workflow and SHA-256 bundle guard
 - Hardened `.github/workflows/deploy-frontend.yml`: removed `secrets.GEMINI_API_KEY`
   from static bundle builds, pinned `actions/setup-node` by full SHA, set
