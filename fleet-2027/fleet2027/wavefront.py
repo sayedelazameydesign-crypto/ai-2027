@@ -36,7 +36,7 @@ Honest limits
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 #: Dependence kinds between two steps (a before b).
 RAW = "RAW"  # a writes, b reads  (read-after-write)
@@ -153,7 +153,11 @@ def partition_with_dependencies(
     waves: list[list[ResourceAccess]] = []
     wave_index: dict[str, int] = {}
     for access in accesses:
-        deps = [d for d in depends_on.get(access.step_id, ()) if d in by_id and d != access.step_id]
+        deps = [
+            d
+            for d in depends_on.get(access.step_id, ())
+            if d in by_id and d != access.step_id
+        ]
         earliest = 0
         for dep in deps:
             if dep in wave_index:

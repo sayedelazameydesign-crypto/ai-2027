@@ -132,14 +132,14 @@ def test_weights_scale_with_quantization() -> None:
 def test_max_safe_num_ctx_fits_and_warns() -> None:
     # Generous RAM: requested context fits, no advisory.
     roomy = max_safe_num_ctx(
-        model_name="qwen3.5:0.8b", requested_num_ctx=2048, available_ram_gb=8.0)
+        model_name="qwen3.5:0.8b", requested_num_ctx=2048, available_ram_gb=8.0
+    )
     assert roomy.fits is True
     assert roomy.advisory is None
     assert roomy.max_safe_num_ctx >= 2048
 
     # Tight RAM: requested context exceeds the safe budget -> advisory.
-    tight = max_safe_num_ctx(
-        model_name="qwen3.5:4b", requested_num_ctx=8192, available_ram_gb=2.0)
+    tight = max_safe_num_ctx(model_name="qwen3.5:4b", requested_num_ctx=8192, available_ram_gb=2.0)
     assert tight.fits is False
     assert tight.advisory is not None
     assert "exceeds safe" in tight.advisory or "does not fit" in tight.advisory
@@ -147,7 +147,8 @@ def test_max_safe_num_ctx_fits_and_warns() -> None:
 
 def test_max_safe_num_ctx_unmeasured_ram_is_honest() -> None:
     result = max_safe_num_ctx(
-        model_name="qwen3.5:0.8b", requested_num_ctx=2048, available_ram_gb=None)
+        model_name="qwen3.5:0.8b", requested_num_ctx=2048, available_ram_gb=None
+    )
     assert result.fits is False
     assert result.max_safe_num_ctx == 0
     assert result.advisory is not None
@@ -156,10 +157,16 @@ def test_max_safe_num_ctx_unmeasured_ram_is_honest() -> None:
 
 def test_int4_context_is_4x_fp16_context() -> None:
     int4 = max_safe_num_ctx(
-        model_name="qwen2.5-coder:1.5b", requested_num_ctx=1,
-        available_ram_gb=8.0, quantization="INT4")
+        model_name="qwen2.5-coder:1.5b",
+        requested_num_ctx=1,
+        available_ram_gb=8.0,
+        quantization="INT4",
+    )
     fp16 = max_safe_num_ctx(
-        model_name="qwen2.5-coder:1.5b", requested_num_ctx=1,
-        available_ram_gb=8.0, quantization="FP16")
+        model_name="qwen2.5-coder:1.5b",
+        requested_num_ctx=1,
+        available_ram_gb=8.0,
+        quantization="FP16",
+    )
     # Same budget, quarter the bytes/token -> ~4x the tokens (floor effects ok).
     assert int4.max_safe_num_ctx >= 3 * fp16.max_safe_num_ctx

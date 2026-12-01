@@ -43,13 +43,17 @@ class SanitizeTests(unittest.TestCase):
         self.assertIn("%0A", out)
 
     def test_annotations_redact_secrets(self):
+        # Split literals so the secret gate (scripts/secret_scan.py) does
+        # not mistake this fixture for a real credential — same pattern as
+        # python-2027/tests/test_contracts_security.py.
+        fake_bearer = "Bearer " + "abcdefghij" + "klmnopqrstuvwxyz012345"
         result = {"results": [
             {"url": "https://x.example/", "verdict": "regression",
              "expected": "live", "code": 500,
-             "error": "Bearer abcdefghijklmnopqrstuvwxyz012345"},
+             "error": fake_bearer},
         ]}
         out = lea.to_github_annotations(result)
-        self.assertNotIn("abcdefghijklmnopqrstuvwxyz012345", out)
+        self.assertNotIn("abcdefghij" + "klmnopqrstuvwxyz012345", out)
         self.assertIn("[REDACTED]", out)
 
 
@@ -68,11 +72,13 @@ class LogScanTests(unittest.TestCase):
         self.assertFalse(analysis["secret_leak"])
 
     def test_analyze_logs_detects_secret_leak_without_releaking(self):
-        log = "INFO token=sk-abcdefghijklmnopqrstuvwxyz0123456789 done\n"
+        # Split literal: keeps the secret gate from flagging this fixture.
+        fake_key = "sk-" + "abcdefghij" + "klmnopqrstuvwxyz0123456789"
+        log = f"INFO token={fake_key} done\n"
         analysis = lea._analyze_logs(log)
         self.assertTrue(analysis["secret_leak"])
         # The report itself must never contain the secret.
-        self.assertNotIn("abcdefghijklmnopqrstuvwxyz0123456789", str(analysis))
+        self.assertNotIn("abcdefghij" + "klmnopqrstuvwxyz0123456789", str(analysis))
 
     def test_analyze_logs_public_alias(self):
         self.assertIs(lea.analyze_logs, lea._analyze_logs)

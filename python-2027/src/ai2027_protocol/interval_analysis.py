@@ -38,7 +38,6 @@ Stdlib only. No provider, no I/O beyond reading the files the caller names.
 from __future__ import annotations
 
 import ast
-import math
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -204,11 +203,7 @@ class IntervalFinding:
 
 def _is_len_call(node: ast.AST) -> bool:
     """Whether ``node`` is a ``len(...)`` call."""
-    return (
-        isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Name)
-        and node.func.id == "len"
-    )
+    return isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "len"
 
 
 def _len_target(node: ast.AST) -> str | None:
@@ -297,7 +292,12 @@ def scan_source(source: str, filename: str = "<source>") -> list[IntervalFinding
     findings: list[IntervalFinding] = []
     for node in ast.walk(tree):
         # range(len(x) + 1) — stop is len(x)+1, so index len(x) is produced.
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "range":
+        is_range_call = (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "range"
+        )
+        if is_range_call:
             for arg in node.args:
                 if (
                     isinstance(arg, ast.BinOp)
@@ -307,16 +307,18 @@ def scan_source(source: str, filename: str = "<source>") -> list[IntervalFinding
                     and arg.right.value == 1
                 ):
                     target = _len_target(arg.left) or "?"
-                    findings.append(IntervalFinding(
-                        filename=filename,
-                        lineno=node.lineno,
-                        kind="range_len_plus_one",
-                        message=(
-                            f"range(..., len({target}) + 1) produces index "
-                            f"len({target}), which is out-of-bounds for {target}; "
-                            "use range(len(...)) or guard the last iteration."
-                        ),
-                    ))
+                    findings.append(
+                        IntervalFinding(
+                            filename=filename,
+                            lineno=node.lineno,
+                            kind="range_len_plus_one",
+                            message=(
+                                f"range(..., len({target}) + 1) produces index "
+                                f"len({target}), which is out-of-bounds for {target}; "
+                                "use range(len(...)) or guard the last iteration."
+                            ),
+                        )
+                    )
         # while i <= len(x) / while i <= n — only when the left side is a
         # bare index variable *used as a subscript* in the body.
         # `while pos + 8 <= len(x)` (arithmetic left side) and bare
@@ -337,27 +339,31 @@ def scan_source(source: str, filename: str = "<source>") -> list[IntervalFinding
                 comparator = test.comparators[0]
                 target = _len_target(comparator)
                 if target is not None:
-                    findings.append(IntervalFinding(
-                        filename=filename,
-                        lineno=node.lineno,
-                        kind="while_lte_len",
-                        message=(
-                            f"while ... <= len({target}) lets the index reach "
-                            f"len({target}), which is out-of-bounds for {target}; "
-                            "use < instead of <=."
-                        ),
-                    ))
+                    findings.append(
+                        IntervalFinding(
+                            filename=filename,
+                            lineno=node.lineno,
+                            kind="while_lte_len",
+                            message=(
+                                f"while ... <= len({target}) lets the index reach "
+                                f"len({target}), which is out-of-bounds for {target}; "
+                                "use < instead of <=."
+                            ),
+                        )
+                    )
                 elif isinstance(comparator, ast.Name):
-                    findings.append(IntervalFinding(
-                        filename=filename,
-                        lineno=node.lineno,
-                        kind="while_lte_bound",
-                        message=(
-                            f"while ... <= {comparator.id} may walk one past "
-                            f"the end if {comparator.id} is a size/bound; "
-                            "confirm < vs <= against the buffer size."
-                        ),
-                    ))
+                    findings.append(
+                        IntervalFinding(
+                            filename=filename,
+                            lineno=node.lineno,
+                            kind="while_lte_bound",
+                            message=(
+                                f"while ... <= {comparator.id} may walk one past "
+                                f"the end if {comparator.id} is a size/bound; "
+                                "confirm < vs <= against the buffer size."
+                            ),
+                        )
+                    )
     return findings
 
 
