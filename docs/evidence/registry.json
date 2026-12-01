@@ -186,7 +186,7 @@
       "summary": "Unified FastAPI server and RTL/LTR HTML workspace serving sessions, SSE plans, verified artifacts, budget state, research radar, and security endpoints.",
       "implementation_status": "IMPLEMENTED",
       "proof_level": "RUNTIME",
-      "claim_status": "STALE",
+      "claim_status": "PROVEN",
       "source": {
         "branch": "main",
         "paths": [
@@ -199,19 +199,19 @@
           "python-2027/src/ai2027_protocol/studio.py",
           "python-2027/src/ai2027_protocol/static/studio.html"
         ],
-        "pull_request": 215
+        "pull_request": 221
       },
       "verification": {
         "verification_check_id": "CHK-PY27-STUDIO-RUNTIME",
-        "verified_commit_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
-        "workflow_run_id": "46279200855",
-        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200855",
-        "run_head_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "verified_commit_sha": "d787b3226ad7f617ffac243acf3dfc3f3e5d974f",
+        "workflow_run_id": "46613975162",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46613975162",
+        "run_head_sha": "d787b3226ad7f617ffac243acf3dfc3f3e5d974f",
         "result": "passed",
         "test_count": 7,
-        "verified_at": "2026-11-29",
-        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
-        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+        "verified_at": "2026-12-01",
+        "evidence_artifact_path": "docs/evidence/reports/2026-12-01-studio-workspace-reanchor-verification.json",
+        "evidence_artifact_sha256": "a6c7c36e761d97387eeb0f89c94feca7465b515ae544ce990c12309e532fd061"
       },
       "test_environment": {
         "surface": "container_bind_0.0.0.0_and_ci",
@@ -225,8 +225,7 @@
         "requires_zero_code_drift": true
       },
       "limitations": [
-        "Verified on container bind 0.0.0.0:8080 inside sandbox and ASGI tests in CI; NOT deployed as an internet-facing multi-user production service.",
-        "Marked STALE under zero-drift policy because server.py gained the ADR-0010/0012 owner/browser auth boundary in PR #217/#221 after main baseline 661b656 (PR #221 CI passed in runs 46544777126 & 46544777139; re-anchor to post-squash main run SHA)."
+        "Verified on container bind inside sandbox (ADR-0010 owner bearer boundary returning 401 on unauthenticated private routes and 200 on all 7 authenticated routes) plus ASGI tests in CI; NOT deployed as an internet-facing multi-user production service."
       ]
     },
     {
@@ -949,24 +948,29 @@
       "summary": "React/TypeScript/Vite client and loopback-only middleware injecting local owner-only credentials without exposing tokens to browser JS.",
       "implementation_status": "IMPLEMENTED",
       "proof_level": "INTEGRATION",
-      "claim_status": "STALE",
+      "claim_status": "PROVEN",
       "source": {
         "branch": "main",
-        "paths": ["workspace-ui/vite.config.ts", "workspace-ui/src", "workspace-ui/test/celia-contract.test.mjs"],
+        "paths": [
+          "workspace-ui/vite.config.ts",
+          "workspace-ui/src",
+          "workspace-ui/test/celia-contract.test.mjs",
+          "workspace-ui/test/spatial-ui.test.mjs"
+        ],
         "watched_paths": ["workspace-ui"],
-        "pull_request": 204
+        "pull_request": 234
       },
       "verification": {
         "verification_check_id": "CHK-WORKSPACE-UI-GATEWAY",
-        "verified_commit_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
-        "workflow_run_id": "46279200862",
-        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200862",
-        "run_head_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "verified_commit_sha": "89ce267e0e17c4a87a2dbd38f86efd5dcead0ff7",
+        "workflow_run_id": "46672746276",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46672746276",
+        "run_head_sha": "89ce267e0e17c4a87a2dbd38f86efd5dcead0ff7",
         "result": "passed",
-        "test_count": 4,
-        "verified_at": "2026-11-29",
-        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
-        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+        "test_count": 20,
+        "verified_at": "2026-12-01",
+        "evidence_artifact_path": "docs/evidence/reports/2026-12-01-studio-workspace-reanchor-verification.json",
+        "evidence_artifact_sha256": "a6c7c36e761d97387eeb0f89c94feca7465b515ae544ce990c12309e532fd061"
       },
       "test_environment": {
         "surface": "github_actions_ubuntu_loopback_http",
@@ -981,7 +985,7 @@
       },
       "limitations": [
         "Single-user local development bridge only; rejects public/tunnel/Arena preview Host headers by security design.",
-        "Marked STALE under zero-drift policy because workspace-ui gained pre-prod browser auth/CSRF handling in PR #217/#221 after main baseline 661b656 (PR #221 CI passed in run 46544777126; re-anchor to post-squash main run SHA)."
+        "Slides and Video quick-action cards remain planned (Phase 6) and surface an explicit roadmap notice rather than fabricating media exports."
       ]
     },
     {
@@ -1074,19 +1078,21 @@
       "id": "CAP-BOT-CORE-001",
       "name": "Telegram Approval Bot & Governed Executor Core Logic",
       "subsystem": "approval-bot",
-      "summary": "Fail-closed approval voting, payload-hash binding, single-use consumption, and kernel2027 secret redaction.",
+      "summary": "Fail-closed approval voting, payload-hash binding, single-use consumption, decision-audit reconciliation (#205), and kernel2027 secret redaction.",
       "implementation_status": "IMPLEMENTED",
       "proof_level": "UNIT",
-      "claim_status": "PROVEN",
+      "claim_status": "STALE",
       "source": {
         "branch": "main",
         "paths": [
+          "src/watchers/approval_bot.py",
           "scripts/approval_bot_ci.py",
           "tests/test_approval_bot.py",
           "tests/test_approval_bot_ci.py",
           "tests/test_governed_executor.py"
         ],
         "watched_paths": [
+          "src/watchers/approval_bot.py",
           "scripts/approval_bot_ci.py",
           "tests/test_approval_bot.py",
           "tests/test_approval_bot_ci.py",
@@ -1118,7 +1124,8 @@
         "requires_zero_code_drift": true
       },
       "limitations": [
-        "Hermetic stdlib unit proof only; scheduled live Telegram execution is tracked separately in CAP-BOT-SCHEDULED-001."
+        "Hermetic stdlib unit proof only; scheduled live Telegram execution is tracked separately in CAP-BOT-SCHEDULED-001.",
+        "Marked STALE under zero-code-drift policy after adding Issue #205 decision-audit reconciliation until the post-squash main Evidence-First CI run SHA is recorded."
       ]
     },
     {

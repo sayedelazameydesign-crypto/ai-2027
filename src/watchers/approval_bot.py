@@ -110,6 +110,13 @@ STATE_PENDING = "pending"
 STATE_GRANTED = "granted"
 STATE_DENIED = "denied"
 STATE_EXPIRED = "expired"
+TERMINAL_DECISION_STATES = (STATE_GRANTED, STATE_DENIED, STATE_EXPIRED)
+
+# Reconciler constants (#205): bounded scan + honest fallback when a hard kill
+# prevented the staged pending-decision state from reaching storage.
+UNRECORDED_SENDER = "allowlisted:unrecorded"
+RECONCILE_BATCH_LIMIT = 50
+PENDING_DECISIONS_LIMIT = 500
 
 _CALLBACK_RE = re.compile(r"^appr:([0-9A-Za-z]+):(grant|deny)$")
 
@@ -353,6 +360,161 @@ class ApprovalGate:
         self._audit = ProactiveWatcher.__new__(ProactiveWatcher)
         self._audit.sheet = sheet
         self._sent_cards: set = set()
+        self._pending_decisions: Dict[str, Dict[str, str]] = {}
+
+    # -- pending-decision staging & bounded audit reconciler (#205) ---------
+    def _record_pending_decision(
+        self, approval_id: str, state: str, sender: str, query_id: str, at: str
+    ) -> None:
+        """Stage {approval_id, state, sender, query_id, at} before row write.
+
+        Rides the existing end-of-cycle state save (success and failure) so a
+        reconciled audit row preserves the real sender without adding a new
+        durable write that could block the decision itself.
+        """
+        pending = getattr(self, "_pending_decisions", None)
+        if not isinstance(pending, dict):
+            pending = {}
+            self._pending_decisions = pending
+        pending[str(approval_id)] = {
+            "approval_id": str(approval_id),
+            "state": str(state),
+            "sender": str(sender),
+            "query_id": str(query_id),
+            "at": str(at),
+        }
+        while len(pending) > PENDING_DECISIONS_LIMIT:
+            pending.pop(next(iter(pending)))
+
+    def restore_pending_decisions(
+        self, entries: Optional[Dict[str, Dict[str, Any]]] = None
+    ) -> None:
+        """Rehydrate staged pending-decision entries from persistent bot state."""
+        if not entries or not isinstance(entries, dict):
+            return
+        pending = getattr(self, "_pending_decisions", None)
+        if not isinstance(pending, dict):
+            pending = {}
+            self._pending_decisions = pending
+        for key, raw in entries.items():
+            if not isinstance(raw, dict):
+                continue
+            aid = str(raw.get("approval_id") or key or "").strip()
+            if not aid:
+                continue
+            pending[aid] = {
+                "approval_id": aid,
+                "state": str(raw.get("state", "")),
+                "sender": str(raw.get("sender", "")),
+                "query_id": str(raw.get("query_id", "")),
+                "at": str(raw.get("at", "")),
+            }
+            if len(pending) >= PENDING_DECISIONS_LIMIT:
+                break
+
+    def reconcile_decisions(self, limit: int = RECONCILE_BATCH_LIMIT) -> List[Dict[str, str]]:
+        """Append missing approval.<state> audit lines for terminal decisions.
+
+        Scans ``pa_approvals`` for terminal rows (``granted|denied|expired``)
+        carrying ``consumed_at``, checks ``pa_audit_logs_202611`` for an
+        ``approval.<state>`` line whose ``subjects`` include the approval id,
+        and appends (never inserts back in time) ``approval.<state>`` with
+        ``{reconciled: True, consumed_at, version, sender}`` when absent.
+        Returns log-safe summaries (ids and labels only — never sender ids).
+        """
+        max_items = max(0, int(limit))
+        if max_items == 0:
+            return []
+
+        pending = getattr(self, "_pending_decisions", None)
+        if not isinstance(pending, dict):
+            pending = {}
+            self._pending_decisions = pending
+
+        approval_rows = self._approvals_ws().get_all_values()[1:]
+        candidates: List[Dict[str, Any]] = []
+        for row in approval_rows:
+            ap = approval_from_row(row)
+            approval_id = str(ap.get("id", "")).strip()
+            state = str(ap.get("status", "")).strip()
+            consumed_at = str(ap.get("consumed_at", "")).strip()
+            deleted_at = str(ap.get("deleted_at", "")).strip()
+            if not approval_id or deleted_at or not consumed_at:
+                continue
+            if state not in TERMINAL_DECISION_STATES:
+                continue
+            candidates.append(ap)
+
+        if not candidates:
+            return []
+
+        audit_rows = self.sheet.worksheet("pa_audit_logs_202611").get_all_values()[1:]
+        audited: set = set()
+        for arow in audit_rows:
+            if len(arow) <= 19:
+                continue
+            act = str(arow[16]).strip()
+            if not act.startswith("approval."):
+                continue
+            raw_subjects = arow[19]
+            if isinstance(raw_subjects, list):
+                subj_list = [str(item) for item in raw_subjects]
+            else:
+                try:
+                    parsed = json.loads(str(raw_subjects))
+                    subj_list = (
+                        [str(item) for item in parsed] if isinstance(parsed, list) else []
+                    )
+                except (ValueError, TypeError):
+                    subj_list = []
+            for subj in subj_list:
+                audited.add((act, subj))
+
+        reconciled: List[Dict[str, str]] = []
+        for ap in candidates:
+            approval_id = str(ap["id"]).strip()
+            state = str(ap["status"]).strip()
+            expected_action = "approval.%s" % state
+            if (expected_action, approval_id) in audited:
+                pending.pop(approval_id, None)
+                continue
+            if len(reconciled) >= max_items:
+                break
+
+            entry = pending.get(approval_id)
+            recorded_sender = ""
+            if isinstance(entry, dict) and (
+                not entry.get("state") or entry.get("state") == state
+            ):
+                recorded_sender = str(entry.get("sender", "")).strip()
+            sender = recorded_sender if recorded_sender else UNRECORDED_SENDER
+            sender_source = "state" if recorded_sender else "unrecorded"
+
+            policy = (
+                "POL-004:DELEGATION-GRANTED" if state == STATE_GRANTED
+                else "POL-004:DELEGATION-DENIED"
+            )
+            self._audit.append_audit_log(
+                unit="approval",
+                action=expected_action,
+                outcome=state,
+                subjects=[approval_id],
+                payload={
+                    "reconciled": True,
+                    "consumed_at": str(ap.get("consumed_at", "")).strip(),
+                    "version": str(ap.get("version", "")),
+                    "sender": sender,
+                },
+                policy_id=policy,
+            )
+            audited.add((expected_action, approval_id))
+            pending.pop(approval_id, None)
+            reconciled.append({
+                "approval_id": approval_id,
+                "state": state,
+                "sender_source": sender_source,
+            })
+        return reconciled
 
     # -- sheet access -------------------------------------------------------
     def _approvals_ws(self) -> Any:
@@ -473,6 +635,9 @@ class ApprovalGate:
 
         if is_expired(ap["expires_at"], now):
             # Lazy transition to the kernel's EXPIRED state, then deny.
+            self._record_pending_decision(
+                approval_id, STATE_EXPIRED, sender, query_id, now_iso
+            )
             self._persist(sheet_row, row, ap, STATE_EXPIRED, now_iso)
             return self._audit_decision(
                 ap, STATE_EXPIRED, "expired", sender, callback_data, query_id
@@ -484,6 +649,7 @@ class ApprovalGate:
                               query_id)
 
         state = STATE_GRANTED if verb == "grant" else STATE_DENIED
+        self._record_pending_decision(approval_id, state, sender, query_id, now_iso)
         self._persist(sheet_row, row, ap, state, now_iso)
         return self._audit_decision(ap, state, "user_decision", sender,
                                     callback_data, query_id)
@@ -529,6 +695,9 @@ class ApprovalGate:
             },
             policy_id=policy,
         )
+        pending = getattr(self, "_pending_decisions", None)
+        if isinstance(pending, dict):
+            pending.pop(str(ap["id"]), None)
         if state == STATE_GRANTED:
             answer, ok = "✅ تم التسجيل: موافقة ممنوحة.", True
         elif state == STATE_EXPIRED:
@@ -608,6 +777,7 @@ class ApprovalBot:
         self.transport = transport or TelegramTransport()
         self.gate = ApprovalGate(self.sheet, self.transport,
                                  allowed_senders=allowed_senders, now_fn=now_fn)
+        self._sent_cards = self.gate._sent_cards
         self._offset: Optional[int] = None
         #: Optional hook for plain (non-callback) updates — e.g. the channel
         #: assistant. ``None`` (the default) keeps the historical behaviour:
@@ -617,25 +787,54 @@ class ApprovalBot:
         #: and can never block an approval vote.
         self.text_handler: Optional[Callable[[Dict[str, Any]], Any]] = None
 
-    def restore_state(self, sent_ids: Optional[List[str]] = None,
-                      offset: Optional[int] = None) -> None:
+    def restore_state(
+        self,
+        sent_ids: Optional[List[str]] = None,
+        offset: Optional[int] = None,
+        pending_decisions: Optional[Dict[str, Dict[str, Any]]] = None,
+    ) -> None:
         """Rehydrate cross-process state from a persistent store.
 
         The CI runner (github actions) is stateless between cycles: sent-card
-        ids and the Telegram getUpdates offset live in an external store so a
-        new process neither re-sends a card nor re-answers an old callback.
+        ids, the Telegram getUpdates offset, and any staged pending-decision
+        sender entries (#205) live in an external store so a new process
+        neither re-sends a card nor loses audit accountability after a failed
+        audit append.
         """
         if sent_ids:
             self._sent_cards.update(str(i) for i in sent_ids)
+            gate = getattr(self, "gate", None)
+            gate_sent = getattr(gate, "_sent_cards", None)
+            if isinstance(gate_sent, set):
+                gate_sent.update(str(i) for i in sent_ids)
         if offset is not None:
             self._offset = int(offset)
+        if pending_decisions:
+            gate = getattr(self, "gate", None)
+            restore_fn = getattr(gate, "restore_pending_decisions", None)
+            if callable(restore_fn):
+                restore_fn(pending_decisions)
 
     def state_snapshot(self) -> Dict[str, Any]:
         """Serializable snapshot for the persistent store."""
-        return {"sent": sorted(self._sent_cards), "offset": self._offset}
+        sent = set(getattr(self, "_sent_cards", set()))
+        gate = getattr(self, "gate", None)
+        gate_sent = getattr(gate, "_sent_cards", None)
+        if isinstance(gate_sent, set):
+            sent.update(gate_sent)
+        snap: Dict[str, Any] = {"sent": sorted(sent), "offset": self._offset}
+        pending = getattr(gate, "_pending_decisions", None)
+        if isinstance(pending, dict) and pending:
+            snap["pending_decisions"] = {
+                str(k): dict(v) for k, v in sorted(pending.items()) if isinstance(v, dict)
+            }
+        return snap
 
     def run_once(self) -> Dict[str, Any]:
-        """One loop: deliver new cards, then apply any pending callbacks."""
+        """One loop: reconcile missing decision audits, deliver cards, apply callbacks."""
+        reconcile_fn = getattr(self.gate, "reconcile_decisions", None)
+        reconciled_raw = reconcile_fn() if callable(reconcile_fn) else []
+        reconciled = reconciled_raw if isinstance(reconciled_raw, list) else []
         sent = self.gate.send_pending_cards()
         updates = self.transport.fetch_updates(offset=self._offset)
         handled: List[Dict[str, Any]] = []
@@ -663,6 +862,9 @@ class ApprovalBot:
         if text_handler is not None:
             report["texts_handled"] = texts_handled
             report["text_errors"] = text_errors
+        if reconciled:
+            report["reconciled"] = len(reconciled)
+            report["reconciled_items"] = reconciled
         return report
 
 

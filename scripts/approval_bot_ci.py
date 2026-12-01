@@ -133,6 +133,28 @@ def load_state(path: pathlib.Path) -> Dict[str, Any]:
         state["relay"] = data["relay"]
         if isinstance(data.get("relay_lost_at"), (int, float)):
             state["relay_lost_at"] = data["relay_lost_at"]
+    # Pending-decision sender entries (#205): returned only when non-empty so
+    # safe defaults stay {"sent": [], "offset": None}.
+    raw_pending = data.get("pending_decisions")
+    if isinstance(raw_pending, dict) and raw_pending:
+        cleaned_pending: Dict[str, Dict[str, str]] = {}
+        for k, v in raw_pending.items():
+            if not isinstance(v, dict):
+                continue
+            aid = str(v.get("approval_id") or k or "").strip()
+            if not aid:
+                continue
+            cleaned_pending[aid] = {
+                "approval_id": aid,
+                "state": str(v.get("state", "")),
+                "sender": str(v.get("sender", "")),
+                "query_id": str(v.get("query_id", "")),
+                "at": str(v.get("at", "")),
+            }
+            if len(cleaned_pending) >= 500:
+                break
+        if cleaned_pending:
+            state["pending_decisions"] = cleaned_pending
     return state
 
 
@@ -146,6 +168,8 @@ def save_state(path: pathlib.Path, state: Dict[str, Any]) -> None:
         payload["relay"] = state["relay"]
         if state.get("relay_lost_at") is not None:
             payload["relay_lost_at"] = state["relay_lost_at"]
+    if isinstance(state.get("pending_decisions"), dict) and state["pending_decisions"]:
+        payload["pending_decisions"] = state["pending_decisions"]
     path.write_text(json.dumps(payload, indent=1, sort_keys=True,
                                ensure_ascii=False),
                     encoding="utf-8")
@@ -481,7 +505,14 @@ def mode_run(state_file: pathlib.Path) -> int:
               " pressed again." % (celia_relay.DRAIN_DEADLINE_SECONDS // 3600))
     source_state = {"relay": pick["relay"], "relay_lost_at": pick["lost_at"]}
 
-    bot.restore_state(sent_ids=prior["sent"], offset=prior["offset"])
+    if prior.get("pending_decisions"):
+        bot.restore_state(
+            sent_ids=prior["sent"],
+            offset=prior["offset"],
+            pending_decisions=prior["pending_decisions"],
+        )
+    else:
+        bot.restore_state(sent_ids=prior["sent"], offset=prior["offset"])
     prior_offset = prior["offset"]
     prior_assistant = prior.get("assistant") or {}
 
@@ -516,14 +547,21 @@ def mode_run(state_file: pathlib.Path) -> int:
     try:
         report = bot.run_once()
     except Exception as exc:  # noqa: BLE001 — CI must classify, not crash
-        # Persist sent-card progress (cards may already be out) but keep the
-        # OLD offset so an unapplied callback is retried next cycle — the
-        # same semantics as the long-running daemon. Replied message ids are
-        # kept too, so the retried cycle does not answer a text twice.
-        save_state(state_file,
-                   {"sent": sorted(bot.state_snapshot()["sent"]),
-                    "offset": prior_offset,
-                    "assistant": _assistant_state(), **source_state})
+        # Persist sent-card progress (cards may already be out) and staged
+        # pending-decision entries (#205), but keep the OLD offset so an
+        # unapplied callback is retried next cycle — the same semantics as
+        # the long-running daemon. Replied message ids are kept too, so the
+        # retried cycle does not answer a text twice.
+        failed_snap = bot.state_snapshot()
+        failed_state: Dict[str, Any] = {
+            "sent": sorted(failed_snap["sent"]),
+            "offset": prior_offset,
+            "assistant": _assistant_state(),
+            **source_state,
+        }
+        if failed_snap.get("pending_decisions"):
+            failed_state["pending_decisions"] = failed_snap["pending_decisions"]
+        save_state(state_file, failed_state)
         if drain is not None:
             # Not polled either: later presses must not overtake queued ones.
             print("stage=drain blocked=true reason=%s" % type(exc).__name__)
@@ -540,6 +578,16 @@ def mode_run(state_file: pathlib.Path) -> int:
     if drain is not None:
         print("stage=drain applied=%d done=%s"
               % (drain.drained_count, "true" if drain.drained else "false"))
+    if report.get("reconciled"):
+        sources = [
+            _label(item.get("sender_source"), ("state", "unrecorded"))
+            for item in (report.get("reconciled_items") or [])
+            if isinstance(item, dict)
+        ]
+        from_state = sum(1 for s in sources if s == "state")
+        unrecorded = sum(1 for s in sources if s == "unrecorded")
+        print("stage=reconcile ok=true count=%d from_state=%d unrecorded=%d"
+              % (int(report["reconciled"]), from_state, unrecorded))
     print("stage=cycle ok=true cards_sent=%d callbacks_handled=%d"
           " granted=%d denied=%d"
           % (report.get("cards_sent", 0), report.get("callbacks_handled", 0),

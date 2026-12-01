@@ -34,13 +34,13 @@ becomes a commit — install with `./scripts/install_hooks.sh`).
 
 ---
 
-## Status — 2026-12-01 · `main@e2da000`
+## Status — 2026-12-01 · `main@89ce267`
 
 Live mirror: [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md), generated from the machine-checked [`docs/evidence/registry.json`](docs/evidence/registry.json) (`python3 scripts/verify_project_evidence.py --strict`).
 
 | Area | Now | Proof |
 |---|---|---|
-| **Evidence registry** | **29** capabilities · **20 PROVEN** · 4 DECLARED · 3 STALE · 1 SIMULATED · 1 FAILED | strict verify `ok` on `main`; STALE/FAILED are shown, not hidden |
+| **Evidence registry** | **29** capabilities · **21 PROVEN** · 4 DECLARED · 2 STALE · 1 SIMULATED · 1 FAILED | strict verify `ok` on `main`; STALE/FAILED are shown, not hidden |
 | **Default free models** | Gemini **`gemini-3.5-flash-lite`** · NVIDIA **`z-ai/glm-5.3-flash`** · Groq `openai/gpt-oss-20b` | `gemini-2.5-flash` shut down 2026-12-01; `meta/llama-3.3-70b-instruct` HTTP 410 since 2026-08-26 |
 | **Retired-model guard** | a shipped default naming a retired ID fails CI; Cloudflare workers are pinned to the catalog; `cela.nimna` refuses to boot on a retired ID | `test_no_shipped_default_names_a_retired_model`, `test_worker_model_maps_mirror_the_catalog` (mutation-tested) |
 | **Silent-reroute detection** | the live connector gate **fails** when the served model ≠ the requested one | `served-model-is-requested-model` check (#225) |

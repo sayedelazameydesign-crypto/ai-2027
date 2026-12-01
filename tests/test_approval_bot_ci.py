@@ -1541,3 +1541,174 @@ class TestCeliaMemoryInSupabase(TestRealAssistantOverTelegram):
         self.assertNotIn("imported_legacy_rows", out, "never copied twice")
         self.assertEqual(tab.values, before, "the legacy tab is read-only")
         self.assertEqual(len(edge.memory), 2)
+
+
+class TestModeRunDecisionReconciliation(unittest.TestCase):
+    """End-to-end CI runner tests for Issue #205 reconciliation & log safety."""
+
+    SENDER = "987654321"
+
+    def _run_cycle(self, sheet, state, updates, *, fail_audit=False):
+        from tests import test_approval_bot as tab
+
+        transport = tab.FakeTransport()
+        transport.updates = list(updates)
+        audit_ws = sheet.worksheet("pa_audit_logs_202611")
+        real_append = audit_ws.append_row
+
+        if fail_audit:
+            def failing_append(row, value_input_option="USER_ENTERED"):
+                if len(row) > 16 and str(row[16]).startswith("approval.") and str(row[16]) != "approval.cards_sent":
+                    raise RuntimeError("audit append failed after decision write")
+                return real_append(row, value_input_option=value_input_option)
+
+            audit_ws.append_row = failing_append
+
+        def build_bot(creds, transport=None):
+            bot = ab.ApprovalBot.__new__(ab.ApprovalBot)
+            bot.sheet = sheet
+            bot.transport = transport
+            bot.gate = ab.ApprovalGate(
+                sheet, transport, allowed_senders=[self.SENDER], now_fn=lambda: tab.NOW
+            )
+            bot._sent_cards = bot.gate._sent_cards
+            bot._offset = None
+            bot.text_handler = None
+            return bot
+
+        fake_module = types.SimpleNamespace(
+            ApprovalBot=build_bot, TelegramTransport=lambda: transport
+        )
+        env = {
+            "PA_APPROVAL_CHAT_ID": OWNER_CHAT,
+            "PA_APPROVAL_ALLOWED_SENDERS": self.SENDER,
+            "PA_APPROVAL_BOT_TOKEN": TOKEN,
+        }
+        try:
+            with tempfile.TemporaryDirectory() as tmp, clean_env(), \
+                    mock.patch.dict(os.environ, env), \
+                    mock.patch.object(ci, "_import_bot_module", return_value=fake_module), \
+                    mock.patch.object(ci, "build_sheet_credentials", return_value=object()), \
+                    mock.patch.object(ci, "discover_relay", return_value=None):
+                path = Path(tmp) / "state.json"
+                ci.save_state(path, state)
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    rc = ci.mode_run(path)
+                return rc, ci.load_state(path), out.getvalue()
+        finally:
+            audit_ws.append_row = real_append
+
+    def test_failed_audit_persists_sender_reconciles_once_and_never_logs_sender(self):
+        import argparse
+        from scripts import watchdog_probe as wp
+        from tests import test_approval_bot as tab
+
+        sheet = tab.FakeSheet()
+        genesis = [""] * 25
+        genesis[24] = "0" * 64
+        sheet.worksheet("pa_audit_logs_202611").append_row(genesis)
+        tab.seed_approval(sheet.worksheet("pa_approvals"), approval_id="A1")
+        press = [{
+            "update_id": 501,
+            "callback_query": {
+                "id": "q-501",
+                "data": "appr:A1:grant",
+                "from": {"id": int(self.SENDER)},
+            },
+        }]
+
+        # Cycle 1: row write succeeds, audit append fails -> rc=1, sender staged in state.
+        rc1, state1, out1 = self._run_cycle(
+            sheet, {"sent": ["A1"], "offset": 501}, press, fail_audit=True
+        )
+        self.assertEqual(rc1, 1)
+        self.assertEqual(state1["offset"], 501)
+        self.assertEqual(state1["pending_decisions"]["A1"]["sender"], self.SENDER)
+        self.assertNotIn(self.SENDER, out1)
+
+        # Cycle 2: reconciler emits approval.granted with real sender BEFORE retry callback.
+        rc2, state2, out2 = self._run_cycle(sheet, state1, press, fail_audit=False)
+        self.assertEqual(rc2, 0, out2)
+        self.assertIn("stage=reconcile ok=true count=1 from_state=1 unrecorded=0", out2)
+        self.assertNotIn(self.SENDER, out2, "sender id must never appear in Actions logs")
+        self.assertNotIn("pending_decisions", state2, "entry cleared after reconciliation")
+        self.assertEqual(state2["offset"], 502)
+
+        audit_rows = sheet.worksheet("pa_audit_logs_202611").rows[2:]  # skip header + genesis
+        actions = [r[16] for r in audit_rows]
+        self.assertEqual(actions, ["approval.granted", "approval.callback"])
+        self.assertEqual(audit_rows[0][20], tab.ab.compute_sha256({
+            "reconciled": True,
+            "consumed_at": tab.NOW_ISO,
+            "version": "2",
+            "sender": self.SENDER,
+        }))
+
+        # Cycle 3: second run emits nothing.
+        rc3, state3, out3 = self._run_cycle(sheet, state2, [], fail_audit=False)
+        self.assertEqual(rc3, 0, out3)
+        self.assertNotIn("stage=reconcile", out3)
+        self.assertEqual(len(sheet.worksheet("pa_audit_logs_202611").rows[2:]), 2)
+
+        # watchdog_probe.py audit-chain passes end-to-end over the sheet.
+        fake_gspread = types.SimpleNamespace(
+            authorize=lambda creds: types.SimpleNamespace(open_by_key=lambda k: sheet)
+        )
+        fake_sa = types.SimpleNamespace(
+            Credentials=types.SimpleNamespace(from_service_account_info=lambda info, scopes=None: object())
+        )
+        with mock.patch.dict(os.environ, {
+            "PA_MEMORY_SHEET_ID": "sheet-1",
+            "GOOGLE_SERVICE_ACCOUNT_JSON": '{"client_email":"x@y"}',
+        }), mock.patch.dict(sys.modules, {
+            "gspread": fake_gspread,
+            "google.oauth2.service_account": fake_sa,
+        }), contextlib.redirect_stdout(io.StringIO()) as wp_out:
+            wp_rc = wp.cmd_audit_chain(
+                argparse.Namespace(creds=None, worksheet="pa_audit_logs_202611")
+            )
+        self.assertEqual(wp_rc, 0, wp_out.getvalue())
+        self.assertIn("intact across 3 rows", wp_out.getvalue())
+
+    def test_hard_kill_simulation_reconciles_with_allowlisted_unrecorded(self):
+        from tests import test_approval_bot as tab
+
+        sheet = tab.FakeSheet()
+        tab.seed_approval(sheet.worksheet("pa_approvals"), approval_id="A9")
+        press = [{
+            "update_id": 601,
+            "callback_query": {
+                "id": "q-601",
+                "data": "appr:A9:grant",
+                "from": {"id": int(self.SENDER)},
+            },
+        }]
+        # Run 1 writes row then fails audit, AND we discard state1 (simulating VM SIGKILL).
+        rc1, _discarded_state, _ = self._run_cycle(
+            sheet, {"sent": ["A9"], "offset": 601}, press, fail_audit=True
+        )
+        self.assertEqual(rc1, 1)
+
+        # Run 2 starts with pre-kill state (no pending_decisions).
+        rc2, state2, out2 = self._run_cycle(
+            sheet, {"sent": ["A9"], "offset": 601}, [], fail_audit=False
+        )
+        self.assertEqual(rc2, 0, out2)
+        self.assertIn("stage=reconcile ok=true count=1 from_state=0 unrecorded=1", out2)
+        self.assertNotIn(self.SENDER, out2)
+        audit_rows = sheet.worksheet("pa_audit_logs_202611").rows[1:]
+        self.assertEqual(len(audit_rows), 1)
+        self.assertEqual(audit_rows[0][16], "approval.granted")
+        self.assertEqual(audit_rows[0][20], tab.ab.compute_sha256({
+            "reconciled": True,
+            "consumed_at": tab.NOW_ISO,
+            "version": "2",
+            "sender": "allowlisted:unrecorded",
+        }))
+
+        # Second run emits nothing.
+        rc3, _, out3 = self._run_cycle(sheet, state2, [], fail_audit=False)
+        self.assertEqual(rc3, 0)
+        self.assertNotIn("stage=reconcile", out3)
+        self.assertEqual(len(sheet.worksheet("pa_audit_logs_202611").rows[1:]), 1)
+
