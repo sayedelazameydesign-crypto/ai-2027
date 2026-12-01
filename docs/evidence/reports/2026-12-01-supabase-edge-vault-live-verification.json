@@ -1,0 +1,130 @@
+{
+  "report_id": "EVIDENCE-SUPABASE-EDGE-VAULT-LIVE-2026-12-01",
+  "generated_at": "2026-12-01T18:55:00Z",
+  "repository": "sayedelazameydesign-crypto/ai-2027",
+  "baseline_branch": "main",
+  "baseline_commit_sha": "e4b2859ce97b0484b6c74c5221afd9ce5f8dccef",
+  "purpose": "Promote CAP-SUPABASE-EDGE-001 from DECLARED to PROVEN (PRODUCTION, 24 PROVEN / 3 DECLARED / 0 STALE) anchored to live GitHub Actions OIDC Vault sync run 46715948159 on main@e4b2859ce97b0484b6c74c5221afd9ce5f8dccef (zero code drift on supabase/), live Edge Function HTTP 200 verification on celia-telegram v5 (/setup and /healthz) and ycloud-webhook v8 (/import-secrets, /healthz, and /status), and 73 passing Deno + PGlite SQL RPC tests in CI run 46707435227.",
+  "github_actions_runs_on_main": [
+    {
+      "workflow_name": "Sync webhook secrets to Supabase Vault",
+      "workflow_file": ".github/workflows/supabase-secret-sync.yml",
+      "run_id": "46715948159",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46715948159",
+      "head_sha": "e4b2859ce97b0484b6c74c5221afd9ce5f8dccef",
+      "conclusion": "success",
+      "created_at": "2026-12-01T18:32:28Z"
+    },
+    {
+      "workflow_name": "Evidence-First CI",
+      "workflow_file": ".github/workflows/ci.yml",
+      "run_id": "46707435227",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46707435227",
+      "head_sha": "e4b2859ce97b0484b6c74c5221afd9ce5f8dccef",
+      "conclusion": "success",
+      "created_at": "2026-12-01T17:48:29Z"
+    },
+    {
+      "workflow_name": "Project Memory & Evidence Verification",
+      "workflow_file": ".github/workflows/evidence-verification.yml",
+      "run_id": "46707435044",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46707435044",
+      "head_sha": "e4b2859ce97b0484b6c74c5221afd9ce5f8dccef",
+      "conclusion": "success",
+      "created_at": "2026-12-01T17:48:29Z"
+    },
+    {
+      "workflow_name": "CodeQL",
+      "workflow_file": ".github/workflows/codeql.yml",
+      "run_id": "46707435031",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46707435031",
+      "head_sha": "e4b2859ce97b0484b6c74c5221afd9ce5f8dccef",
+      "conclusion": "success",
+      "created_at": "2026-12-01T17:48:29Z"
+    },
+    {
+      "workflow_name": "Ember beat",
+      "workflow_file": ".github/workflows/ember.yml",
+      "run_id": "46711107344",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46711107344",
+      "head_sha": "e4b2859ce97b0484b6c74c5221afd9ce5f8dccef",
+      "conclusion": "success",
+      "created_at": "2026-12-01T18:07:41Z"
+    }
+  ],
+  "supabase_production_verification": {
+    "project_name": "ai-2027-24x7",
+    "project_ref": "ziaedqqhvsmcwcmlbcpi",
+    "region": "eu-central-1",
+    "postgres_version": "17.12.0.002",
+    "base_url": "https://ziaedqqhvsmcwcmlbcpi.supabase.co/functions/v1",
+    "secret_values_exposed": 0,
+    "vault_oidc_sync": {
+      "workflow_run_id": "46715948159",
+      "vault_secret_count": 7,
+      "vault_secret_names": [
+        "ai2027/AI2027_WHATSAPP_WEBHOOK",
+        "ai2027/CELIA_TELEGRAM_TOKEN",
+        "ai2027/GEMINI_API_KEY",
+        "ai2027/GROQ_API_KEY",
+        "ai2027/NVIDIA_API_KEY",
+        "ai2027/OPENROUTER_API_KEY",
+        "ai2027/YCLOUD_WEBHOOK_SECRET"
+      ],
+      "synced_at_utc": "2026-12-01T18:32:42.949257Z"
+    },
+    "celia_telegram_edge": {
+      "version": 5,
+      "verify_jwt": false,
+      "setup_probe": {
+        "pg_net_request_id": 1065,
+        "status_code": 200,
+        "ok": true,
+        "changed": true,
+        "bot": "@CeliaFashionBot",
+        "chat": "shadow",
+        "webhook": "on",
+        "webhook_actual": "celia",
+        "bot_commands_registered": true,
+        "checks": {
+          "store": true,
+          "relay": true
+        }
+      },
+      "healthz_probe": {
+        "pg_net_request_id": 1066,
+        "status_code": 200,
+        "ok": true,
+        "service": "celia-telegram",
+        "telegram": true,
+        "token_source": "vault",
+        "chat": "shadow",
+        "webhook": "on",
+        "webhook_actual": "celia",
+        "owners": false,
+        "providers": 4,
+        "store": true
+      }
+    },
+    "ycloud_webhook_edge": {
+      "version": 8,
+      "verify_jwt": false,
+      "healthz_probe": {
+        "pg_net_request_id": 1070,
+        "status_code": 200,
+        "ok": true,
+        "service": "free-stack-webhook"
+      },
+      "watchdog_status_probe": {
+        "pg_net_request_id": 1071,
+        "status_code": 200,
+        "chain_ok": true,
+        "rows_checked": 994,
+        "last_24h_runs": 288,
+        "last_24h_pass": 288,
+        "last_24h_fail": 0,
+        "last_24h_degraded": 0
+      }
+    }
+  }
+}

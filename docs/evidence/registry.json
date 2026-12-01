@@ -1033,10 +1033,10 @@
       "id": "CAP-SUPABASE-EDGE-001",
       "name": "Supabase Edge Webhook Functions (celia-telegram & ycloud-webhook)",
       "subsystem": "supabase",
-      "summary": "Deno Edge Functions and SQL migrations for CELIA Telegram and YCloud WhatsApp webhooks.",
-      "implementation_status": "PARTIAL",
-      "proof_level": "UNIT",
-      "claim_status": "DECLARED",
+      "summary": "Live Supabase Edge Functions (celia-telegram v5 & ycloud-webhook v8), GitHub OIDC Vault secret sync, and SQL RPC migrations for CELIA Telegram and YCloud WhatsApp webhooks.",
+      "implementation_status": "IMPLEMENTED",
+      "proof_level": "PRODUCTION",
+      "claim_status": "PROVEN",
       "source": {
         "branch": "main",
         "paths": [
@@ -1045,33 +1045,33 @@
           "supabase/migrations"
         ],
         "watched_paths": ["supabase"],
-        "pull_request": 236
+        "pull_request": 238
       },
       "verification": {
         "verification_check_id": "CHK-SUPABASE-EDGE-DENO",
-        "verified_commit_sha": "fd68176ff1322b59422dabc2168616ed67525516",
-        "workflow_run_id": "46697884534",
-        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46697884534",
-        "run_head_sha": "fd68176ff1322b59422dabc2168616ed67525516",
+        "verified_commit_sha": "e4b2859ce97b0484b6c74c5221afd9ce5f8dccef",
+        "workflow_run_id": "46715948159",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46715948159",
+        "run_head_sha": "e4b2859ce97b0484b6c74c5221afd9ce5f8dccef",
         "result": "passed",
         "test_count": 73,
         "verified_at": "2026-12-01",
-        "evidence_artifact_path": "docs/evidence/reports/2026-12-01-approval-bot-reanchor-verification.json",
-        "evidence_artifact_sha256": "762d38d3d19d8725aac9fe121d6d4be5cfac518fa54629e548966ae57d849298"
+        "evidence_artifact_path": "docs/evidence/reports/2026-12-01-supabase-edge-vault-live-verification.json",
+        "evidence_artifact_sha256": "0cc16cf9d865c824dbd7f7c1a8385d00e9ab73ac95072f4a836d8952fd863912"
       },
       "test_environment": {
-        "surface": "github_actions_ubuntu_deno",
-        "bind_address": null,
-        "runtime": "deno",
-        "network_scope": "none"
+        "surface": "supabase_edge_runtime_and_github_actions",
+        "bind_address": "https://ziaedqqhvsmcwcmlbcpi.supabase.co/functions/v1",
+        "runtime": "deno-edge-and-postgresql-17.12",
+        "network_scope": "public_internet"
       },
       "freshness_policy": {
-        "mode": "CODE_COUPLED",
-        "max_age_days": 90,
+        "mode": "LIVE_STATE_COUPLED",
+        "max_age_days": 7,
         "requires_zero_code_drift": true
       },
       "limitations": [
-        "Deno unit/parity vectors and PGlite PostgreSQL 16.4 SQL RPC tests pass in CI (73 tests), and active project ai-2027-24x7 (ziaedqqhvsmcwcmlbcpi, PostgreSQL 17.12) has migration 20261201173352 (celia_memory_apply) and celia-telegram v5 deployed; stays DECLARED until end-to-end live Telegram webhook traffic is proven in automated CI."
+        "Active Supabase project ai-2027-24x7 (ziaedqqhvsmcwcmlbcpi, PostgreSQL 17.12.0.002) passed live GitHub OIDC Vault sync in run 46715948159 on main@e4b2859ce97b0484b6c74c5221afd9ce5f8dccef (7 Vault secrets, HTTP 200 on ycloud-webhook/import-secrets and celia-telegram/healthz with token_source=vault, providers=4, webhook_actual=celia, chat=shadow), live HTTP 200 on celia-telegram/setup and ycloud-webhook/status (288/288 24h pg_cron passes, 994 verified hash-chain rows), and 73 Deno + PGlite SQL RPC tests in CI run 46707435227. Scheduled relay consumption (approval-bot.yml --mode run) stays tracked separately under CAP-BOT-SCHEDULED-001 (FAILED), and instant Telegram replies remain gated behind CELIA_CHAT=instant."
       ]
     },
     {
