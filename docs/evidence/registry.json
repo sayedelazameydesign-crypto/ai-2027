@@ -186,7 +186,7 @@
       "summary": "Unified FastAPI server and RTL/LTR HTML workspace serving sessions, SSE plans, verified artifacts, budget state, research radar, security endpoints, L1-L5 Proof-Carrying Autonomy bundles (/v1/studio/proofs), and Epistemic Causal Experience Memory (/v1/studio/causal-memory).",
       "implementation_status": "IMPLEMENTED",
       "proof_level": "RUNTIME",
-      "claim_status": "STALE",
+      "claim_status": "PROVEN",
       "source": {
         "branch": "main",
         "paths": [
@@ -205,19 +205,19 @@
           "python-2027/src/ai2027_protocol/static/studio.html",
           "python-2027/tests/test_studio_proofs.py"
         ],
-        "pull_request": 221
+        "pull_request": 240
       },
       "verification": {
         "verification_check_id": "CHK-PY27-STUDIO-RUNTIME",
-        "verified_commit_sha": "d787b3226ad7f617ffac243acf3dfc3f3e5d974f",
-        "workflow_run_id": "46613975162",
-        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46613975162",
-        "run_head_sha": "d787b3226ad7f617ffac243acf3dfc3f3e5d974f",
+        "verified_commit_sha": "e01e0d2457c1a74e1ad7d7b95792a5b153c59ba5",
+        "workflow_run_id": "46744769297",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46744769297",
+        "run_head_sha": "e01e0d2457c1a74e1ad7d7b95792a5b153c59ba5",
         "result": "passed",
-        "test_count": 7,
+        "test_count": 10,
         "verified_at": "2026-12-01",
-        "evidence_artifact_path": "docs/evidence/reports/2026-12-01-studio-workspace-reanchor-verification.json",
-        "evidence_artifact_sha256": "a6c7c36e761d97387eeb0f89c94feca7465b515ae544ce990c12309e532fd061"
+        "evidence_artifact_path": "docs/evidence/reports/2026-12-01-studio-proofs-reanchor-verification.json",
+        "evidence_artifact_sha256": "5747d0b61c16a4adc452ed01b7aca9133b1229a64830914f5c53e9a925171e20"
       },
       "test_environment": {
         "surface": "container_bind_0.0.0.0_and_ci",
@@ -231,8 +231,7 @@
         "requires_zero_code_drift": true
       },
       "limitations": [
-        "Verified on container bind inside sandbox (ADR-0010 owner bearer boundary returning 401 on unauthenticated private routes and 200 on all 7 authenticated routes) plus ASGI tests in CI; NOT deployed as an internet-facing multi-user production service.",
-        "Marked STALE under zero-code-drift policy after adding /v1/studio/proofs, /v1/studio/causal-memory, and L1-L5 + CORRELATIONAL/OBSERVATIONAL/INTERVENTIONAL badges in static/studio.html until the post-squash main Python 2027 Protocol CI run SHA is recorded."
+        "Verified on container bind inside sandbox (ADR-0010 owner bearer boundary returning 401 on unauthenticated private routes /v1/studio/{status,proofs,causal-memory} and 200 across all 10 authenticated routes) plus ASGI tests in CI (Python 3.10-3.14); NOT deployed as an internet-facing multi-user production service."
       ]
     },
     {
