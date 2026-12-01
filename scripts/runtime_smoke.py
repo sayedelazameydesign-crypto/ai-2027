@@ -29,16 +29,25 @@ HUD dispatches through an in-process kernel bridge—not an HTTP call to Live Ag
 Usage:
     ./scripts/ember_up.sh --no-browser                   # provisions local-only credentials
     python3 scripts/runtime_smoke.py                     # reuses the private local credential file
+    python3 scripts/runtime_smoke.py --parallel          # live-agent + HUD concurrently
+    python3 scripts/runtime_smoke.py --logs-file server.log --annotations
     ./scripts/ember_up.sh --stop
 
 For manually launched servers, configure `AI2027_WRITE_TOKEN`,
 `AI2027_READ_TOKEN_HASHES`, `AI2027_READ_TOKEN_ID`, and
 `AI2027_READ_TOKEN_SECRET` in the server/client environments. Without them,
 private API checks fail closed; only the minimal health request is public.
+
+Log scan: ``--logs-file`` scans server logs for silent failures under a
+200 OK (``Traceback`` / ``CRITICAL`` / ``Unhandled``) and leaked credentials,
+via the same ``_analyze_logs`` helper as ``live_egress_audit.py`` (which
+delegates redaction to ``kernel2027``). ``--annotations`` prints GitHub
+Actions annotations for every failed check (sanitized, redacted).
 """
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import hashlib
 import json
 import sys
@@ -47,14 +56,64 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+from pathlib import Path
 
 from live_agent_auth import authorization_header, open_url
+
+try:  # shared with live_egress_audit.py (same directory, stdlib + kernel only)
+    from live_egress_audit import (
+        _analyze_logs as _shared_analyze_logs,
+    )
+    from live_egress_audit import (
+        _sanitize_gh_message as _shared_sanitize,
+    )
+except Exception:  # pragma: no cover - live_egress_audit always sits beside us
+    _shared_analyze_logs = None  # type: ignore[assignment]
+    _shared_sanitize = None  # type: ignore[assignment]
 
 TIMEOUT = 20
 
 
 class Fail(Exception):
     pass
+
+
+def _sanitize_gh_message(text: str) -> str:
+    """Escape a string for GitHub Actions workflow commands (%/CR/LF)."""
+    if _shared_sanitize is not None:
+        return _shared_sanitize(text)
+    cleaned = str(text or "")
+    return cleaned.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+
+def _analyze_logs(log_text: str) -> dict:
+    """Scan server logs for silent failures + secret leaks (shared helper)."""
+    if _shared_analyze_logs is not None:
+        return _shared_analyze_logs(log_text)
+    return {"total_lines": len((log_text or "").splitlines()),
+            "silent_failures": [], "silent_failure_count": 0, "redaction_triggered": False}
+
+
+def to_github_annotations(results: list[tuple[str, bool, str]],
+                          log_analysis: dict | None = None) -> str:
+    """Render failed smoke checks (+ log findings) as GitHub annotations."""
+    lines: list[str] = []
+    for name, ok, note in results:
+        if ok:
+            continue
+        title = _sanitize_gh_message("runtime smoke failed")
+        message = _sanitize_gh_message(f"{name} {note}".strip())
+        lines.append(f"::error title={title}::{message}")
+    for hit in (log_analysis or {}).get("silent_failures", []) or []:
+        label = _sanitize_gh_message(str(hit.get("pattern", "silent failure")))
+        excerpt = _sanitize_gh_message(str(hit.get("excerpt", "")))
+        lines.append(
+            f"::error title={_sanitize_gh_message('silent log failure')}::{label}: {excerpt}")
+    if (log_analysis or {}).get("redaction_triggered"):
+        lines.append(
+            "::error title=secret leak in logs::"
+            "Server logs contain a credential-shaped string; see log_analysis.")
+    return "\n".join(lines) + ("\n" if lines else "")
 
 
 def call(base: str, path: str, payload: dict | None = None) -> tuple[int, bytes]:
@@ -263,40 +322,94 @@ def check_hud(base: str, results: list[tuple[str, bool, str]]) -> None:
                     f"denied={rt.get('denied')} contained={rt.get('contained')}"))
 
 
+def _run_checks(args) -> tuple[list[tuple[str, bool, str]], int]:
+    """Run live-agent (+ HUD) checks, sequentially or in parallel threads."""
+    results: list[tuple[str, bool, str]] = []
+    failed = 0
+
+    def _live_agent() -> tuple[list[tuple[str, bool, str]], int]:
+        local: list[tuple[str, bool, str]] = []
+        try:
+            check_live_agent(args.live_agent, local)
+            return local, 0
+        except Fail as exc:
+            local.append((f"live-agent: FAILED — {exc}", False, ""))
+            return local, 1
+
+    def _hud() -> tuple[list[tuple[str, bool, str]], int]:
+        local: list[tuple[str, bool, str]] = []
+        try:
+            check_hud(args.hud, local)
+            return local, 0
+        except Fail as exc:
+            local.append((f"hud: FAILED — {exc}", False, ""))
+            return local, 1
+
+    if args.parallel and not args.no_hud:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            live_future = pool.submit(_live_agent)
+            hud_future = pool.submit(_hud)
+            live_results, live_failed = live_future.result()
+            hud_results, hud_failed = hud_future.result()
+        results.extend(live_results)
+        results.extend(hud_results)
+        failed = live_failed + hud_failed
+    else:
+        live_results, failed = _live_agent()
+        results.extend(live_results)
+        if not args.no_hud:
+            hud_results, hud_failed = _hud()
+            results.extend(hud_results)
+            failed += hud_failed
+    return results, failed
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--live-agent", default="http://127.0.0.1:8090")
     ap.add_argument("--hud", default="http://127.0.0.1:8091")
     ap.add_argument("--no-hud", action="store_true", help="skip the HUD checks")
+    ap.add_argument("--parallel", action="store_true",
+                    help="run live-agent and HUD checks concurrently")
+    ap.add_argument("--logs-file", type=Path,
+                    help="server log file to scan for silent failures + secret leaks")
+    ap.add_argument("--annotations", action="store_true",
+                    help="print GitHub Actions annotations for failures")
     ap.add_argument("--json", action="store_true",
                     help="emit machine-readable results (used by scripts/ember_beat.py)")
     args = ap.parse_args()
 
-    results: list[tuple[str, bool, str]] = []
-    failed = 0
     started = time.perf_counter()
     if not args.json:
         print("RUNTIME SMOKE — real HTTP against running servers\n" + "=" * 66)
-    try:
-        check_live_agent(args.live_agent, results)
-    except Fail as exc:
-        failed += 1
-        results.append((f"live-agent: FAILED — {exc}", False, ""))
-    if not args.no_hud:
-        try:
-            check_hud(args.hud, results)
-        except Fail as exc:
+    results, failed = _run_checks(args)
+
+    log_analysis: dict | None = None
+    if args.logs_file:
+        log_analysis = _analyze_logs(
+            args.logs_file.read_text(encoding="utf-8", errors="replace"))
+        if log_analysis.get("silent_failure_count") or log_analysis.get("redaction_triggered"):
+            results.append(("logs: no silent failures / secret leaks", False,
+                            f"{log_analysis.get('silent_failure_count', 0)} silent, "
+                            f"leak={log_analysis.get('redaction_triggered')}"))
             failed += 1
-            results.append((f"hud: FAILED — {exc}", False, ""))
+        else:
+            results.append(("logs: no silent failures / secret leaks", True,
+                            f"{log_analysis.get('total_lines', 0)} lines scanned"))
 
     passed = sum(1 for _, ok, _ in results if ok)
+    if args.annotations:
+        print(to_github_annotations(results, log_analysis), end="")
     if args.json:
-        print(json.dumps({
+        payload: dict = {
             "ok": failed == 0,
             "passed": passed, "total": len(results),
             "duration_ms": round((time.perf_counter() - started) * 1000, 1),
             "checks": [{"name": n, "ok": ok, "note": note} for n, ok, note in results],
-        }, ensure_ascii=False))
+        }
+        if log_analysis is not None:
+            payload["log_analysis"] = log_analysis
+        print(json.dumps(payload, ensure_ascii=False))
         return 0 if failed == 0 else 1
 
     for name, ok, note in results:

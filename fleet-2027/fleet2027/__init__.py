@@ -141,6 +141,14 @@ from .verifier import (
     resolve_artifact,
     verify_step,
 )
+from .wavefront import (
+    Conflict,
+    ResourceAccess,
+    conflicts,
+    find_conflicts,
+    partition_wavefronts,
+    partition_with_dependencies,
+)
 
 __version__ = "0.1.0"
 
@@ -203,15 +211,21 @@ __all__ = [
     "TransitionDecision",
     "VerificationPolicy",
     "VerificationReport",
+    "Conflict",
+    "ResourceAccess",
     "__version__",
     "aggregate_report",
     "build_llm_registry",
     "build_reviewer",
     "call_async_sync",
     "canonical_json",
+    "conflicts",
     "cost_guard",
     "decide_transition",
     "ensure_runnable",
+    "find_conflicts",
+    "partition_wavefronts",
+    "partition_with_dependencies",
     "resolve_artifact",
     "sha256_file",
     "sha256_text",

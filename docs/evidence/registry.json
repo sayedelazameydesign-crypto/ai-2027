@@ -657,7 +657,7 @@
       "summary": "Stdlib durable task DAG, retry/dead-letter queue, independent verifier, and hash-chained SQLite audit trail.",
       "implementation_status": "IMPLEMENTED",
       "proof_level": "INTEGRATION",
-      "claim_status": "PROVEN",
+      "claim_status": "STALE",
       "source": {
         "branch": "main",
         "paths": ["fleet-2027/fleet2027", "fleet-2027/tests"],
@@ -688,7 +688,8 @@
         "requires_zero_code_drift": true
       },
       "limitations": [
-        "Local SQLite durability; not a distributed multi-node consensus engine."
+        "Local SQLite durability; not a distributed multi-node consensus engine.",
+        "Marked STALE under zero-drift policy because fleet-2027/fleet2027 gained wavefront.py (RAW/WAR/WAW partitioning) and __init__ exports in PR #222 after baseline 909be52 (285 tests). Re-anchor to post-merge main run SHA after CI re-verification (299 tests locally)."
       ]
     },
     {

@@ -1,0 +1,136 @@
+{
+  "manifest_version": 1,
+  "generated_on": "2026-12-01",
+  "policy_note": "PROPOSED entries only — NOT verified. Each entry was DOI-checked in this session (see verification_note); promotion to research/verified_candidates.json requires cross-checked metadata (arXiv + OpenAlex) per that file's policy. Papers are knowledge inputs for isolated sandbox experiments only.",
+  "entries": [
+    {
+      "paper": {
+        "paper_key": "doi:10.1145/512950.512973",
+        "source": "acm",
+        "doi": "10.1145/512950.512973",
+        "title": "Abstract interpretation: a unified lattice model for static analysis of programs by construction or approximation of fixpoints",
+        "authors": ["Patrick Cousot", "Radhia Cousot"],
+        "publication_year": 1977,
+        "venue": "POPL '77: Proceedings of the 4th ACM SIGACT-SIGPLAN symposium on Principles of programming languages",
+        "source_url": "https://dl.acm.org/doi/10.1145/512950.512973",
+        "open_access_url": "https://dl.acm.org/doi/10.1145/512950.512973",
+        "verification_status": "proposed_doi_checked",
+        "verification_note": "DOI confirmed via ACM Digital Library in this session (2026-12-01). Abstract/metadata cross-check still required before promotion."
+      },
+      "topics": ["autonomous-coding", "systems-security"],
+      "curation": {
+        "short_name": "Abstract Interpretation",
+        "classification": "Architecture",
+        "intake_wave": "proposed_2026-12-01",
+        "priority_rank": 1
+      },
+      "evaluation": {
+        "engineering_assessment": {
+          "problem_and_method": "Foundational lattice framework for static analysis by over-approximation; interval domain is the simplest useful instance.",
+          "system_fit": "Directly informs python-2027/src/ai2027_protocol/interval_analysis.py (Interval [low, high], off-by-one review prompts) and auditor_ast.py.",
+          "incremental_cost": "$0.00 (metadata only; isolated local sandbox)",
+          "likely_breakage": "Knowledge input only; bypassing sandbox verification gates is prohibited."
+        },
+        "evaluator": "agent",
+        "source_evidence": []
+      }
+    },
+    {
+      "paper": {
+        "paper_key": "doi:10.1007/978-3-642-11957-6_14",
+        "source": "springer",
+        "doi": "10.1007/978-3-642-11957-6_14",
+        "title": "Fluid updates: beyond strong vs. weak updates",
+        "authors": ["Isil Dillig", "Thomas Dillig", "Alex Aiken"],
+        "publication_year": 2010,
+        "venue": "ESOP'10: Proceedings of the 19th European conference on Programming Languages and Systems (NOTE: ESOP, not POPL as cited in the source PDF)",
+        "source_url": "https://dl.acm.org/doi/10.1007/978-3-642-11957-6_14",
+        "open_access_url": "https://dl.acm.org/doi/10.1007/978-3-642-11957-6_14",
+        "verification_status": "proposed_doi_checked",
+        "verification_note": "DOI + venue corrected in this session: ESOP'10 (Springer LNCS), not POPL'10. DOI confirmed via ACM DL mirror."
+      },
+      "topics": ["autonomous-coding"],
+      "curation": {
+        "short_name": "Fluid Updates",
+        "classification": "Architecture",
+        "intake_wave": "proposed_2026-12-01",
+        "priority_rank": 2
+      },
+      "evaluation": {
+        "engineering_assessment": {
+          "problem_and_method": "Symbolic heap abstraction unifying strong/weak updates for arrays and pointers without state-space explosion.",
+          "system_fit": "Informs future precision work beyond intervals (array element reasoning); current interval checker is the deliberate first step.",
+          "incremental_cost": "$0.00 (metadata only; isolated local sandbox)",
+          "likely_breakage": "Knowledge input only; bypassing sandbox verification gates is prohibited."
+        },
+        "evaluator": "agent",
+        "source_evidence": []
+      }
+    },
+    {
+      "paper": {
+        "paper_key": "maydan-hennessy-lam-1991-pldi",
+        "source": "acm",
+        "doi": null,
+        "title": "Efficient and exact data dependence analysis",
+        "authors": ["Dror E. Maydan", "John L. Hennessy", "Monica S. Lam"],
+        "publication_year": 1991,
+        "venue": "PLDI '91: Proceedings of the ACM SIGPLAN 1991 conference on Programming language design and implementation, pages 1-14",
+        "source_url": "https://dl.acm.org/",
+        "open_access_url": "https://dl.acm.org/",
+        "verification_status": "proposed_doi_unverified",
+        "verification_note": "Title/venue/pages confirmed via citing papers in this session, but the exact ACM DOI was NOT confirmed — do not guess it. Verify via ACM DL before promotion."
+      },
+      "topics": ["autonomous-coding"],
+      "curation": {
+        "short_name": "Exact Data Dependence Analysis",
+        "classification": "Architecture",
+        "intake_wave": "proposed_2026-12-01",
+        "priority_rank": 2
+      },
+      "evaluation": {
+        "engineering_assessment": {
+          "problem_and_method": "Exact data-dependence analysis for parallelization; the theory behind RAW/WAR/WAW wavefront partitioning.",
+          "system_fit": "Directly informs fleet-2027/fleet2027/wavefront.py (read_set/write_set conflict detection, wavefront splitting).",
+          "incremental_cost": "$0.00 (metadata only; isolated local sandbox)",
+          "likely_breakage": "Knowledge input only; bypassing sandbox verification gates is prohibited."
+        },
+        "evaluator": "agent",
+        "source_evidence": []
+      }
+    },
+    {
+      "paper": {
+        "paper_key": "doi:10.48550/arXiv.2011.13452",
+        "source": "arxiv",
+        "arxiv_id": "2011.13452",
+        "doi": "10.48550/arXiv.2011.13452",
+        "title": "ShapeFlow: Dynamic Shape Interpreter for TensorFlow",
+        "authors": ["Sahil Verma", "Zhendong Su"],
+        "publication_year": 2020,
+        "venue": "arXiv (NOTE: arXiv preprint, not ECOOP as cited in the source PDF; the ECOOP 2020 companion is Lagouvardos et al., Static analysis of shape in TensorFlow programs)",
+        "source_url": "https://arxiv.org/abs/2011.13452",
+        "open_access_url": "https://arxiv.org/abs/2011.13452",
+        "verification_status": "proposed_doi_checked",
+        "verification_note": "arXiv ID + DOI confirmed via NASA ADS in this session. Venue corrected: arXiv, not ECOOP 2020."
+      },
+      "topics": ["autonomous-coding", "inference-efficiency"],
+      "curation": {
+        "short_name": "ShapeFlow",
+        "classification": "Architecture",
+        "intake_wave": "proposed_2026-12-01",
+        "priority_rank": 3
+      },
+      "evaluation": {
+        "engineering_assessment": {
+          "problem_and_method": "Dynamic abstract interpreter that captures only tensor shapes to catch shape-incompatibility bugs fast (499x/24x speedups reported).",
+          "system_fit": "Informs lightweight shape/bounds checking style; interval checker is the stdlib-only analogue for plain Python loops.",
+          "incremental_cost": "$0.00 (metadata only; isolated local sandbox)",
+          "likely_breakage": "Knowledge input only; bypassing sandbox verification gates is prohibited."
+        },
+        "evaluator": "agent",
+        "source_evidence": []
+      }
+    }
+  ]
+}

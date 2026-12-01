@@ -18,6 +18,7 @@ from pydantic import Field
 from .ai_providers import ProviderError
 from .celia_memory import CeliaMemoryStore, OllamaEmbeddingBackend
 from .contracts import StrictModel
+from .kv_cache_budget import max_safe_num_ctx
 from .ollama_layer import (
     HardwareProfileSpec,
     OllamaRuntimeClient,
@@ -64,6 +65,12 @@ class HostResourceSnapshot(StrictModel):
     recommended_embed_model: str
     recommended_num_ctx: int
     ram_advisories: tuple[str, ...] = ()
+    # KV-cache budget derived from the *measured* free RAM (see
+    # kv_cache_budget). ``None`` means RAM could not be measured, so no
+    # safe context can be claimed — the snapshot never guesses.
+    max_safe_num_ctx: int | None = Field(default=None, ge=0)
+    kv_cache_budget_mb: float | None = Field(default=None, ge=0.0)
+    kv_cache_bytes_per_token: int | None = Field(default=None, ge=0)
 
 
 class CapabilityCheckResult(StrictModel):
@@ -146,6 +153,26 @@ def inspect_host_readiness(target_path: Path | None = None) -> HostResourceSnaps
         advisories.append(
             f"Low free disk ({free_disk_gb:.2f} GB): verify >=3 GB before pulling models."
         )
+
+    # KV-cache budget: turn the *measured* free RAM into a safe num_ctx for
+    # the recommended chat model (INT4 weights + INT4 KV cache, the Ollama
+    # defaults for these profiles). Only computed when RAM was measured —
+    # otherwise the snapshot honestly reports no safe context.
+    safe_ctx: int | None = None
+    kv_budget_mb: float | None = None
+    kv_bytes_per_token: int | None = None
+    if available_ram_gb is not None:
+        kv = max_safe_num_ctx(
+            model_name=profile.chat_model,
+            requested_num_ctx=profile.num_ctx,
+            available_ram_gb=available_ram_gb,
+            quantization="INT4",
+        )
+        safe_ctx = kv.max_safe_num_ctx
+        kv_budget_mb = kv.budget_mb
+        kv_bytes_per_token = kv.bytes_per_token
+        if kv.advisory is not None:
+            advisories.append(kv.advisory)
     if not advisories:
         advisories.append(profile.avoid_models_note)
 
@@ -163,6 +190,9 @@ def inspect_host_readiness(target_path: Path | None = None) -> HostResourceSnaps
         recommended_embed_model=profile.embed_model,
         recommended_num_ctx=profile.num_ctx,
         ram_advisories=tuple(advisories),
+        max_safe_num_ctx=safe_ctx,
+        kv_cache_budget_mb=kv_budget_mb,
+        kv_cache_bytes_per_token=kv_bytes_per_token,
     )
 
 
