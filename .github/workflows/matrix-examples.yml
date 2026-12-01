@@ -1,0 +1,65 @@
+name: Matrix Representation Examples
+
+# Path-scoped CI for examples/matrix-representation/ (Python/NumPy, C++17,
+# Node.js, and SQLite/SQL). Restricted to changes under
+# examples/matrix-representation/** (plus this workflow file and manual
+# dispatch) so unrelated PRs incur zero runner overhead.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "examples/matrix-representation/**"
+      - ".github/workflows/matrix-examples.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "examples/matrix-representation/**"
+      - ".github/workflows/matrix-examples.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: matrix-examples-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  matrix-examples:
+    name: Matrix examples · Python/NumPy + C++17 + Node + SQLite
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444  # v5
+        with:
+          node-version: "20"
+
+      - name: Install NumPy and verify runner toolchain (Python, SQLite, g++ C++17, Node)
+        run: |
+          set -euo pipefail
+          if ! command -v g++ >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y g++
+          fi
+          python3 -m pip install --upgrade pip
+          python3 -m pip install "numpy>=1.26,<3"
+          python3 --version
+          python3 -c "import numpy, sqlite3; print('numpy:', numpy.__version__, 'sqlite3:', sqlite3.sqlite_version)"
+          g++ --version
+          node --version
+          bash -n examples/matrix-representation/run_tests.sh
+
+      - name: Run matrix representation examples and test suite (21 tests)
+        env:
+          PYTHON: python3
+          CXX: g++
+          NODE: node
+        run: ./examples/matrix-representation/run_tests.sh
