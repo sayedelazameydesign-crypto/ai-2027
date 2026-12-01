@@ -26,6 +26,7 @@ html,body{height:100%;background:var(--bg);color:var(--txt);font-family:system-u
 .pill.ok{color:var(--acc);border-color:rgba(0,229,160,.4);background:rgba(0,229,160,.08)}
 .pill.warn{color:var(--warn);border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.08)}
 .pill.info{color:var(--acc2);border-color:rgba(56,189,248,.4);background:rgba(56,189,248,.08)}
+.pill.bad{color:var(--bad);border-color:rgba(251,113,133,.4);background:rgba(251,113,133,.08)}
 .top-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .btn{
   border:1px solid var(--line);background:var(--panel2);color:var(--txt);border-radius:8px;
@@ -194,6 +195,7 @@ textarea{resize:none;min-height:66px;max-height:140px}
       <button class="tab active" onclick="switchTab('preview', this)" data-en="👁 Live Artifact" data-ar="👁 معاينة المخرجات">👁 Live Artifact</button>
       <button class="tab" onclick="switchTab('files', this)" data-en="📁 Sandbox Files" data-ar="📁 ملفات الصندوق">📁 Sandbox Files</button>
       <button class="tab" onclick="switchTab('governance', this)" data-en="🔐 L0 & Connectors" data-ar="🔐 الحوكمة والموصلات">🔐 L0 & Connectors</button>
+      <button class="tab" onclick="switchTab('proofs', this)" data-en="🛡️ Proofs L1–L5" data-ar="🛡️ براهين L1–L5">🛡️ Proofs L1–L5</button>
       <button class="tab" onclick="switchTab('telemetry', this)" data-en="📊 Audit & Bench" data-ar="📊 التدقيق والقياس">📊 Audit & Bench</button>
     </div>
 
@@ -244,6 +246,59 @@ textarea{resize:none;min-height:66px;max-height:140px}
       </div>
     </div>
 
+    <div class="scroll" id="tab-proofs" style="display:none">
+      <div class="card">
+        <div class="sec-title">
+          <span data-en="Proof-Carrying Autonomy (L1–L5)" data-ar="الاستقلالية المحمولة بالبرهان (L1–L5)">Proof-Carrying Autonomy (L1–L5)</span>
+          <span class="pill ok" id="proofChainPill">Chain: GENESIS</span>
+        </div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;margin:6px 0">
+          <span class="pill info" title="Hash-chained tool step trace">L1 Trace</span>
+          <span class="pill info" title="State transition & frame axiom">L2 State</span>
+          <span class="pill info" title="Capability containment & Celia firewall">L3 Safety</span>
+          <span class="pill info" title="Independent non-LLM goal oracle">L4 Goal</span>
+          <span class="pill info" title="Reproducibility witness & $0 spend">L5 Repro</span>
+        </div>
+        <div class="row-between" style="margin-top:6px;gap:8px;flex-wrap:wrap">
+          <span class="muted" id="proofCountsMeta">0 verified · 0 rejected</span>
+          <div class="comp-row">
+            <label class="muted" style="display:flex;align-items:center;gap:4px;cursor:pointer">
+              <input type="checkbox" id="proofSessionOnly" onchange="loadStudioProofs()">
+              <span data-en="Current session" data-ar="الجلسة الحالية">Current session</span>
+            </label>
+            <button class="btn sm primary" onclick="loadStudioProofs()" data-en="Refresh Proofs" data-ar="تحديث البراهين">Refresh Proofs</button>
+          </div>
+        </div>
+        <div id="proofBundlesList" style="display:flex;flex-direction:column;gap:8px;margin-top:8px"></div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title">
+          <span data-en="Causal Experience Memory (ADR-0009)" data-ar="ذاكرة الخبرة السببية (ADR-0009)">Causal Experience Memory (ADR-0009)</span>
+          <span class="pill ok" id="causalChainPill">Chain: GENESIS</span>
+        </div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;margin:6px 0">
+          <span class="pill warn" id="tierCorrelationalPill">CORRELATIONAL: 0</span>
+          <span class="pill info" id="tierObservationalPill">OBSERVATIONAL: 0</span>
+          <span class="pill ok" id="tierInterventionalPill">INTERVENTIONAL: 0</span>
+        </div>
+        <div class="comp-row" style="margin:6px 0;flex-wrap:wrap">
+          <input id="causalQueryInput" placeholder="Query causal edges…" style="flex:1;min-width:120px">
+          <select id="causalEpistemicSelect" onchange="loadCausalMemory()" style="width:auto">
+            <option value="correlational">CORRELATIONAL+</option>
+            <option value="observational">OBSERVATIONAL+</option>
+            <option value="interventional">INTERVENTIONAL only</option>
+          </select>
+          <label class="muted" style="display:flex;align-items:center;gap:4px;cursor:pointer">
+            <input type="checkbox" id="causalPolicyOnly" onchange="loadCausalMemory()">
+            <span data-en="Policy-eligible" data-ar="مؤهّل للسياسة">Policy-eligible</span>
+          </label>
+          <button class="btn sm primary" onclick="loadCausalMemory()" data-en="Inspect" data-ar="فحص">Inspect</button>
+        </div>
+        <div id="causalMemoryList" style="display:flex;flex-direction:column;gap:8px;margin-top:8px"></div>
+      </div>
+    </div>
+
     <div class="scroll" id="tab-telemetry" style="display:none">
       <div class="comp-row">
         <button class="btn sm primary" onclick="loadComplianceRegistry()" data-en="🏛️ 48-Project Registry" data-ar="🏛️ سجل 48 مشروعًا">🏛️ 48-Project Registry</button>
@@ -275,6 +330,8 @@ const I18N = {
     aborted: "Aborted by user",
     noApprovals: "No queued connector mutations.",
     noMemory: "No verified memories matched.",
+    noProofs: "No L1–L5 proof bundles recorded yet.",
+    noCausal: "No causal memory edges matched.",
     viewSource: "View Source",
     livePreview: "Live Preview",
     copied: "Copied!"
@@ -287,6 +344,8 @@ const I18N = {
     aborted: "أوقفه المستخدم",
     noApprovals: "لا توجد طلبات موصلات معلّقة.",
     noMemory: "لا توجد نتائج ذاكرة مطابقة.",
+    noProofs: "لا توجد حزم براهين L1–L5 مسجّلة بعد.",
+    noCausal: "لا توجد حواف سببية مطابقة.",
     viewSource: "عرض الكود",
     livePreview: "معاينة حية",
     copied: "تم النسخ!"
@@ -345,11 +404,15 @@ function renderPresets() {
 }
 
 function switchTab(name, btn) {
-  ["preview", "files", "governance", "telemetry"].forEach((t) => {
+  ["preview", "files", "governance", "proofs", "telemetry"].forEach((t) => {
     document.getElementById("tab-" + t).style.display = t === name ? "flex" : "none";
   });
   document.querySelectorAll(".tab").forEach((el) => el.classList.remove("active"));
   if (btn) btn.classList.add("active");
+  if (name === "proofs") {
+    loadStudioProofs();
+    loadCausalMemory();
+  }
 }
 
 async function apiJson(url, opts = {}) {
@@ -761,7 +824,13 @@ async function runTaskStream() {
       }
     }
   }
-  await Promise.all([refreshStatus(), loadSessions(), loadApprovals()]);
+  await Promise.all([
+    refreshStatus(),
+    loadSessions(),
+    loadApprovals(),
+    loadStudioProofs(),
+    loadCausalMemory()
+  ]);
 }
 
 async function stopRun() {
@@ -933,9 +1002,139 @@ async function loadBudgetAndObs() {
   );
 }
 
+async function loadStudioProofs() {
+  try {
+    const sessOnly = document.getElementById("proofSessionOnly")?.checked && currentSessionId;
+    const url = "/v1/studio/proofs" + (sessOnly ? ("?session_id=" + encodeURIComponent(currentSessionId)) : "");
+    const data = await apiJson(url);
+    const chainOk = data.chain_verification && data.chain_verification.chain_valid;
+    const chainPill = document.getElementById("proofChainPill");
+    chainPill.className = "pill " + (chainOk ? "ok" : "bad");
+    chainPill.textContent = "Chain: " + (chainOk ? ("OK (" + data.chain_verification.rows_checked + ")") : "BROKEN");
+    document.getElementById("proofCountsMeta").textContent =
+      data.verified_count + " verified · " + data.rejected_count + " rejected";
+    const box = document.getElementById("proofBundlesList");
+    box.textContent = "";
+    const items = data.items || [];
+    if (items.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "muted";
+      empty.textContent = t("noProofs");
+      box.appendChild(empty);
+      return;
+    }
+    items.forEach((rec) => {
+      const card = document.createElement("div");
+      card.className = "tool-box";
+      const top = document.createElement("div");
+      top.className = "tool-top";
+      const act = document.createElement("strong");
+      act.textContent = rec.action_id;
+      const vpill = document.createElement("span");
+      vpill.className = "pill " + (rec.verification.valid ? "ok" : "warn");
+      vpill.textContent = String(rec.verification.verdict || "").toUpperCase();
+      top.append(act, vpill);
+
+      const badgesRow = document.createElement("div");
+      badgesRow.style.display = "flex";
+      badgesRow.style.flexWrap = "wrap";
+      badgesRow.style.gap = "4px";
+      badgesRow.style.margin = "5px 0";
+      (rec.badges || []).forEach((b) => {
+        const bp = document.createElement("span");
+        bp.className = "pill " + (b.passed ? "ok" : "bad");
+        bp.textContent = b.layer + " " + (b.passed ? "PASS" : "FAIL");
+        bp.title = b.label + ": " + b.summary;
+        badgesRow.appendChild(bp);
+      });
+
+      const sub = document.createElement("div");
+      sub.className = "tool-out";
+      const sha = (rec.bundle && rec.bundle.bundle_sha256) ? rec.bundle.bundle_sha256.slice(0, 16) : "none";
+      sub.textContent = (rec.task_summary || "—") + "\nsha256=" + sha;
+      card.append(top, badgesRow, sub);
+      box.appendChild(card);
+    });
+  } catch (err) {
+    console.warn("loadStudioProofs:", err);
+  }
+}
+
+async function loadCausalMemory() {
+  try {
+    const q = (document.getElementById("causalQueryInput")?.value || "").trim();
+    const minEp = document.getElementById("causalEpistemicSelect")?.value || "correlational";
+    const polOnly = Boolean(document.getElementById("causalPolicyOnly")?.checked);
+    const params = new URLSearchParams({ min_epistemic: minEp, policy_eligible_only: String(polOnly) });
+    if (q) params.set("q", q);
+    const data = await apiJson("/v1/studio/causal-memory?" + params.toString());
+    const chainOk = data.chain_verification && data.chain_verification.chain_valid;
+    const chainPill = document.getElementById("causalChainPill");
+    chainPill.className = "pill " + (chainOk ? "ok" : "bad");
+    chainPill.textContent = "Chain: " + (chainOk ? ("OK (" + data.chain_verification.rows_checked + ")") : "BROKEN");
+    const tc = data.tier_counts || {};
+    document.getElementById("tierCorrelationalPill").textContent = "CORRELATIONAL: " + (tc.correlational || 0);
+    document.getElementById("tierObservationalPill").textContent = "OBSERVATIONAL: " + (tc.observational || 0);
+    document.getElementById("tierInterventionalPill").textContent = "INTERVENTIONAL: " + (tc.interventional || 0);
+
+    const box = document.getElementById("causalMemoryList");
+    box.textContent = "";
+    const items = data.items || [];
+    if (items.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "muted";
+      empty.textContent = t("noCausal");
+      box.appendChild(empty);
+      return;
+    }
+    items.forEach((item) => {
+      const e = item.edge;
+      const card = document.createElement("div");
+      card.className = "tool-box";
+      const top = document.createElement("div");
+      top.className = "tool-top";
+      const sig = document.createElement("strong");
+      sig.textContent = e.action_signature + " -> " + e.outcome_signature;
+      const ep = document.createElement("span");
+      const badgeCls = item.epistemic_badge === "INTERVENTIONAL"
+        ? "ok"
+        : (item.epistemic_badge === "OBSERVATIONAL" ? "info" : "warn");
+      ep.className = "pill " + badgeCls;
+      ep.textContent = item.epistemic_badge;
+      top.append(sig, ep);
+
+      const metaRow = document.createElement("div");
+      metaRow.style.display = "flex";
+      metaRow.style.flexWrap = "wrap";
+      metaRow.style.gap = "5px";
+      metaRow.style.margin = "4px 0";
+      const conf = document.createElement("span");
+      conf.className = "pill";
+      conf.textContent = "confidence=" + e.confidence_bps + " bps";
+      metaRow.appendChild(conf);
+      if (e.eligible_for_autonomous_policy) {
+        const pol = document.createElement("span");
+        pol.className = "pill ok";
+        pol.textContent = "POLICY ELIGIBLE (+" + e.cumulative_uplift_bps + " bps)";
+        metaRow.appendChild(pol);
+      }
+      card.append(top, metaRow);
+      box.appendChild(card);
+    });
+  } catch (err) {
+    console.warn("loadCausalMemory:", err);
+  }
+}
+
 (async function boot() {
   renderPresets();
-  await Promise.all([refreshStatus(), loadSessions(), loadApprovals()]);
+  await Promise.all([
+    refreshStatus(),
+    loadSessions(),
+    loadApprovals(),
+    loadStudioProofs(),
+    loadCausalMemory()
+  ]);
 })();
 </script>
 </body>
