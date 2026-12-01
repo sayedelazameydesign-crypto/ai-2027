@@ -191,7 +191,7 @@ class IntervalFinding:
     kind: str  # "range_len_plus_one" | "while_lte_len" | "while_lte_bound"
     message: str
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, str | int]:
         """Serialise for JSON output."""
         return {
             "filename": self.filename,
