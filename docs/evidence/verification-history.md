@@ -4,6 +4,13 @@ Append-only ledger of major repository verification milestones. Older snapshots 
 
 ---
 
+## `2026-12-01` — Re-anchor `CAP-PAGES-PUBLIC-HTTP-001` (`STALE` → `PROVEN`, `23 PROVEN · 0 STALE`) & Deploy `celia_memory_apply` + `celia-telegram v5` on `ai-2027-24x7`
+
+- **Report Artifact:** [`docs/evidence/reports/2026-12-01-pages-egress-and-supabase-verification.json`](reports/2026-12-01-pages-egress-and-supabase-verification.json)
+- **Context:** Re-anchored `CAP-PAGES-PUBLIC-HTTP-001` (`PRODUCTION`) from `STALE` to `PROVEN` (`23 PROVEN · 4 DECLARED · 0 STALE · 1 SIMULATED · 1 FAILED`) anchored to scheduled `Live egress audit` run [`46563767290`](https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46563767290) (`main @ 19ce9b269021429190830a8ae20bf4f70d3b8143`, `2026-12-01T02:48:02Z`, HTTP `200` on `/` [`309.8 ms`] and `/demo.html` [`308.5 ms`], `ok=8`, `regression=0`, zero drift on `website/` to `main @ 3150adaad2abdae3726428be9aec5230188d29ac`). Simultaneously applied SQL migration `20261201173352` (`celia_memory_apply`) and deployed `celia-telegram` Edge Function `version: 5` (`verify_jwt: false`) onto live Supabase project `ai-2027-24x7` (`ziaedqqhvsmcwcmlbcpi`, PostgreSQL `17.12.0.002`), verifying `pg_proc` signature, `service_role`-only ACLs, and transactional `SQLSTATE 23505` conflict rollback with zero residual rows.
+
+---
+
 ## `2026-12-01` — Re-anchor `CAP-BOT-CORE-001` (`STALE` → `PROVEN`) & `CAP-SUPABASE-EDGE-001` on `main @ fd68176ff1322b59422dabc2168616ed67525516`
 
 - **Report Artifact:** [`docs/evidence/reports/2026-12-01-approval-bot-reanchor-verification.json`](reports/2026-12-01-approval-bot-reanchor-verification.json)

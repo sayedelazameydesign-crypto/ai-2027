@@ -1071,7 +1071,7 @@
         "requires_zero_code_drift": true
       },
       "limitations": [
-        "Deno unit/parity vectors and PGlite PostgreSQL 16.4 SQL RPC tests pass in CI (73 tests), but all four Supabase projects on the owner account are currently INACTIVE (paused per zero-spend policy)."
+        "Deno unit/parity vectors and PGlite PostgreSQL 16.4 SQL RPC tests pass in CI (73 tests), and active project ai-2027-24x7 (ziaedqqhvsmcwcmlbcpi, PostgreSQL 17.12) has migration 20261201173352 (celia_memory_apply) and celia-telegram v5 deployed; stays DECLARED until end-to-end live Telegram webhook traffic is proven in automated CI."
       ]
     },
     {
@@ -1217,7 +1217,7 @@
       "summary": "Live external HTTP 200 and content check of deployed GitHub Pages URLs via live-egress-audit.yml.",
       "implementation_status": "IMPLEMENTED",
       "proof_level": "PRODUCTION",
-      "claim_status": "STALE",
+      "claim_status": "PROVEN",
       "source": {
         "branch": "main",
         "paths": ["website", "docs/public-urls.json", "scripts/live_egress_audit.py"],
@@ -1226,15 +1226,15 @@
       },
       "verification": {
         "verification_check_id": "CHK-PAGES-PUBLIC-HTTP",
-        "verified_commit_sha": "0ae58ee2d9b7b1d85a1569b9f81f7d1b6048d896",
-        "workflow_run_id": "46239509132",
-        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46239509132",
-        "run_head_sha": "0ae58ee2d9b7b1d85a1569b9f81f7d1b6048d896",
+        "verified_commit_sha": "19ce9b269021429190830a8ae20bf4f70d3b8143",
+        "workflow_run_id": "46563767290",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46563767290",
+        "run_head_sha": "19ce9b269021429190830a8ae20bf4f70d3b8143",
         "result": "passed",
-        "test_count": 1,
-        "verified_at": "2026-11-29",
-        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
-        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+        "test_count": 2,
+        "verified_at": "2026-12-01",
+        "evidence_artifact_path": "docs/evidence/reports/2026-12-01-pages-egress-and-supabase-verification.json",
+        "evidence_artifact_sha256": "64660defdeca0139f6452ebe517d6f77b5a73f86af2b79cb77bd1cafbd7dc69a"
       },
       "test_environment": {
         "surface": "github_actions_scheduled",
@@ -1248,7 +1248,7 @@
         "requires_zero_code_drift": true
       },
       "limitations": [
-        "Marked STALE because website/showcase.html changed in commit 909be52805b4bb802cc976ae7e69104a8a18696c after live-egress-audit run 46239509132 (0ae58ee2...), and Arena sandboxes cannot reach *.github.io directly."
+        "Scheduled live-egress-audit.yml run 46563767290 (2026-12-01T02:48:02Z) verified HTTP 200 on both / (309.8 ms) and /demo.html (308.5 ms) with ok=8, regression=0 and zero drift on website/; expires to STALE if website/ changes or after 7 days without a fresh audit."
       ]
     },
     {

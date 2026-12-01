@@ -36,11 +36,11 @@ Every entry in [`docs/evidence/registry.json`](evidence/registry.json) separates
 | `CAP-HUD-LIVE-001` | `live-agent` + `command-hud` + 100-Attack Red-Team | `IMPLEMENTED` | `RUNTIME` | `PASSED` (`19` HUD tests + `17/17` HTTP smoke + `100` attacks / `0` breaches) | Loopback `127.0.0.1` in Actions (`46279200862`) | **`PROVEN`** |
 | `CAP-UI-GATEWAY-001` | `workspace-ui` Local Loopback Credential Proxy | `IMPLEMENTED` | `INTEGRATION` | `PASSED` on `89ce267` (`12` Node + `8` loopback HTTP tests; re-anchored after `#234`) | Loopback `127.0.0.1` + Actions (`46672746276`) | **`PROVEN`** |
 | `CAP-EDGE-SIGNER-001` | `worker/approval-worker` Ed25519 Signing Core (`ADR-0006`) | `IMPLEMENTED` | `UNIT` | `PASSED` (`3` Node tests + Python interop) | Node 20 + Python (`46279200862`); live CF Worker not probed | **`PROVEN`** |
-| `CAP-SUPABASE-EDGE-001` | `supabase/functions` (`celia-telegram`, `ycloud-webhook`) | `PARTIAL` | `UNIT` | `PASSED` on `fd68176` (`73` Deno + PostgreSQL 16.4 RPC tests in `46697884534`; owner Supabase DBs `INACTIVE`) | Deno CI (`46697884534`); cloud deployment inactive | **`DECLARED`** |
+| `CAP-SUPABASE-EDGE-001` | `supabase/functions` (`celia-telegram`, `ycloud-webhook`) | `PARTIAL` | `UNIT` | `PASSED` on `fd68176` (`73` Deno + PostgreSQL 16.4 RPC tests in `46697884534`; `ai-2027-24x7` migration `20261201173352` + `celia-telegram v5` deployed) | Deno CI (`46697884534`); live webhook traffic unprobed in CI | **`DECLARED`** |
 | `CAP-BOT-CORE-001` | Telegram Approval Bot & Governed Executor Core | `IMPLEMENTED` | `UNIT` | `PASSED` on `fd68176` (`185` suite incl. `#205` reconciliation & `#206` `memory_apply`) | Hermetic stdlib CI (`46697884534`) | **`PROVEN`** |
 | `CAP-BOT-SCHEDULED-001` | Scheduled `approval-bot.yml` 5-Min Live Cycle | `IMPLEMENTED` | `RUNTIME` | **`FAILED`** (`Run (fail-closed preflight; secrets stay in env only)`) | GitHub Actions `celia-runtime` env (`46254589644`) | **`FAILED`** |
 | `CAP-PAGES-BUILD-001` | `website/` Static Build & GitHub Pages Artifact | `IMPLEMENTED` | `INTEGRATION` | `PASSED` (`1` Node contract suite + `pages.yml` deploy `46274107869`, API `status: "built"`) | Actions Ubuntu (`46274107869`, zero `website/` drift to `661b656`) | **`PROVEN`** |
-| `CAP-PAGES-PUBLIC-HTTP-001` | Public HTTPS Delivery of `github.io/ai-2027/` | `IMPLEMENTED` | `PRODUCTION` | `PASSED` on `0ae58ee2...` (`46239509132`), **prior to** `website/showcase.html` update in `909be528...` | Public internet via `live-egress-audit.yml` (blocked from Arena sandbox) | **`STALE`** |
+| `CAP-PAGES-PUBLIC-HTTP-001` | Public HTTPS Delivery of `github.io/ai-2027/` | `IMPLEMENTED` | `PRODUCTION` | `PASSED` on `19ce9b26` (`46563767290`: HTTP `200` on `/` & `/demo.html`, `ok=8`, `regression=0`, zero `website/` drift) | Public internet via `live-egress-audit.yml` (`46563767290`) | **`PROVEN`** |
 | `CAP-ARCHIVE-48-001` | `projects/*` 48-Repository Upstream Archive | `ARCHIVED_MIRROR` | `STATIC` | `PASSED` (`command-hud/audit.py`: `1 PROVEN`, `40 DECLARED`, `6 SIMULATED`, `1 FAILED`, `4,034` files) | Read-only local filesystem inspection | **`DECLARED`** |
 
 ---
@@ -49,9 +49,9 @@ Every entry in [`docs/evidence/registry.json`](evidence/registry.json) separates
 
 | Workflow | Run ID | Run `headSha` | Conclusion | Timestamp (UTC) | Run URL |
 | --- | --- | --- | --- | --- | --- |
-| `Evidence-First CI` | `46279200862` | `661b656b8630b299c6fc915d24ffceda2c79da70` | `success` | `2026-11-29T15:34:44Z` | <https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200862> |
-| `Python 2027 Protocol CI` | `46279200855` | `661b656b8630b299c6fc915d24ffceda2c79da70` | `success` | `2026-11-29T15:34:44Z` | <https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200855> |
-| `CodeQL` | `46279200836` | `661b656b8630b299c6fc915d24ffceda2c79da70` | `success` | `2026-11-29T15:34:44Z` | <https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200836> |
+| `Evidence-First CI` | `46699955641` | `3150adaad2abdae3726428be9aec5230188d29ac` | `success` | `2026-12-01T17:10:15Z` | <https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46699955641> |
+| `Python 2027 Protocol CI` | `46613975162` | `d787b3226ad7f617ffac243acf3dfc3f3e5d974f` | `success` | `2026-12-01T09:11:12Z` | <https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46613975162> |
+| `CodeQL` | `46699955677` | `3150adaad2abdae3726428be9aec5230188d29ac` | `success` | `2026-12-01T17:10:15Z` | <https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46699955677> |
 | `Deploy static site to GitHub Pages` | `46274107869` | `909be52805b4bb802cc976ae7e69104a8a18696c` | `success` | `2026-11-29T14:40:18Z` | <https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46274107869> |
 | `Fleet 2027 · durable agents` | `46274107930` | `909be52805b4bb802cc976ae7e69104a8a18696c` | `success` | `2026-11-29T14:40:18Z` | <https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46274107930> |
 | `CELIA Multi-Environment Runtime` | `46270815426` | `2b3f6ca5828595840666240caeddf2d9a24307fb` | `success` | `2026-11-29T14:04:34Z` | <https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46270815426> |
@@ -59,7 +59,7 @@ Every entry in [`docs/evidence/registry.json`](evidence/registry.json) separates
 | `Watchdog · 24x7` | `46260903839` | `c66ec509736f98d3dc4ad3f90413f24cade976d7` | `success` | `2026-11-29T12:10:45Z` | <https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46260903839> |
 | **`Approval bot · Telegram (free tier)`** | `46254589644` | `c66ec509736f98d3dc4ad3f90413f24cade976d7` | **`failure`** | `2026-11-29T10:54:27Z` | <https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46254589644> |
 | `Windows environment check` | `46248603714` | `f9aa2f7a6265cc10aedcb9010a343b9f98fdd05c` | `success` | `2026-11-29T09:40:58Z` | <https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46248603714> |
-| `Live egress audit` | `46239509132` | `0ae58ee2d9b7b1d85a1569b9f81f7d1b6048d896` | `success` | `2026-11-29T07:46:18Z` | <https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46239509132> |
+| `Live egress audit` | `46563767290` | `19ce9b269021429190830a8ae20bf4f70d3b8143` | `success` | `2026-12-01T02:47:51Z` | <https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46563767290> |
 | `Ember beat` | `46238106523` | `0ae58ee2d9b7b1d85a1569b9f81f7d1b6048d896` | `success` | `2026-11-29T07:27:47Z` | <https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46238106523> |
 
 ---
@@ -69,14 +69,14 @@ Every entry in [`docs/evidence/registry.json`](evidence/registry.json) separates
 1. **Container/Local Runtime != Public Production Deployment:**
    - `AI-2027 Agent Studio` (`ai2027-py27 studio --host 0.0.0.0 --port 8080`) was booted and verified over HTTP (`200 OK` across `/`, `/health`, `/v1/studio/status`, `/v1/research/papers`, `/v1/security/run-suite`, `/docs`) inside the development container (`0.0.0.0:8080`). That proves `RUNTIME` execution, **not** internet-facing authenticated production deployment.
    - `live-agent`, `command-hud`, `connectors-hub`, and `workspace-ui` bind strictly to loopback (`127.0.0.1`) by design.
-2. **GitHub Pages Build vs. Public HTTP Content Verification:**
+2. **GitHub Pages Build & Public HTTP Content Verification (`PROVEN`):**
    - `pages.yml` run `46274107869` succeeded on `909be52805b4bb802cc976ae7e69104a8a18696c` (`gh api repos/.../pages` reports `status: "built"`), proving `CAP-PAGES-BUILD-001` (`INTEGRATION`).
-   - However, `website/showcase.html` changed in `909be528...` *after* the most recent `live-egress-audit.yml` run (`46239509132` on `0ae58ee2...`), and Arena sandboxes disallow outbound HTTP to `*.github.io`. Therefore `CAP-PAGES-PUBLIC-HTTP-001` (`PRODUCTION`) is marked **`STALE`** until the next scheduled `live-egress-audit.yml` run verifies HTTP `200` + content on the updated commit.
+   - Scheduled `live-egress-audit.yml` run `46563767290` (`2026-12-01T02:48:02Z` on `19ce9b269021429190830a8ae20bf4f70d3b8143`, zero drift on `website/`) verified live public HTTPS `200` delivery on both `/` (`309.8 ms`) and `/demo.html` (`308.5 ms`) (`ok=8`, `regression=0`), proving `CAP-PAGES-PUBLIC-HTTP-001` (`PRODUCTION`, `7`-day freshness ceiling).
 3. **Scheduled `approval-bot.yml` Preflight Failure (`CAP-BOT-SCHEDULED-001`):**
-   - Scheduled cron run `46254589644` failed at step `"Run (fail-closed preflight; secrets stay in env only)"` in the `celia-runtime` GitHub Environment. Core bot logic, `#205` decision-audit reconciliation, `#206` `memory_apply`, and redaction/signature gates remain `PROVEN` at `UNIT` level (`CAP-BOT-CORE-001`, run `46697884534`); configuring or repairing the `celia-runtime` environment secrets/variables on GitHub is required for scheduled live Telegram cycles.
+   - Scheduled cron run `46254589644` (and `46641231631`) failed at step `"Run (fail-closed preflight; secrets stay in env only)"` in the `celia-runtime` GitHub Environment (`missing configuration: PA_MEMORY_SHEET_ID · GOOGLE_SERVICE_ACCOUNT_JSON`). Core bot logic, `#205` decision-audit reconciliation, `#206` `memory_apply`, and redaction/signature gates remain `PROVEN` at `UNIT` level (`CAP-BOT-CORE-001`, run `46697884534`); configuring the approval sheet secrets in `celia-runtime` is required for scheduled live Telegram cycles.
 4. **Owner-Only GitHub & Cloud Governance Items (Tracked in `docs/GOVERNANCE.md`):**
-   - Updating the `Protect main` ruleset's bogus `docs/GOVERNANCE.md` status-check context to the real CI check names requires repository owner UI permissions (`403` for automation tokens).
-   - Four owner Supabase projects remain `INACTIVE` (paused by cost policy), and Vercel secondary mirror authorization remains unconfigured.
+   - Updating the `Protect main` ruleset's historical notes and environment secrets requires repository owner UI permissions (`403` for automation tokens).
+   - Active Supabase project `ai-2027-24x7` (`ziaedqqhvsmcwcmlbcpi`, PostgreSQL `17.12`) has all 7 migrations including `20261201173352` (`celia_memory_apply`) and `celia-telegram` Edge Function `v5` deployed (`ACTIVE`); four older historical Supabase projects remain `INACTIVE` (paused by cost policy), and Vercel secondary mirror authorization remains unconfigured.
 
 ---
 
