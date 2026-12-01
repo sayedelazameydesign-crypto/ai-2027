@@ -1,16 +1,43 @@
 {
   "report_id": "EVIDENCE-APPROVAL-BOT-REANCHOR-2026-12-01",
-  "generated_at": "2026-12-01T16:30:00Z",
+  "generated_at": "2026-12-01T17:02:00Z",
   "repository": "sayedelazameydesign-crypto/ai-2027",
   "baseline_branch": "main",
-  "baseline_commit_sha": "bfe594b43656f4d91c3cea43d9ae6fea128ff19b",
-  "purpose": "Record post-squash main verification runs for PR #235 (Issue #205 approval decision-audit reconciliation + Studio/Workspace UI re-anchor) at main@bfe594b43656f4d91c3cea43d9ae6fea128ff19b.",
+  "baseline_commit_sha": "fd68176ff1322b59422dabc2168616ed67525516",
+  "purpose": "Re-anchor CAP-BOT-CORE-001 (STALE -> PROVEN) and CAP-SUPABASE-EDGE-001 verification runs to main@fd68176ff1322b59422dabc2168616ed67525516 after merging PR #235 (Issue #205 approval decision-audit reconciliation) and PR #236 (Issue #206 celia_memory_apply server-side per-change RPC).",
   "pull_requests_summary": {
-    "merged": [235],
+    "merged": [235, 236],
     "merge_method": "squash",
     "previous_anchor_sha": "661b656b8630b299c6fc915d24ffceda2c79da70"
   },
   "github_actions_runs_on_main": [
+    {
+      "workflow_name": "Evidence-First CI",
+      "workflow_file": ".github/workflows/ci.yml",
+      "run_id": "46697884534",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46697884534",
+      "head_sha": "fd68176ff1322b59422dabc2168616ed67525516",
+      "conclusion": "success",
+      "created_at": "2026-12-01T16:59:51Z"
+    },
+    {
+      "workflow_name": "Project Memory & Evidence Verification",
+      "workflow_file": ".github/workflows/evidence-verification.yml",
+      "run_id": "46697884211",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46697884211",
+      "head_sha": "fd68176ff1322b59422dabc2168616ed67525516",
+      "conclusion": "success",
+      "created_at": "2026-12-01T16:59:51Z"
+    },
+    {
+      "workflow_name": "CodeQL",
+      "workflow_file": ".github/workflows/codeql.yml",
+      "run_id": "46697884224",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46697884224",
+      "head_sha": "fd68176ff1322b59422dabc2168616ed67525516",
+      "conclusion": "success",
+      "created_at": "2026-12-01T16:59:51Z"
+    },
     {
       "workflow_name": "Evidence-First CI",
       "workflow_file": ".github/workflows/ci.yml",
@@ -41,17 +68,23 @@
   ],
   "local_measured_suites": {
     "approval_bot_and_governed_executor_unit": {
-      "commit_tree": "bfe594b43656f4d91c3cea43d9ae6fea128ff19b",
-      "passed": 184,
+      "commit_tree": "fd68176ff1322b59422dabc2168616ed67525516",
+      "passed": 185,
+      "failed": 0
+    },
+    "supabase_edge_deno_and_postgres16_rpc": {
+      "commit_tree": "fd68176ff1322b59422dabc2168616ed67525516",
+      "celia_telegram_passed": 46,
+      "ycloud_webhook_passed": 27,
       "failed": 0
     },
     "root_tests_discover": {
-      "commit_tree": "bfe594b43656f4d91c3cea43d9ae6fea128ff19b",
-      "passed": 375,
+      "commit_tree": "fd68176ff1322b59422dabc2168616ed67525516",
+      "passed": 378,
       "failed": 0
     },
     "scripts_tests_discover": {
-      "commit_tree": "bfe594b43656f4d91c3cea43d9ae6fea128ff19b",
+      "commit_tree": "fd68176ff1322b59422dabc2168616ed67525516",
       "passed": 589,
       "failed": 0
     }

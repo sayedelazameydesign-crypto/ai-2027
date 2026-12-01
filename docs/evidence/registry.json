@@ -1045,19 +1045,19 @@
           "supabase/migrations"
         ],
         "watched_paths": ["supabase"],
-        "pull_request": 214
+        "pull_request": 236
       },
       "verification": {
         "verification_check_id": "CHK-SUPABASE-EDGE-DENO",
-        "verified_commit_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
-        "workflow_run_id": "46279200862",
-        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200862",
-        "run_head_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "verified_commit_sha": "fd68176ff1322b59422dabc2168616ed67525516",
+        "workflow_run_id": "46697884534",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46697884534",
+        "run_head_sha": "fd68176ff1322b59422dabc2168616ed67525516",
         "result": "passed",
-        "test_count": 2,
-        "verified_at": "2026-11-29",
-        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
-        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+        "test_count": 73,
+        "verified_at": "2026-12-01",
+        "evidence_artifact_path": "docs/evidence/reports/2026-12-01-approval-bot-reanchor-verification.json",
+        "evidence_artifact_sha256": "762d38d3d19d8725aac9fe121d6d4be5cfac518fa54629e548966ae57d849298"
       },
       "test_environment": {
         "surface": "github_actions_ubuntu_deno",
@@ -1071,17 +1071,17 @@
         "requires_zero_code_drift": true
       },
       "limitations": [
-        "Deno unit/parity vectors pass in CI, but all four Supabase projects on the owner account are currently INACTIVE (paused per zero-spend policy)."
+        "Deno unit/parity vectors and PGlite PostgreSQL 16.4 SQL RPC tests pass in CI (73 tests), but all four Supabase projects on the owner account are currently INACTIVE (paused per zero-spend policy)."
       ]
     },
     {
       "id": "CAP-BOT-CORE-001",
       "name": "Telegram Approval Bot & Governed Executor Core Logic",
       "subsystem": "approval-bot",
-      "summary": "Fail-closed approval voting, payload-hash binding, single-use consumption, decision-audit reconciliation (#205), and kernel2027 secret redaction.",
+      "summary": "Fail-closed approval voting, payload-hash binding, single-use consumption, decision-audit reconciliation (#205), CELIA per-change relay memory (#206), and kernel2027 secret redaction.",
       "implementation_status": "IMPLEMENTED",
       "proof_level": "UNIT",
-      "claim_status": "STALE",
+      "claim_status": "PROVEN",
       "source": {
         "branch": "main",
         "paths": [
@@ -1098,19 +1098,19 @@
           "tests/test_approval_bot_ci.py",
           "tests/test_governed_executor.py"
         ],
-        "pull_request": 235
+        "pull_request": 236
       },
       "verification": {
         "verification_check_id": "CHK-APPROVAL-BOT-UNIT",
-        "verified_commit_sha": "bfe594b43656f4d91c3cea43d9ae6fea128ff19b",
-        "workflow_run_id": "46690224729",
-        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46690224729",
-        "run_head_sha": "bfe594b43656f4d91c3cea43d9ae6fea128ff19b",
+        "verified_commit_sha": "fd68176ff1322b59422dabc2168616ed67525516",
+        "workflow_run_id": "46697884534",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46697884534",
+        "run_head_sha": "fd68176ff1322b59422dabc2168616ed67525516",
         "result": "passed",
-        "test_count": 184,
+        "test_count": 185,
         "verified_at": "2026-12-01",
         "evidence_artifact_path": "docs/evidence/reports/2026-12-01-approval-bot-reanchor-verification.json",
-        "evidence_artifact_sha256": "c6b094860bcf54ff64ef0fe88e5aa81e5a9bfc7d6697f897cf672a30a865c125"
+        "evidence_artifact_sha256": "762d38d3d19d8725aac9fe121d6d4be5cfac518fa54629e548966ae57d849298"
       },
       "test_environment": {
         "surface": "github_actions_ubuntu",
@@ -1124,8 +1124,7 @@
         "requires_zero_code_drift": true
       },
       "limitations": [
-        "Hermetic stdlib unit proof only; scheduled live Telegram execution is tracked separately in CAP-BOT-SCHEDULED-001.",
-        "Re-anchored to main@bfe594b (run 46690224729) after PR #235 (#205); remains STALE under zero-code-drift policy solely because tests/test_approval_bot_ci.py updated its CELIA relay concurrency test for Issue #206 (memory_apply)."
+        "Hermetic stdlib unit proof only; scheduled live Telegram execution is tracked separately in CAP-BOT-SCHEDULED-001."
       ]
     },
     {
