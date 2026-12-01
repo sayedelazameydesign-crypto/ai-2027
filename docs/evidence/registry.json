@@ -657,29 +657,29 @@
       "summary": "Stdlib durable task DAG, retry/dead-letter queue, independent verifier, and hash-chained SQLite audit trail.",
       "implementation_status": "IMPLEMENTED",
       "proof_level": "INTEGRATION",
-      "claim_status": "STALE",
+      "claim_status": "PROVEN",
       "source": {
         "branch": "main",
         "paths": ["fleet-2027/fleet2027", "fleet-2027/tests"],
         "watched_paths": ["fleet-2027"],
-        "pull_request": 214
+        "pull_request": 222
       },
       "verification": {
         "verification_check_id": "CHK-FLEET-2027",
-        "verified_commit_sha": "909be52805b4bb802cc976ae7e69104a8a18696c",
-        "workflow_run_id": "46274107930",
-        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46274107930",
-        "run_head_sha": "909be52805b4bb802cc976ae7e69104a8a18696c",
+        "verified_commit_sha": "d6f562e04050b2cf01e0f9c9c52e09f1ecdddb3e",
+        "workflow_run_id": "46556611646",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46556611646",
+        "run_head_sha": "d6f562e04050b2cf01e0f9c9c52e09f1ecdddb3e",
         "result": "passed",
-        "test_count": 285,
-        "verified_at": "2026-11-29",
-        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
-        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+        "test_count": 299,
+        "verified_at": "2026-12-01",
+        "evidence_artifact_path": "docs/evidence/reports/2026-12-01-fleet-reanchor-verification.json",
+        "evidence_artifact_sha256": "cbfc13bca5895d345f5d9f50d0fff229955ae819e9623b3e734410da23a946c9"
       },
       "test_environment": {
         "surface": "github_actions_ubuntu",
         "bind_address": null,
-        "runtime": "python-3.11-3.12",
+        "runtime": "python-3.11-3.13",
         "network_scope": "none"
       },
       "freshness_policy": {
@@ -688,8 +688,7 @@
         "requires_zero_code_drift": true
       },
       "limitations": [
-        "Local SQLite durability; not a distributed multi-node consensus engine.",
-        "Marked STALE under zero-drift policy because fleet-2027/fleet2027 gained wavefront.py (RAW/WAR/WAW partitioning) and __init__ exports in PR #222 after baseline 909be52 (285 tests). Re-anchor to post-merge main run SHA after CI re-verification (299 tests locally)."
+        "Local SQLite durability; not a distributed multi-node consensus engine."
       ]
     },
     {

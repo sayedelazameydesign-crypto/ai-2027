@@ -15,6 +15,31 @@ from pathlib import Path
 from scripts import verify_project_evidence as vpe
 
 ROOT = Path(__file__).resolve().parent.parent
+BASELINE_REPORT_REL = "docs/evidence/reports/2026-11-29-baseline-verification.json"
+
+
+def _registry_artifact_paths(reg: dict[str, object]) -> list[str]:
+    """Every distinct evidence artifact referenced by the registry (re-anchors add more)."""
+    paths = {BASELINE_REPORT_REL}
+    for cap in reg["capabilities"]:  # type: ignore[union-attr]
+        art = cap["verification"].get("evidence_artifact_path")
+        if art:
+            paths.add(art)
+    return sorted(paths)
+
+
+def _live_as_of() -> dt.date:
+    """Validate the live registry as of its newest verification, never before 2026-11-29."""
+    reg = json.loads((ROOT / "docs/evidence/registry.json").read_text(encoding="utf-8"))
+    newest = max(
+        dt.date.fromisoformat(cap["verification"]["verified_at"]) for cap in reg["capabilities"]
+    )
+    # Never let a future-dated claim drag the reference date forward and hide
+    # itself: the CLI validates against today, so the live test must too.
+    today = dt.datetime.now(dt.timezone.utc).date()
+    if newest > today:
+        raise AssertionError(f"registry has a future verified_at ({newest} > {today})")
+    return max(dt.date(2026, 11, 29), newest)
 
 
 class ProjectMemoryEvidenceTests(unittest.TestCase):
@@ -26,11 +51,10 @@ class ProjectMemoryEvidenceTests(unittest.TestCase):
             dst = base / rel
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst)
-        report_rel = "docs/evidence/reports/2026-11-29-baseline-verification.json"
-        (base / report_rel).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(ROOT / report_rel, base / report_rel)
-
         reg = json.loads((base / "docs/evidence/registry.json").read_text(encoding="utf-8"))
+        for report_rel in _registry_artifact_paths(reg):
+            (base / report_rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / report_rel, base / report_rel)
         for cap in reg["capabilities"]:
             for key in ("paths", "watched_paths"):
                 for rel in cap["source"][key]:
@@ -43,7 +67,7 @@ class ProjectMemoryEvidenceTests(unittest.TestCase):
     def test_live_repository_passes_strict_validation_with_git_drift_checks(self) -> None:
         report = vpe.validate_repository(
             ROOT,
-            as_of=dt.date(2026, 11, 29),
+            as_of=_live_as_of(),
             check_git=True,
         )
         self.assertTrue(report["ok"], msg=report["errors"])
@@ -284,24 +308,30 @@ class ProjectMemoryEvidenceTests(unittest.TestCase):
         git("commit", "-m", "initial")
         c1 = git("rev-parse", "HEAD")
 
-        report_path = base / "docs/evidence/reports/2026-11-29-baseline-verification.json"
-        rep_obj = json.loads(report_path.read_text(encoding="utf-8"))
-        for r in rep_obj["github_actions_runs_on_main"]:
-            r["head_sha"] = c1
-        report_path.write_text(json.dumps(rep_obj, indent=2), encoding="utf-8")
-        new_report_digest = vpe.sha256_file(report_path)
+        report_rels = _registry_artifact_paths(reg)
+        digests: dict[str, str] = {}
+        for report_rel in report_rels:
+            report_path = base / report_rel
+            rep_obj = json.loads(report_path.read_text(encoding="utf-8"))
+            for r in rep_obj["github_actions_runs_on_main"]:
+                r["head_sha"] = c1
+            report_path.write_text(json.dumps(rep_obj, indent=2), encoding="utf-8")
+            digests[report_rel] = vpe.sha256_file(report_path)
 
         mutated = copy.deepcopy(reg)
         mutated["baseline_commit_sha"] = c1
         for cap in mutated["capabilities"]:
             cap["verification"]["verified_commit_sha"] = c1
-            cap["verification"]["evidence_artifact_sha256"] = new_report_digest
+            # Pin the whole fixture to c1 *and* its as_of date, per-artifact digest.
+            cap["verification"]["verified_at"] = "2026-11-29"
+            art = cap["verification"].get("evidence_artifact_path") or BASELINE_REPORT_REL
+            cap["verification"]["evidence_artifact_sha256"] = digests[art]
             if cap["verification"]["workflow_run_id"] is not None:
                 cap["verification"]["run_head_sha"] = c1
             if cap["claim_status"] == "STALE":
                 cap["claim_status"] = "PROVEN"
         (base / "docs/evidence/registry.json").write_text(json.dumps(mutated), encoding="utf-8")
-        git("add", "docs/evidence/reports/2026-11-29-baseline-verification.json", "docs/evidence/registry.json")
+        git("add", *report_rels, "docs/evidence/registry.json")
         git("commit", "-m", "pin registry and report runs to c1")
 
         clean = vpe.validate_repository(

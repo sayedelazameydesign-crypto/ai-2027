@@ -1,0 +1,82 @@
+{
+  "report_id": "EVIDENCE-FLEET-REANCHOR-2026-12-01",
+  "generated_at": "2026-12-01T02:15:00Z",
+  "repository": "sayedelazameydesign-crypto/ai-2027",
+  "baseline_branch": "main",
+  "baseline_commit_sha": "d6f562e04050b2cf01e0f9c9c52e09f1ecdddb3e",
+  "purpose": "Re-anchor CAP-FLEET-001 after PR #222 (fleet-2027/fleet2027/wavefront.py) invalidated the 909be52 anchor under the zero-drift policy.",
+  "pull_requests_summary": {
+    "merged": [222],
+    "merge_method": "squash",
+    "previous_fleet_anchor_sha": "909be52805b4bb802cc976ae7e69104a8a18696c"
+  },
+  "github_actions_runs_on_main": [
+    {
+      "workflow_name": "Fleet 2027 · durable agents",
+      "workflow_file": ".github/workflows/fleet-2027.yml",
+      "run_id": "46556611646",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46556611646",
+      "head_sha": "d6f562e04050b2cf01e0f9c9c52e09f1ecdddb3e",
+      "conclusion": "success",
+      "created_at": "2026-12-01T01:51:22Z",
+      "jobs": [
+        "Guards · stdlib only · no unverified success path",
+        "Fleet & kernel tests · Python 3.11",
+        "Fleet & kernel tests · Python 3.12",
+        "Fleet & kernel tests · Python 3.13",
+        "Evidence gate · 12 gates incl. SIGKILL, two-process, router failover"
+      ]
+    },
+    {
+      "workflow_name": "Evidence-First CI",
+      "workflow_file": ".github/workflows/ci.yml",
+      "run_id": "46556611613",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46556611613",
+      "head_sha": "d6f562e04050b2cf01e0f9c9c52e09f1ecdddb3e",
+      "conclusion": "success",
+      "created_at": "2026-12-01T01:51:22Z"
+    },
+    {
+      "workflow_name": "Python 2027 Protocol CI",
+      "workflow_file": ".github/workflows/python-2027.yml",
+      "run_id": "46556611591",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46556611591",
+      "head_sha": "d6f562e04050b2cf01e0f9c9c52e09f1ecdddb3e",
+      "conclusion": "success",
+      "created_at": "2026-12-01T01:51:22Z"
+    },
+    {
+      "workflow_name": "Project Memory & Evidence Verification",
+      "workflow_file": ".github/workflows/evidence-verification.yml",
+      "run_id": "46556611560",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46556611560",
+      "head_sha": "d6f562e04050b2cf01e0f9c9c52e09f1ecdddb3e",
+      "conclusion": "success",
+      "created_at": "2026-12-01T01:51:22Z"
+    },
+    {
+      "workflow_name": "CodeQL",
+      "workflow_file": ".github/workflows/codeql.yml",
+      "run_id": "46556611567",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46556611567",
+      "head_sha": "d6f562e04050b2cf01e0f9c9c52e09f1ecdddb3e",
+      "conclusion": "success",
+      "created_at": "2026-12-01T01:51:22Z"
+    }
+  ],
+  "local_measured_suites": {
+    "fleet_2027_pytest": {
+      "commit_tree": "d6f562e04050b2cf01e0f9c9c52e09f1ecdddb3e",
+      "passed": 299,
+      "subtests_passed": 87,
+      "failed": 0,
+      "python": "3.11.2",
+      "note": "Measured in the sandbox on a tree identical to main@d6f562e. CI job logs are served from blob.core.windows.net, which is outside the sandbox network allowlist, so the CI-side test count could not be read; CI run conclusions above are from the GitHub API."
+    },
+    "fleet_2027_gate": {
+      "passed": 12,
+      "total": 12,
+      "note": "fleet-2027/gate.py --assert run locally with python-2027 installed (pre-merge, same fleet-2027 tree)."
+    }
+  }
+}
