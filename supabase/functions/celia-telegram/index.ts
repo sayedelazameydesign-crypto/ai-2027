@@ -787,6 +787,13 @@ export class Animator {
 }
 
 // ---------------------------------------------------------------- the store
+export class MemoryConflictError extends Error {
+  constructor(message = "celia memory conflict") {
+    super(message);
+    this.name = "MemoryConflictError";
+  }
+}
+
 export interface CeliaStore extends MemoryStore {
   claimUpdate(updateId: number): Promise<boolean>;
   loadTurns(chatId: string, limit: number): Promise<Turn[]>;
@@ -799,6 +806,8 @@ export interface CeliaStore extends MemoryStore {
   loadOwners(): Promise<string[]>;
   saveOwners(owners: string[]): Promise<void>;
   memoryReplace(rows: MemoryRecord[]): Promise<number>;
+  /** Per-change memory mutation (#206): delete by id, insert on conflict raise. */
+  memoryApply(insert: MemoryRecord[], del: number[], expectAbsent?: number[]): Promise<number>;
   /** CELIA's secrets imported from GitHub Actions into Vault ({} if none). */
   runtimeSecrets(): Promise<Record<string, string>>;
 }
@@ -871,6 +880,20 @@ export class PostgrestCeliaStore implements CeliaStore {
   }
   async memoryReplace(rows: MemoryRecord[]) {
     return Number(await this.rpc("celia_memory_replace", { p_rows: rows }));
+  }
+  async memoryApply(insert: MemoryRecord[], del: number[], expectAbsent: number[] = []) {
+    try {
+      return Number(await this.rpc("celia_memory_apply", {
+        p_insert: insert,
+        p_delete: del,
+        p_expect_absent: expectAbsent,
+      }));
+    } catch (e) {
+      if (e instanceof Error && /HTTP 409\b/.test(e.message)) {
+        throw new MemoryConflictError();
+      }
+      throw e;
+    }
   }
   async runtimeSecrets() {
     const out = await this.rpc("celia_runtime_secrets", {});
@@ -1109,7 +1132,21 @@ export function makeHandler(deps: Deps) {
       if (body.op === "memory_replace" && Array.isArray(body.rows)) {
         return json({ ok: true, count: await store.memoryReplace(body.rows as MemoryRecord[]) });
       }
+      if (body.op === "memory_apply") {
+        const isPosIntList = (v: unknown): v is number[] =>
+          Array.isArray(v) && v.every((n) => Number.isSafeInteger(n) && (n as number) >= 1);
+        const ins = Array.isArray(body.insert) ? (body.insert as MemoryRecord[]) : null;
+        const del = isPosIntList(body.delete) ? body.delete : null;
+        const exp = body.expect_absent === undefined ? [] : isPosIntList(body.expect_absent) ? body.expect_absent : null;
+        if (!ins || !del || !exp) return new Response(null, { status: 400 });
+        if (chatMode() === "instant") return json({ ok: false, error: "conflict" }, 409);
+        return json({ ok: true, count: await store.memoryApply(ins, del, exp) });
+      }
     } catch (e) {
+      if (e instanceof MemoryConflictError) {
+        log("celia stage=relay_conflict");
+        return json({ ok: false, error: "conflict" }, 409);
+      }
       log(`celia stage=relay_error reason=${e instanceof Error ? e.name : "unknown"}`);
       return json({ ok: false }, 503);
     }

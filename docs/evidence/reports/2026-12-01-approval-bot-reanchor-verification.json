@@ -1,0 +1,59 @@
+{
+  "report_id": "EVIDENCE-APPROVAL-BOT-REANCHOR-2026-12-01",
+  "generated_at": "2026-12-01T16:30:00Z",
+  "repository": "sayedelazameydesign-crypto/ai-2027",
+  "baseline_branch": "main",
+  "baseline_commit_sha": "bfe594b43656f4d91c3cea43d9ae6fea128ff19b",
+  "purpose": "Record post-squash main verification runs for PR #235 (Issue #205 approval decision-audit reconciliation + Studio/Workspace UI re-anchor) at main@bfe594b43656f4d91c3cea43d9ae6fea128ff19b.",
+  "pull_requests_summary": {
+    "merged": [235],
+    "merge_method": "squash",
+    "previous_anchor_sha": "661b656b8630b299c6fc915d24ffceda2c79da70"
+  },
+  "github_actions_runs_on_main": [
+    {
+      "workflow_name": "Evidence-First CI",
+      "workflow_file": ".github/workflows/ci.yml",
+      "run_id": "46690224729",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46690224729",
+      "head_sha": "bfe594b43656f4d91c3cea43d9ae6fea128ff19b",
+      "conclusion": "success",
+      "created_at": "2026-12-01T16:21:44Z"
+    },
+    {
+      "workflow_name": "Project Memory & Evidence Verification",
+      "workflow_file": ".github/workflows/evidence-verification.yml",
+      "run_id": "46690224690",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46690224690",
+      "head_sha": "bfe594b43656f4d91c3cea43d9ae6fea128ff19b",
+      "conclusion": "success",
+      "created_at": "2026-12-01T16:21:44Z"
+    },
+    {
+      "workflow_name": "CodeQL",
+      "workflow_file": ".github/workflows/codeql.yml",
+      "run_id": "46690224719",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46690224719",
+      "head_sha": "bfe594b43656f4d91c3cea43d9ae6fea128ff19b",
+      "conclusion": "success",
+      "created_at": "2026-12-01T16:21:44Z"
+    }
+  ],
+  "local_measured_suites": {
+    "approval_bot_and_governed_executor_unit": {
+      "commit_tree": "bfe594b43656f4d91c3cea43d9ae6fea128ff19b",
+      "passed": 184,
+      "failed": 0
+    },
+    "root_tests_discover": {
+      "commit_tree": "bfe594b43656f4d91c3cea43d9ae6fea128ff19b",
+      "passed": 375,
+      "failed": 0
+    },
+    "scripts_tests_discover": {
+      "commit_tree": "bfe594b43656f4d91c3cea43d9ae6fea128ff19b",
+      "passed": 589,
+      "failed": 0
+    }
+  }
+}

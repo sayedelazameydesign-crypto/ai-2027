@@ -81,7 +81,7 @@
 Telegram ──webhook──▶ celia-telegram ──▶ CELIA_CHAT=instant و محادثة المالك الخاصة؟ ── نعم ─▶ رد فوري + أنيميشن
                               │                                                   └─ لا ──▶ celia_relay (قبل 200؛ فشل ⇒ 503 فيعيد Telegram)
 approval-bot (كل 5 د) ──POST /relay {updates, offset, owners}──▶ الأزرار/الأوامر ──▶ ApprovalGate
-                      ──POST /relay {memory_load|memory_replace}──▶ celia_memory (الذاكرة الواحدة)
+                      ──POST /relay {memory_load|memory_apply|memory_replace}──▶ celia_memory (الذاكرة الواحدة)
 ```
 
 **تغيّر في التوافر (معلن):** قبل الربط كانت الموافقات تعتمد على Telegram + الدورة. بعد الربط (ظل أو فوري)
@@ -140,12 +140,12 @@ approval-bot (كل 5 د) ──POST /relay {updates, offset, owners}──▶ ا
 `skipped_unconfigured`) — مستهلك واحد فقط. لم يُنشر عبر `deploy-apps-script.yml` قط، فلا أعرف إن كان مضبوطاً يدوياً.
 مشروع `projects/agentic-ai-system-2026/main.py` (`run_polling`) لا يشغّله أي workflow؛ لا تشغّله بتوكن هذا البوت.
 
-**كاتبان على ذاكرة واحدة (مُكتشف في نفس المسح، عائلة «فقدان صامت»):** الدورة تكتب لقطة كاملة بـ`memory_replace` (يحذف كل
-id غائب عنها) من لقطة أُخذت أول الدورة، والمسار الفوري يكتب تغييراً واحداً — فحفظٌ فوري أثناء دورة تكتب كان يُحذف أو يُكتب فوقه
-(كلاهما يختار `max(id)+1`). النافذة تنفتح تحديداً عند التحويل إلى `CELIA_CHAT=instant`. **الإصلاح (`RelayMemoryBackend`):** لا كتابة
-من الدورة إذا أبلغت الدالة `chat=instant`؛ وإلا يُعاد القراءة ويُطبَّق فرق الدورة فقط؛ id محجوز ⇒ `MemoryConflict` ⇒ الرد الصادق «لم
-أحفظ، أعد المحاولة» (لا «حفظتُ» كاذبة). المتبقي: كتابة بين إعادة القراءة والاستبدال (رحلة HTTP واحدة) ⇒ **#206** (عملية لكل تغيير على
-الخادم). ولا يقع أصلاً إن كان مساعد الدورة مطفأً (`AI2027_ASSISTANT_ENABLED` ≠ 1، الافتراضي).
+**كاتبان على ذاكرة واحدة (مُكتشف في نفس المسح، عائلة «فقدان صامت» — مغلق بالكامل في #206):** كانت الدورة تكتب لقطة كاملة بـ`memory_replace`
+بينما المسار الفوري يكتب تغييراً واحداً. **الإصلاح النهائي (`RelayMemoryBackend` + `celia_memory_apply`):** لا كتابة من الدورة إذا أبلغت الدالة
+`chat=instant` (على الطرفين)؛ وإلا ترسل الدورة `POST /relay {op: "memory_apply", insert, delete}` فتُنفّذ Postgres `celia_memory_apply`
+في معاملة ذرّية واحدة تحذف المعرّفات المحددة فقط وتُدرج بـ`on conflict (id) do nothing` مع رفع تعارض `23505` (`409` ← `MemoryConflict` ← الرد
+الصادق «لم أحفظ، أعد المحاولة»، دون الكتابة فوق السجل ودون مسح أي كتابة فورية متزامنة). يبقى `memory_replace` حصراً للنسخ الأولي لمرة واحدة من
+الورقة عندما يكون جدول `celia_memory` فارغاً.
 - **قاعدة واحدة: أول قرار يُطبَّق هو النهائي — في الاتجاهين.** أي ضغطة على موافقة لم تعد `pending` (ممنوحة أو مرفوضة
   أو منتهية) ⇒ `not_pending`، لا يُلمس الصف ولا يزيد `version`. «رفض» لاحق لا يقلب منحاً، و«منح» لاحق لا يقلب رفضاً؛
   المنح ليس له أي امتياز (`test_duplicate_press_is_a_no_op` · `test_first_decision_wins_in_both_directions`).

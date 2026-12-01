@@ -11,10 +11,12 @@ import {
   looksSensitive,
   makeHandler,
   MemoryBook,
+  MemoryConflictError,
   type MemoryRecord,
   openAiProvider,
   ALLOWED_UPDATES,
   parseMemoryCommand,
+  PostgrestCeliaStore,
   type Provider,
   renderOwnerPrompt,
   relaySecret,
@@ -25,6 +27,7 @@ import {
   type Turn,
   webhookSecret,
 } from "./index.ts";
+import { PGlite } from "npm:@electric-sql/pglite@0.2.17";
 
 const V = JSON.parse(await Deno.readTextFile(new URL("./parity_vectors.json", import.meta.url)));
 
@@ -180,6 +183,27 @@ class FakeStore extends MemStore implements CeliaStore {
   }
   memoryReplace(rows: MemoryRecord[]) {
     this.rows = rows.map((r) => ({ ...r }));
+    return Promise.resolve(this.rows.length);
+  }
+  memoryApply(insert: MemoryRecord[], del: number[], expectAbsent: number[] = []) {
+    if (this.fail) return Promise.reject(new Error("db down"));
+    const existingIds = new Set(this.rows.map((r) => r.id));
+    if (expectAbsent.some((id) => existingIds.has(id))) {
+      return Promise.reject(new MemoryConflictError("expected-absent id exists"));
+    }
+    const delSet = new Set(del);
+    const next = this.rows.filter((r) => !delSet.has(r.id)).map((r) => ({ ...r }));
+    const nextIds = new Set(next.map((r) => r.id));
+    for (const r of insert) {
+      if (nextIds.has(r.id)) {
+        return Promise.reject(new MemoryConflictError("id already exists"));
+      }
+      nextIds.add(r.id);
+      next.push({ ...r });
+    }
+    if (next.length > 1000) return Promise.reject(new Error("overflow"));
+    next.sort((a, b) => a.id - b.id);
+    this.rows = next;
     return Promise.resolve(this.rows.length);
   }
   claimUpdate(id: number) {
@@ -581,5 +605,148 @@ Deno.test("the bot token and both derived secrets never appear in logs or respon
   const all = [...bodies, ...t.logs].join("\n");
   for (const secret of [TOKEN, await webhookSecret(TOKEN), await relaySecret(TOKEN)]) {
     ok(!all.includes(secret), "secret material leaked");
+  }
+});
+
+Deno.test("relay memory_apply (#206): per-change apply preserves concurrent instant rows and 409s on conflict", async () => {
+  const t = setup({ CELIA_CHAT: "" }); // shadow mode: runner owns writes
+  await t.store.applyChange({
+    insert: { id: 1, kind: "personal", text: "قديمة", source: "telegram:1", created_at: V.now, confidence: 1 },
+  });
+  // Simulate an instant insert (#2) that landed before the runner's delete(#1)+insert(#3).
+  await t.store.applyChange({
+    insert: { id: 2, kind: "project", text: "كتابة فورية متزامنة", source: "telegram:2", created_at: V.now, confidence: 1 },
+  });
+  const okRes = await relayCall(t.handler, {
+    op: "memory_apply",
+    insert: [{ id: 3, kind: "semantic", text: "من المنفّذ", source: "telegram:3", created_at: V.now, confidence: 1 }],
+    delete: [1],
+  });
+  eq(okRes.status, 200);
+  eq((await okRes.json()).count, 2);
+  eq(t.store.rows.map((r) => [r.id, r.text]), [[2, "كتابة فورية متزامنة"], [3, "من المنفّذ"]]);
+
+  // ID collision (#2 already exists): 409 conflict, neither overwrites #2 nor deletes #3!
+  const conflictRes = await relayCall(t.handler, {
+    op: "memory_apply",
+    insert: [{ id: 2, kind: "semantic", text: "محاولة كتابة فوق الفوري", source: "telegram:4", created_at: V.now, confidence: 1 }],
+    delete: [3],
+  });
+  eq(conflictRes.status, 409);
+  eq(await conflictRes.json(), { ok: false, error: "conflict" });
+  eq(t.store.rows.map((r) => [r.id, r.text]), [[2, "كتابة فورية متزامنة"], [3, "من المنفّذ"]]);
+
+  // Instant mode refuses runner memory_apply with 409.
+  const tInstant = setup({ CELIA_CHAT: "instant" });
+  const instantRes = await relayCall(tInstant.handler, { op: "memory_apply", insert: [], delete: [] });
+  eq(instantRes.status, 409);
+
+  // PostgrestCeliaStore maps PostgREST HTTP 409 to MemoryConflictError.
+  const pgStore = new PostgrestCeliaStore(
+    "https://ref.supabase.co",
+    "srv-key",
+    (() => Promise.resolve(new Response('{"code":"23505"}', { status: 409 }))) as typeof fetch,
+  );
+  let threwConflict = false;
+  try {
+    await pgStore.memoryApply([], [1]);
+  } catch (e) {
+    threwConflict = e instanceof MemoryConflictError;
+  }
+  ok(threwConflict, "PostgREST 409 must map to MemoryConflictError");
+});
+
+Deno.test("SQL RPC celia_memory_apply (#206): real PostgreSQL 16 execution proves survival, rollback & grants", async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(`
+      create role anon nologin;
+      create role authenticated nologin;
+      create role service_role nologin bypassrls;
+    `);
+    for (const file of [
+      "../../migrations/20261128000300_celia_telegram.sql",
+      "../../migrations/20261128000400_celia_integrated_bot.sql",
+      "../../migrations/20261201000000_celia_memory_apply.sql",
+    ]) {
+      await db.exec(await Deno.readTextFile(new URL(file, import.meta.url)));
+    }
+
+    // 1. Seed row #1 (loaded by runner at cycle start) + row #2 (instant insert mid-cycle).
+    await db.exec(`
+      set local role service_role;
+      insert into public.celia_memory (id, kind, text, source, created_at, confidence) values
+        (1, 'personal', 'runner-initial', 'telegram:1', '2026-11-28T10:00:00Z', 1),
+        (2, 'project',  'instant-mid-cycle', 'telegram:2', '2026-11-28T10:00:01Z', 1);
+    `);
+
+    // 2. Runner deletes #1 and inserts #3 via celia_memory_apply -> #2 survives!
+    const r1 = await db.query<{ count: number }>(
+      `select public.celia_memory_apply($1::jsonb, $2::integer[], $3::integer[]) as count`,
+      [
+        JSON.stringify([{ id: 3, kind: "semantic", text: "runner-added", source: "telegram:3", created_at: "2026-11-28T10:00:02Z", confidence: 1 }]),
+        [1],
+        [3],
+      ],
+    );
+    eq(r1.rows[0].count, 2);
+    const afterApply = await db.query<{ id: number; text: string }>(
+      `select id, text from public.celia_memory order by id`,
+    );
+    eq(afterApply.rows, [
+      { id: 2, text: "instant-mid-cycle" },
+      { id: 3, text: "runner-added" },
+    ]);
+
+    // 3. ID collision (#2 already inserted by instant): raises 23505, NEVER overwrites #2,
+    //    AND atomically rolls back the sibling delete of #3!
+    let sqlState = "";
+    await db.exec("begin");
+    try {
+      await db.query(
+        `select public.celia_memory_apply($1::jsonb, $2::integer[])`,
+        [
+          JSON.stringify([{ id: 2, kind: "personal", text: "OVERWRITE", source: "telegram:9", created_at: "2026-11-28T10:00:03Z", confidence: 1 }]),
+          [3],
+        ],
+      );
+    } catch (err) {
+      sqlState = String((err as { code?: string }).code ?? "");
+      await db.exec("rollback");
+    }
+    eq(sqlState, "23505", "conflict must raise SQLSTATE 23505 for PostgREST HTTP 409");
+    const afterConflict = await db.query<{ id: number; text: string }>(
+      `select id, text from public.celia_memory order by id`,
+    );
+    eq(afterConflict.rows, [
+      { id: 2, text: "instant-mid-cycle" },
+      { id: 3, text: "runner-added" },
+    ], "both #2 text and #3 existence must survive a rolled-back conflict");
+
+    // 4. p_expect_absent also raises 23505 when an expected-absent id exists.
+    let expectState = "";
+    try {
+      await db.query(`select public.celia_memory_apply('[]'::jsonb, '{}'::integer[], array[2])`);
+    } catch (err) {
+      expectState = String((err as { code?: string }).code ?? "");
+    }
+    eq(expectState, "23505");
+
+    // 5. Security: anon and authenticated cannot execute celia_memory_apply; service_role can.
+    for (const role of ["anon", "authenticated"]) {
+      let denied = false;
+      await db.exec("begin");
+      try {
+        await db.exec(`set local role ${role}; select public.celia_memory_apply('[]'::jsonb, '{}'::integer[]);`);
+      } catch {
+        denied = true;
+      } finally {
+        await db.exec("rollback");
+      }
+      ok(denied, `${role} must not have EXECUTE on celia_memory_apply`);
+    }
+    await db.exec("begin; set local role service_role; select public.celia_memory_apply('[]'::jsonb, '{}'::integer[]); commit;");
+  } finally {
+    await db.close();
   }
 });
