@@ -70,7 +70,7 @@ AI2027_FREE_MODELS=openai/gpt-oss-20b
 
 1. أضف/احذف السطر في `model_catalog.py` (`DEFAULT_MODELS` أو `RETIRED_MODELS`).
 2. طابق القائمة في `workers/python-worker/src/worker_guard.py` و`edge-gateway/src/index.mjs` (Workers لا تستورد حزمة Python).
-3. شغّل `pytest` — اختبار `tests/test_model_catalog.py` يفشل إذا بقي معرّف متقاعد داخل قائمة المجاني أو داخل الافتراضيات، أو كقيمة افتراضية في workflows و`.env.example` و`scripts/` والحزمة (`test_no_shipped_default_names_a_retired_model`). Workers لا تُفحص بعد: ما زالت تجعل NVIDIA افتراضيًا على `meta/llama-3.3-70b-instruct` المتقاعد، وهذا انحراف قديم يُصلح منفصلًا.
+3. شغّل `pytest` — اختبار `tests/test_model_catalog.py` يفشل إذا بقي معرّف متقاعد داخل قائمة المجاني أو داخل الافتراضيات، أو كقيمة افتراضية في workflows و`.env.example` و`scripts/` والحزمة (`test_no_shipped_default_names_a_retired_model`). وافتراضيات الـ Workers (`wrangler.toml` و`worker_providers.py`) داخلة في نفس الفحص، أما خرائط الـ Workers المنسوخة يدويًا (`worker_guard.py` و`edge-gateway/src/index.mjs`) فيطابقها `test_worker_model_maps_mirror_the_catalog` مع الكتالوج حرفيًا: قائمة المجاني لـ Gemini وNVIDIA، وكل سجلات التقاعد، وافتراضي NVIDIA في البوابة.
 4. حدّث `.env.example` و`docs/SECRETS.md` وهذه الصفحة.
 
 ## 4️⃣ حدود هذا الكتالوج

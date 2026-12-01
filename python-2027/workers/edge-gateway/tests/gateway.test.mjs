@@ -178,7 +178,7 @@ test("POST /v1/route uses GEMINI_API_KEY and NVIDIA_API_KEY when UPSTREAM_URL is
       GATEWAY_TOKEN: "tok-keys",
       GEMINI_API_KEY: "AIza-edge-fixture-key",
       NVIDIA_API_KEY: "nvapi-edge-fixture-key",
-      NVIDIA_MODEL: "meta/llama-3.3-70b-instruct",
+      NVIDIA_MODEL: "z-ai/glm-5.3-flash",
     },
     {
       fetchImpl: async (url, init) => {
@@ -232,6 +232,63 @@ test("POST /v1/route blocks a retired NVIDIA model before any outbound call", as
   assert.equal(data.provider, "deterministic");
   assert.equal(data.attempts[0].error, "model_retired");
   assert.equal(data.attempts[0].costStatus, "model_retired");
+});
+
+test("POST /v1/route defaults NVIDIA to a served free model when NVIDIA_MODEL is unset", async () => {
+  resetRateLimitsForTest();
+  const bodies = [];
+  const res = await handleGatewayFetch(
+    new Request("https://edge.local/v1/route", {
+      method: "POST",
+      headers: { authorization: "Bearer tok-default" },
+      body: JSON.stringify({ prompt: "which nvidia model is the default" }),
+    }),
+    { GATEWAY_TOKEN: "tok-default", NVIDIA_API_KEY: "nvapi-edge-fixture-key" },
+    {
+      fetchImpl: async (url, init) => {
+        assert.equal(new URL(String(url)).hostname, "integrate.api.nvidia.com");
+        bodies.push(JSON.parse(init.body));
+        return new Response(
+          JSON.stringify({ choices: [{ message: { content: "glm ok" } }] }),
+          { status: 200 },
+        );
+      },
+    },
+  );
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.provider, "nvidia");
+  assert.equal(bodies.length, 1);
+  assert.equal(bodies[0].model, "z-ai/glm-5.3-flash");
+  assert.equal(data.billing_tier, "free_tier");
+});
+
+test("POST /v1/route blocks meta/llama-3.3-70b-instruct (retired 2026-08-26) before any call", async () => {
+  resetRateLimitsForTest();
+  const seen = [];
+  const res = await handleGatewayFetch(
+    new Request("https://edge.local/v1/route", {
+      method: "POST",
+      headers: { authorization: "Bearer tok-retired-70b" },
+      body: JSON.stringify({ prompt: "retired 70b must not be called" }),
+    }),
+    {
+      GATEWAY_TOKEN: "tok-retired-70b",
+      NVIDIA_API_KEY: "nvapi-edge-fixture-key",
+      NVIDIA_MODEL: "meta/llama-3.3-70b-instruct",
+    },
+    {
+      fetchImpl: async (url) => {
+        seen.push(String(url));
+        return new Response("{}", { status: 200 });
+      },
+    },
+  );
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.deepEqual(seen, []);
+  assert.equal(data.provider, "deterministic");
+  assert.equal(data.attempts[0].error, "model_retired");
 });
 
 test("POST /v1/agent/plan returns structured 4-step edge plan and enforces auth", async () => {
