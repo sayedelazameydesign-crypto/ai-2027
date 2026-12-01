@@ -16,14 +16,8 @@
       "claim_status": "PROVEN",
       "source": {
         "branch": "main",
-        "paths": [
-          "kernel-2027/kernel2027",
-          "scripts/kernel_guard.py"
-        ],
-        "watched_paths": [
-          "kernel-2027",
-          "scripts/kernel_guard.py"
-        ],
+        "paths": ["kernel-2027/kernel2027", "scripts/kernel_guard.py"],
+        "watched_paths": ["kernel-2027", "scripts/kernel_guard.py"],
         "pull_request": 214
       },
       "verification": {
@@ -63,14 +57,8 @@
       "claim_status": "PROVEN",
       "source": {
         "branch": "main",
-        "paths": [
-          "projects/agi-system/core",
-          "projects/agi-system/tests"
-        ],
-        "watched_paths": [
-          "projects/agi-system/core",
-          "projects/agi-system/tests"
-        ],
+        "paths": ["projects/agi-system/core", "projects/agi-system/tests"],
+        "watched_paths": ["projects/agi-system/core", "projects/agi-system/tests"],
         "pull_request": 166
       },
       "verification": {
@@ -160,12 +148,8 @@
       "claim_status": "PROVEN",
       "source": {
         "branch": "main",
-        "paths": [
-          "python-2027/src/ai2027_protocol/auditor.py"
-        ],
-        "watched_paths": [
-          "python-2027/src/ai2027_protocol/auditor.py"
-        ],
+        "paths": ["python-2027/src/ai2027_protocol/auditor.py"],
+        "watched_paths": ["python-2027/src/ai2027_protocol/auditor.py"],
         "pull_request": 215
       },
       "verification": {
@@ -500,12 +484,8 @@
       "claim_status": "PROVEN",
       "source": {
         "branch": "main",
-        "paths": [
-          "python-2027/src/ai2027_protocol/celia_memory.py"
-        ],
-        "watched_paths": [
-          "python-2027/src/ai2027_protocol/celia_memory.py"
-        ],
+        "paths": ["python-2027/src/ai2027_protocol/celia_memory.py"],
+        "watched_paths": ["python-2027/src/ai2027_protocol/celia_memory.py"],
         "pull_request": 215
       },
       "verification": {
@@ -639,14 +619,8 @@
       "claim_status": "PROVEN",
       "source": {
         "branch": "main",
-        "paths": [
-          "memory/store.py",
-          "memory/evaluate.py",
-          "memory/test_memory.py"
-        ],
-        "watched_paths": [
-          "memory"
-        ],
+        "paths": ["memory/store.py", "memory/evaluate.py", "memory/test_memory.py"],
+        "watched_paths": ["memory"],
         "pull_request": 166
       },
       "verification": {
@@ -686,13 +660,8 @@
       "claim_status": "STALE",
       "source": {
         "branch": "main",
-        "paths": [
-          "fleet-2027/fleet2027",
-          "fleet-2027/tests"
-        ],
-        "watched_paths": [
-          "fleet-2027"
-        ],
+        "paths": ["fleet-2027/fleet2027", "fleet-2027/tests"],
+        "watched_paths": ["fleet-2027"],
         "pull_request": 214
       },
       "verification": {
@@ -739,9 +708,7 @@
           "celia_runtime/test_self_healing.py",
           "celia_runtime/test_phase21_security.py"
         ],
-        "watched_paths": [
-          "celia_runtime"
-        ],
+        "watched_paths": ["celia_runtime"],
         "pull_request": 213
       },
       "verification": {
@@ -781,15 +748,8 @@
       "claim_status": "PROVEN",
       "source": {
         "branch": "main",
-        "paths": [
-          "agent-substrate/substrate",
-          "agent-substrate/tests",
-          "scripts/kubeconfig_preflight_check.py"
-        ],
-        "watched_paths": [
-          "agent-substrate",
-          "scripts/kubeconfig_preflight_check.py"
-        ],
+        "paths": ["agent-substrate/substrate", "agent-substrate/tests", "scripts/kubeconfig_preflight_check.py"],
+        "watched_paths": ["agent-substrate", "scripts/kubeconfig_preflight_check.py"],
         "pull_request": 214
       },
       "verification": {
@@ -829,14 +789,8 @@
       "claim_status": "DECLARED",
       "source": {
         "branch": "main",
-        "paths": [
-          "agent-substrate/manifests",
-          ".github/workflows/agent-substrate-deploy.yml"
-        ],
-        "watched_paths": [
-          "agent-substrate/manifests",
-          ".github/workflows/agent-substrate-deploy.yml"
-        ],
+        "paths": ["agent-substrate/manifests", ".github/workflows/agent-substrate-deploy.yml"],
+        "watched_paths": ["agent-substrate/manifests", ".github/workflows/agent-substrate-deploy.yml"],
         "pull_request": 214
       },
       "verification": {
@@ -876,14 +830,8 @@
       "claim_status": "PROVEN",
       "source": {
         "branch": "main",
-        "paths": [
-          "connectors-hub/src",
-          "connectors-hub/tests"
-        ],
-        "watched_paths": [
-          "connectors-hub/src",
-          "connectors-hub/tests"
-        ],
+        "paths": ["connectors-hub/src", "connectors-hub/tests"],
+        "watched_paths": ["connectors-hub/src", "connectors-hub/tests"],
         "pull_request": 207
       },
       "verification": {
@@ -923,14 +871,8 @@
       "claim_status": "SIMULATED",
       "source": {
         "branch": "main",
-        "paths": [
-          "connectors-hub/src",
-          "connectors-hub/tests"
-        ],
-        "watched_paths": [
-          "connectors-hub/src",
-          "connectors-hub/tests"
-        ],
+        "paths": ["connectors-hub/src", "connectors-hub/tests"],
+        "watched_paths": ["connectors-hub/src", "connectors-hub/tests"],
         "pull_request": 186
       },
       "verification": {
@@ -970,15 +912,8 @@
       "claim_status": "PROVEN",
       "source": {
         "branch": "main",
-        "paths": [
-          "live-agent/server.py",
-          "command-hud/server.py",
-          "command-hud/redteam.py"
-        ],
-        "watched_paths": [
-          "live-agent",
-          "command-hud"
-        ],
+        "paths": ["live-agent/server.py", "command-hud/server.py", "command-hud/redteam.py"],
+        "watched_paths": ["live-agent", "command-hud"],
         "pull_request": 166
       },
       "verification": {
@@ -1018,14 +953,8 @@
       "claim_status": "STALE",
       "source": {
         "branch": "main",
-        "paths": [
-          "workspace-ui/vite.config.ts",
-          "workspace-ui/src",
-          "workspace-ui/test/celia-contract.test.mjs"
-        ],
-        "watched_paths": [
-          "workspace-ui"
-        ],
+        "paths": ["workspace-ui/vite.config.ts", "workspace-ui/src", "workspace-ui/test/celia-contract.test.mjs"],
+        "watched_paths": ["workspace-ui"],
         "pull_request": 204
       },
       "verification": {
@@ -1066,13 +995,8 @@
       "claim_status": "PROVEN",
       "source": {
         "branch": "main",
-        "paths": [
-          "worker/approval-worker/src/crypto.js",
-          "worker/approval-worker/test/crypto.test.js"
-        ],
-        "watched_paths": [
-          "worker/approval-worker"
-        ],
+        "paths": ["worker/approval-worker/src/crypto.js", "worker/approval-worker/test/crypto.test.js"],
+        "watched_paths": ["worker/approval-worker"],
         "pull_request": 187
       },
       "verification": {
@@ -1117,9 +1041,7 @@
           "supabase/functions/ycloud-webhook/index.ts",
           "supabase/migrations"
         ],
-        "watched_paths": [
-          "supabase"
-        ],
+        "watched_paths": ["supabase"],
         "pull_request": 214
       },
       "verification": {
@@ -1210,14 +1132,8 @@
       "claim_status": "FAILED",
       "source": {
         "branch": "main",
-        "paths": [
-          ".github/workflows/approval-bot.yml",
-          "scripts/approval_bot_ci.py"
-        ],
-        "watched_paths": [
-          ".github/workflows/approval-bot.yml",
-          "scripts/approval_bot_ci.py"
-        ],
+        "paths": [".github/workflows/approval-bot.yml", "scripts/approval_bot_ci.py"],
+        "watched_paths": [".github/workflows/approval-bot.yml", "scripts/approval_bot_ci.py"],
         "pull_request": 212
       },
       "verification": {
@@ -1257,15 +1173,8 @@
       "claim_status": "PROVEN",
       "source": {
         "branch": "main",
-        "paths": [
-          "website/index.html",
-          "website/demo.html",
-          "website/kernel-demo.js",
-          "website/showcase.html"
-        ],
-        "watched_paths": [
-          "website"
-        ],
+        "paths": ["website/index.html", "website/demo.html", "website/kernel-demo.js", "website/showcase.html"],
+        "watched_paths": ["website"],
         "pull_request": 214
       },
       "verification": {
@@ -1306,14 +1215,8 @@
       "claim_status": "STALE",
       "source": {
         "branch": "main",
-        "paths": [
-          "website",
-          "docs/public-urls.json",
-          "scripts/live_egress_audit.py"
-        ],
-        "watched_paths": [
-          "website"
-        ],
+        "paths": ["website", "docs/public-urls.json", "scripts/live_egress_audit.py"],
+        "watched_paths": ["website"],
         "pull_request": 214
       },
       "verification": {
@@ -1353,15 +1256,8 @@
       "claim_status": "DECLARED",
       "source": {
         "branch": "main",
-        "paths": [
-          "projects",
-          "catalog.json",
-          "command-hud/audit.py"
-        ],
-        "watched_paths": [
-          "catalog.json",
-          "command-hud/audit.py"
-        ],
+        "paths": ["projects", "catalog.json", "command-hud/audit.py"],
+        "watched_paths": ["catalog.json", "command-hud/audit.py"],
         "pull_request": 166
       },
       "verification": {
