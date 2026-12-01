@@ -183,21 +183,27 @@
       "id": "CAP-PY27-STUDIO-API-001",
       "name": "AI-2027 Agent Studio FastAPI Service & Bilingual Web Workspace",
       "subsystem": "python-2027",
-      "summary": "Unified FastAPI server and RTL/LTR HTML workspace serving sessions, SSE plans, verified artifacts, budget state, research radar, and security endpoints.",
+      "summary": "Unified FastAPI server and RTL/LTR HTML workspace serving sessions, SSE plans, verified artifacts, budget state, research radar, security endpoints, L1-L5 Proof-Carrying Autonomy bundles (/v1/studio/proofs), and Epistemic Causal Experience Memory (/v1/studio/causal-memory).",
       "implementation_status": "IMPLEMENTED",
       "proof_level": "RUNTIME",
-      "claim_status": "PROVEN",
+      "claim_status": "STALE",
       "source": {
         "branch": "main",
         "paths": [
           "python-2027/src/ai2027_protocol/server.py",
           "python-2027/src/ai2027_protocol/studio.py",
-          "python-2027/src/ai2027_protocol/static/studio.html"
+          "python-2027/src/ai2027_protocol/studio_proof_models.py",
+          "python-2027/src/ai2027_protocol/studio_proofs.py",
+          "python-2027/src/ai2027_protocol/static/studio.html",
+          "python-2027/tests/test_studio_proofs.py"
         ],
         "watched_paths": [
           "python-2027/src/ai2027_protocol/server.py",
           "python-2027/src/ai2027_protocol/studio.py",
-          "python-2027/src/ai2027_protocol/static/studio.html"
+          "python-2027/src/ai2027_protocol/studio_proof_models.py",
+          "python-2027/src/ai2027_protocol/studio_proofs.py",
+          "python-2027/src/ai2027_protocol/static/studio.html",
+          "python-2027/tests/test_studio_proofs.py"
         ],
         "pull_request": 221
       },
@@ -225,7 +231,8 @@
         "requires_zero_code_drift": true
       },
       "limitations": [
-        "Verified on container bind inside sandbox (ADR-0010 owner bearer boundary returning 401 on unauthenticated private routes and 200 on all 7 authenticated routes) plus ASGI tests in CI; NOT deployed as an internet-facing multi-user production service."
+        "Verified on container bind inside sandbox (ADR-0010 owner bearer boundary returning 401 on unauthenticated private routes and 200 on all 7 authenticated routes) plus ASGI tests in CI; NOT deployed as an internet-facing multi-user production service.",
+        "Marked STALE under zero-code-drift policy after adding /v1/studio/proofs, /v1/studio/causal-memory, and L1-L5 + CORRELATIONAL/OBSERVATIONAL/INTERVENTIONAL badges in static/studio.html until the post-squash main Python 2027 Protocol CI run SHA is recorded."
       ]
     },
     {

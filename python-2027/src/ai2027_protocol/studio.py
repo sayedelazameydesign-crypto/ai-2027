@@ -33,6 +33,7 @@ from .contracts import BudgetSnapshot, StrictModel, TelemetrySink
 from .router import FreeFirstRouter
 from .security import SecurityValidationError, resolve_safe_path
 from .session_store import SessionBusyError
+from .studio_proofs import build_studio_proofs_router
 from .telemetry import ObservabilityRuntime
 
 _STATIC_STUDIO_HTML = Path(__file__).resolve().parent / "static" / "studio.html"
@@ -228,6 +229,10 @@ def build_studio_router(
         read_only=read_only,
     )
     api = APIRouter()
+    proofs_router, proof_coordinator = build_studio_proofs_router(
+        studio_dir=studio_dir, read_only=read_only
+    )
+    api.include_router(proofs_router)
 
     @api.get("/", response_class=HTMLResponse, include_in_schema=False)
     @api.get("/studio", response_class=HTMLResponse, include_in_schema=False)
@@ -321,6 +326,8 @@ def build_studio_router(
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except FileNotFoundError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+        if state.status == "completed":
+            await asyncio.to_thread(proof_coordinator.record_session_state, state)
         response.headers["X-Trace-Id"] = state.trace_id
         return state
 
@@ -346,6 +353,10 @@ def build_studio_router(
         async def _event_gen() -> AsyncIterator[str]:
             try:
                 async for evt in agent.stream_run(session_id, payload, lease=lease):
+                    if evt.event == "final":
+                        done = await store.load(session_id)
+                        if done.status == "completed":
+                            await asyncio.to_thread(proof_coordinator.record_session_state, done)
                     data_json = evt.model_dump_json()
                     yield f"event: {evt.event}\ndata: {data_json}\n\n"
             except Exception as exc:  # noqa: BLE001 - stream error cleanly instead of silent EOF
@@ -504,6 +515,8 @@ def build_studio_router(
                 "sessions": "/v1/studio/sessions",
                 "stream": "/v1/studio/sessions/{session_id}/stream",
                 "evidence": "/v1/studio/sessions/{session_id}/evidence",
+                "proofs": "/v1/studio/proofs",
+                "causal_memory": "/v1/studio/causal-memory",
                 "approvals": "/v1/studio/approvals",
                 "memory_search": "/v1/studio/memory/search?q={query}",
                 "connectors_catalog": "/v1/studio/connectors/catalog",
