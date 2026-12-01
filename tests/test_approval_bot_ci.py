@@ -1487,16 +1487,13 @@ class TestCeliaMemoryInSupabase(TestRealAssistantOverTelegram):
         #1 while the runner's cycle (snapshot: empty) also saves => the runner
         must NOT reply «حفظتُ» and must NOT erase the instant row."""
         edge, sheet = FakeEdge(), _FakeSheet()
-        loads = {"n": 0}
         real_post = edge.post
 
         def racing_post(url, payload, headers):
-            if payload.get("op") == "memory_load":
-                loads["n"] += 1
-                if loads["n"] == 2:  # the re-read inside save(): instant wrote meanwhile
-                    edge.memory.append({"id": 1, "kind": "personal", "text": "من سيليا الفورية",
-                                        "source": "telegram:7", "created_at": "2026-11-28T12:00:00+00:00",
-                                        "confidence": 1})
+            if payload.get("op") == "memory_apply":  # instant wrote #1 right before memory_apply lands
+                edge.memory.append({"id": 1, "kind": "personal", "text": "من سيليا الفورية",
+                                    "source": "telegram:7", "created_at": "2026-11-28T12:00:00+00:00",
+                                    "confidence": 1})
             return real_post(url, payload, headers)
 
         edge.post = racing_post
@@ -1504,6 +1501,27 @@ class TestCeliaMemoryInSupabase(TestRealAssistantOverTelegram):
         self.assertEqual(stages, ["memory_store_failed"])
         self.assertNotIn("حفظتُ", sent[0])
         self.assertEqual([r["text"] for r in edge.memory], ["من سيليا الفورية"])
+
+    def test_an_instant_insert_during_runner_forget_survives(self):
+        """#206: an instant insert landing right as the runner forgets #1 survives."""
+        edge, sheet = FakeEdge(), _FakeSheet()
+        edge.memory = [{"id": 1, "kind": "personal", "text": "معلومة قديمة",
+                        "source": "telegram:1", "created_at": "2026-11-28T12:00:00+00:00",
+                        "confidence": 1}]
+        real_post = edge.post
+
+        def racing_post(url, payload, headers):
+            if payload.get("op") == "memory_apply":
+                edge.memory.append({"id": 2, "kind": "project", "text": "كتابة فورية متزامنة",
+                                    "source": "telegram:8", "created_at": "2026-11-28T12:00:05+00:00",
+                                    "confidence": 1})
+            return real_post(url, payload, headers)
+
+        edge.post = racing_post
+        stages, _, _ = self._cycle(edge, sheet, ["انسي رقم 1"])
+        self.assertEqual(stages, ["memory_forgotten"])
+        self.assertEqual([(r["id"], r["text"]) for r in edge.memory],
+                         [(2, "كتابة فورية متزامنة")])
 
     def test_remember_goes_to_supabase_not_the_sheet(self):
         edge, sheet = FakeEdge(), _FakeSheet()

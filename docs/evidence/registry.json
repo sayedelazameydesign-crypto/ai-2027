@@ -1098,19 +1098,19 @@
           "tests/test_approval_bot_ci.py",
           "tests/test_governed_executor.py"
         ],
-        "pull_request": 214
+        "pull_request": 235
       },
       "verification": {
         "verification_check_id": "CHK-APPROVAL-BOT-UNIT",
-        "verified_commit_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
-        "workflow_run_id": "46279200862",
-        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200862",
-        "run_head_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "verified_commit_sha": "bfe594b43656f4d91c3cea43d9ae6fea128ff19b",
+        "workflow_run_id": "46690224729",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46690224729",
+        "run_head_sha": "bfe594b43656f4d91c3cea43d9ae6fea128ff19b",
         "result": "passed",
-        "test_count": 3,
-        "verified_at": "2026-11-29",
-        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
-        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+        "test_count": 184,
+        "verified_at": "2026-12-01",
+        "evidence_artifact_path": "docs/evidence/reports/2026-12-01-approval-bot-reanchor-verification.json",
+        "evidence_artifact_sha256": "c6b094860bcf54ff64ef0fe88e5aa81e5a9bfc7d6697f897cf672a30a865c125"
       },
       "test_environment": {
         "surface": "github_actions_ubuntu",
@@ -1125,7 +1125,7 @@
       },
       "limitations": [
         "Hermetic stdlib unit proof only; scheduled live Telegram execution is tracked separately in CAP-BOT-SCHEDULED-001.",
-        "Marked STALE under zero-code-drift policy after adding Issue #205 decision-audit reconciliation until the post-squash main Evidence-First CI run SHA is recorded."
+        "Re-anchored to main@bfe594b (run 46690224729) after PR #235 (#205); remains STALE under zero-code-drift policy solely because tests/test_approval_bot_ci.py updated its CELIA relay concurrency test for Issue #206 (memory_apply)."
       ]
     },
     {

@@ -4,6 +4,13 @@ Append-only ledger of major repository verification milestones. Older snapshots 
 
 ---
 
+## `2026-12-01` — Post-Merge `main` Anchor for `PR #235` (`main @ bfe594b43656f4d91c3cea43d9ae6fea128ff19b`) & Issue `#206` (`celia_memory_apply`)
+
+- **Report Artifact:** [`docs/evidence/reports/2026-12-01-approval-bot-reanchor-verification.json`](reports/2026-12-01-approval-bot-reanchor-verification.json)
+- **Context:** Recorded post-squash `main` CI verification of `PR #235` (`Issue #205` decision-audit reconciliation + Studio/Workspace UI re-anchor) across `Evidence-First CI` [`46690224729`](https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46690224729), `Project Memory & Evidence Verification` [`46690224690`](https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46690224690), and `CodeQL` [`46690224719`](https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46690224719) on `bfe594b43656f4d91c3cea43d9ae6fea128ff19b`, and implemented `Issue #206` (`public.celia_memory_apply` PL/pgSQL RPC + `/relay` `memory_apply` + single-round-trip `RelayMemoryBackend.save`, verified on real PostgreSQL 16.4 via `PGlite` in Deno plus Python stdlib suites). Because `tests/test_approval_bot_ci.py` (in `CAP-BOT-CORE-001.watched_paths`) updated its concurrent memory race harness from the removed 2nd `memory_load` to `memory_apply`, `CAP-BOT-CORE-001` updates its `verification` anchor to `bfe594b` / `46690224729` while remaining honestly `STALE` until `PR #236` merges to `main`.
+
+---
+
 ## `2026-12-01` — Re-anchor `CAP-UI-GATEWAY-001` (`main @ 89ce267e0e17c4a87a2dbd38f86efd5dcead0ff7`) & `CAP-PY27-STUDIO-API-001` (`main @ d787b3226ad7f617ffac243acf3dfc3f3e5d974f`)
 
 - **Report Artifact:** [`docs/evidence/reports/2026-12-01-studio-workspace-reanchor-verification.json`](reports/2026-12-01-studio-workspace-reanchor-verification.json)

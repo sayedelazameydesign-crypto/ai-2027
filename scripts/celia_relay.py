@@ -43,6 +43,7 @@ import hashlib
 import json
 import re
 from datetime import datetime, timezone
+import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Any, Callable, Dict, Iterable, List, Optional
@@ -71,8 +72,13 @@ def _urllib_post(url: str, payload: Dict[str, Any], headers: Dict[str, str]) -> 
     req = urllib.request.Request(
         url, data=json.dumps(payload).encode("utf-8"), method="POST",
         headers={"Content-Type": "application/json", "User-Agent": "ai2027-approval-bot-ci", **headers})
-    with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310 — discovered Supabase origin
-        return json.loads(resp.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310 — discovered Supabase origin
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        if exc.code == 409:
+            return {"ok": False, "error": "conflict"}
+        raise
 
 
 def relay_base_from_webhook(url: str) -> Optional[str]:
@@ -101,6 +107,8 @@ class RelayClient:
     def _call(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         response = self._post(self.base + "/relay", payload, self._headers)
         if not isinstance(response, dict) or not response.get("ok"):
+            if isinstance(response, dict) and response.get("error") == "conflict":
+                raise MemoryConflict("celia relay memory conflict")
             raise RuntimeError("celia relay call failed (op=%s)" % payload.get("op"))
         return response
 
@@ -123,6 +131,21 @@ class RelayClient:
 
     def memory_replace(self, rows: List[Dict[str, Any]]) -> int:
         return int(self._call({"op": "memory_replace", "rows": rows}).get("count") or 0)
+
+    def memory_apply(
+        self,
+        insert: List[Dict[str, Any]],
+        delete: List[int],
+        expect_absent: Optional[List[int]] = None,
+    ) -> int:
+        payload: Dict[str, Any] = {
+            "op": "memory_apply",
+            "insert": list(insert),
+            "delete": [int(i) for i in delete],
+        }
+        if expect_absent is not None:
+            payload["expect_absent"] = [int(i) for i in expect_absent]
+        return int(self._call(payload).get("count") or 0)
 
 
 def discover(token: str, api_base: str = "https://api.telegram.org",
@@ -249,22 +272,23 @@ def _row_id(row: Dict[str, Any]) -> Optional[int]:
 class RelayMemoryBackend:
     """``PersonalMemory`` backend over the Supabase ``celia_memory`` table.
 
-    ``PersonalMemory`` hands ``save`` a full snapshot, and ``memory_replace``
-    deletes every id missing from it. The snapshot was loaded at the START of
-    the cycle, so a plain replace would silently delete (or, via the same
-    ``max(id)+1``, overwrite) whatever CELIA's instant path saved meanwhile.
-    So ``save`` applies only THIS cycle's delta onto a fresh read:
+    ``PersonalMemory`` hands ``save`` a full snapshot, while CELIA's instant
+    Edge path mutates ``celia_memory`` per change. To avoid ever erasing an
+    instant write (#206), ``save`` computes only THIS cycle's delta against
+    what was loaded/saved in this process and executes one atomic server-side
+    ``memory_apply`` RPC (``celia_memory_apply``):
 
-    * refuses outright while the function reports ``chat=instant`` (the
-      instant path owns memory writes then);
-    * re-reads, keeps everything the other writer added, drops only ids this
-      cycle deleted, adds only ids this cycle created;
-    * an id the other writer already took => :class:`MemoryConflict`, which
-      ``PersonalMemory.execute_durably`` turns into the honest "not saved,
-      retry" reply (never a false «حفظتُ»).
+    * refuses outright while the function reports ``chat=instant`` (both here
+      and on the Edge ``/relay`` endpoint);
+    * deletes ONLY ids this cycle removed, leaving every concurrent instant
+      insert untouched;
+    * inserts ONLY ids this cycle created with ``on conflict do nothing``,
+      raising :class:`MemoryConflict` (never overwriting) if an id was already
+      taken — which ``PersonalMemory.execute_durably`` turns into the honest
+      "not saved, retry" reply (never a false «حفظتُ»).
 
-    Residual: a write landing between the re-read and the replace (one HTTP
-    round trip) is still lost; closing that needs a server-side per-change op.
+    ``memory_replace`` stays solely for the one-shot Sheet -> Supabase import
+    when ``celia_memory`` is empty.
     """
 
     def __init__(self, client: RelayClient) -> None:
@@ -280,15 +304,19 @@ class RelayMemoryBackend:
         if getattr(self._client, "chat_mode", "shadow") == "instant":
             raise MemoryConflict("instant path owns memory writes")
         mine = {rid: dict(r) for r in rows if (rid := _row_id(r)) is not None}
-        added = {rid: r for rid, r in mine.items() if rid not in self._seen}
-        removed = {rid for rid in self._seen if rid not in mine}
-        fresh = {rid: dict(r) for r in self._client.memory_load() if (rid := _row_id(r)) is not None}
-        if any(rid in fresh for rid in added):
-            raise MemoryConflict("id taken by a concurrent write")
-        merged = {rid: r for rid, r in fresh.items() if rid not in removed}
-        merged.update(added)
-        self._client.memory_replace([merged[k] for k in sorted(merged)])
-        self._seen = merged
+        added = [
+            mine[rid]
+            for rid in sorted(mine)
+            if rid not in self._seen or mine[rid] != self._seen[rid]
+        ]
+        removed = sorted(
+            rid
+            for rid in self._seen
+            if rid not in mine or mine[rid] != self._seen[rid]
+        )
+        if added or removed:
+            self._client.memory_apply(insert=added, delete=removed)
+        self._seen = mine
 
 
 _KINDS = ("personal", "project", "procedural", "semantic")

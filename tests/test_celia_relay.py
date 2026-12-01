@@ -52,6 +52,31 @@ class FakeEdge:
         if op == "memory_replace":
             self.memory = [dict(r) for r in payload["rows"]]
             return {"ok": True, "count": len(self.memory)}
+        if op == "memory_apply":
+            if self.chat == "instant":
+                return {"ok": False, "error": "conflict"}
+            ins = payload.get("insert")
+            del_ids = payload.get("delete")
+            exp_ids = payload.get("expect_absent", [])
+            if not isinstance(ins, list) or not isinstance(del_ids, list) or not isinstance(exp_ids, list):
+                return {"ok": False}
+            existing = {int(r["id"]) for r in self.memory}
+            if any(int(i) in existing for i in exp_ids):
+                return {"ok": False, "error": "conflict"}
+            del_set = {int(i) for i in del_ids}
+            next_rows = [dict(r) for r in self.memory if int(r["id"]) not in del_set]
+            next_ids = {int(r["id"]) for r in next_rows}
+            for raw in ins:
+                rid = int(raw["id"])
+                if rid in next_ids:
+                    return {"ok": False, "error": "conflict"}
+                next_ids.add(rid)
+                next_rows.append(dict(raw))
+            if len(next_rows) > 1000:
+                return {"ok": False}
+            next_rows.sort(key=lambda r: int(r["id"]))
+            self.memory = next_rows
+            return {"ok": True, "count": len(self.memory)}
         return {"ok": False}
 
 
@@ -304,6 +329,9 @@ class TestTwoMemoryWriters(unittest.TestCase):
         self.assertEqual(self.ids(), [1, 2, 3])
         self.backend.save([_mem(1, "one"), _mem(3, "three")])  # forget #2
         self.assertEqual(self.ids(), [1, 3])
+        ops = [c["payload"]["op"] for c in self.edge.calls]
+        self.assertEqual(ops, ["memory_load", "memory_apply", "memory_apply"],
+                         "save uses per-change memory_apply with zero extra re-read or replace")
 
     def test_an_instant_insert_is_never_deleted_by_the_runner(self):
         self.edge.memory.append(_mem(3, "saved instantly"))      # meanwhile
@@ -311,10 +339,29 @@ class TestTwoMemoryWriters(unittest.TestCase):
         self.assertEqual(self.ids(), [2, 3])
         self.assertEqual(self.edge.memory[1]["text"], "saved instantly")
 
-    def test_the_same_new_id_is_a_conflict_not_an_overwrite(self):
+    def test_an_instant_insert_in_flight_during_save_survives(self):
+        real_post = self.edge.post
+
+        def racing_post(url, payload, headers):
+            if payload.get("op") == "memory_apply":
+                # Instant write lands right before the RPC executes on Postgres.
+                self.edge.memory.append(_mem(4, "instant during save"))
+            return real_post(url, payload, headers)
+
+        self.edge.post = racing_post
+        client = relay.RelayClient(FUNCTION, TOKEN, self.edge.post)
+        backend = relay.RelayMemoryBackend(client)
+        snap = backend.load()
+        backend.save([r for r in snap if r["id"] != 1] + [_mem(3, "runner fact")])
+        self.assertEqual([r["id"] for r in self.edge.memory], [2, 3, 4])
+        self.assertEqual(self.edge.memory[-1]["text"], "instant during save")
+
+    def test_the_same_new_id_is_a_conflict_not_an_overwrite_and_rolls_back_deletes(self):
         self.edge.memory.append(_mem(3, "saved instantly"))
         with self.assertRaises(relay.MemoryConflict):
-            self.backend.save(self.snapshot + [_mem(3, "runner fact")])
+            # Runner tries to delete #1 AND insert #3 in one transaction -> atomic rollback!
+            self.backend.save([_mem(2, "two"), _mem(3, "runner fact")])
+        self.assertEqual(self.ids(), [1, 2, 3], "delete of #1 rolled back on #3 conflict")
         self.assertEqual(self.edge.memory[-1]["text"], "saved instantly")
 
     def test_an_instant_delete_is_not_resurrected(self):
@@ -325,6 +372,14 @@ class TestTwoMemoryWriters(unittest.TestCase):
     def test_no_runner_writes_while_the_instant_path_owns_memory(self):
         self.edge.chat = "instant"
         self.client.fetch_updates(offset=None)                    # the cycle learns chat=instant
+        with self.assertRaises(relay.MemoryConflict):
+            self.backend.save(self.snapshot + [_mem(3, "three")])
+        self.assertEqual(self.ids(), [1, 2])
+
+    def test_server_side_instant_switch_mid_cycle_also_raises_conflict(self):
+        # Runner saw shadow at fetch_updates, then CELIA_CHAT flipped to instant before save().
+        self.client.fetch_updates(offset=None)
+        self.edge.chat = "instant"
         with self.assertRaises(relay.MemoryConflict):
             self.backend.save(self.snapshot + [_mem(3, "three")])
         self.assertEqual(self.ids(), [1, 2])
