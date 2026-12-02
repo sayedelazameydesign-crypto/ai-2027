@@ -76,7 +76,7 @@ jobs:
           PY
 
       - name: Upload P0 findings bundle (masked only)
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a477d7789f  # v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6
         with:
           name: security-intel-p0-${{ github.sha }}
           path: |
