@@ -1,0 +1,85 @@
+# AI-2027 Security Intelligence P0 scanner — additive, read-only, $0.
+#
+# Runs the zero-dependency security_intel package (which delegates secret
+# scanning to the existing scripts/secret_scan.py engine) on every PR touching
+# it, uploads the findings bundle as an artifact, and runs its hermetic unit
+# suite. This workflow is NEW: it does not modify any existing workflow, so it
+# cannot break existing checks. It never publishes findings content beyond the
+# masked/redacted form and never runs anything networked or paid.
+
+name: Security Intelligence P0 Scanner
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "security_intel/**"
+      - "scripts/secret_scan.py"
+      - ".github/workflows/security-intel.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "security_intel/**"
+      - "scripts/secret_scan.py"
+      - ".github/workflows/security-intel.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-intel-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  p0-scan:
+    name: P0 heuristic scan + unit suite (ubuntu-latest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6
+        with:
+          python-version: "3.11"
+
+      - name: Compile security_intel package
+        run: python -m compileall -q security_intel
+
+      - name: Hermetic Security Intelligence unit suite
+        run: python3 security_intel/test_security_intel.py -v
+
+      - name: Run P0 read-only scan and seal the bundle digest
+        run: |
+          python3 -m security_intel scan --root . \
+            --out security-intel-p0-bundle.json \
+            --dashboard security-intel-dashboard.html
+          python3 - <<'PY'
+          import hashlib, json
+          payload = json.load(open("security-intel-p0-bundle.json", encoding="utf-8"))
+          raw = open("security-intel-p0-bundle.json", "rb").read()
+          print(json.dumps({
+              "bundle_sha256_in_payload": payload["bundle_sha256"],
+              "file_sha256": hashlib.sha256(raw).hexdigest(),
+              "count_by_status": payload["count_by_status"],
+              "cost_usd": 0,
+              "network": False,
+          }, indent=2))
+          # Fail the job if any finding ever claims to be CONFIRMED without a
+          # verification reference — the model itself forbids it, this is a
+          # belt-and-braces artifact-level check.
+          for f in payload["findings"]:
+              if f["status"] in ("CONFIRMED", "REJECTED", "REMEDIATED"):
+                  assert f.get("verification_ref"), f
+          PY
+
+      - name: Upload P0 findings bundle (masked only)
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a477d7789f  # v6
+        with:
+          name: security-intel-p0-${{ github.sha }}
+          path: |
+            security-intel-p0-bundle.json
+            security-intel-dashboard.html
+          if-no-files-found: error

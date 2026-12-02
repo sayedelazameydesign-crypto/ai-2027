@@ -68,6 +68,7 @@ TRUSTED_CHECK_IDS = frozenset(
         "CHK-APPROVAL-BOT-SCHEDULED",
         "CHK-PAGES-BUILD",
         "CHK-PAGES-PUBLIC-HTTP",
+        "CHK-SEC-INTEL-2027",
         "CHK-ARCHIVE-48-AUDIT",
     }
 )
