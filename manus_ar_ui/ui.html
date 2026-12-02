@@ -1,0 +1,2886 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light" data-persona="manus">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI-2027 — مساحة العمل العربية المستقلة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-canvas: #F8F8F7;
+  --bg-sidebar: #F2F2EF;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #EFEFEC;
+  --bg-hover: rgba(26, 26, 25, 0.045);
+  --bg-active: rgba(26, 26, 25, 0.075);
+  --bg-computer: #F4F4F1;
+  --bg-code: #16171A;
+  --txt-code: #E6EDF3;
+  --border-hairline: #E6E5E1;
+  --border-card: rgba(24, 24, 23, 0.09);
+  --border-strong: rgba(24, 24, 23, 0.18);
+  --ink-primary: #1A1A19;
+  --ink-secondary: #5F5E5B;
+  --ink-muted: #94938E;
+  --accent-dark: #1A1A19;
+  --accent-dark-fg: #FFFFFF;
+  --accent-blue: #2563EB;
+  --accent-blue-bg: rgba(37, 99, 235, 0.09);
+  --ok-fg: #0D8A6A;
+  --ok-bg: rgba(13, 138, 106, 0.10);
+  --warn-fg: #B45309;
+  --warn-bg: rgba(180, 83, 9, 0.11);
+  --bad-fg: #DC2626;
+  --bad-bg: rgba(220, 38, 38, 0.10);
+  --shadow-composer: 0 8px 30px rgba(20, 20, 19, 0.055), 0 1px 3px rgba(20, 20, 19, 0.04);
+  --shadow-card: 0 2px 10px rgba(20, 20, 19, 0.035);
+  --shadow-pop: 0 14px 38px rgba(15, 15, 14, 0.12);
+  --font-sans: "IBM Plex Sans Arabic", -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, sans-serif;
+  --font-serif: "Amiri", Georgia, "Times New Roman", serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius-xl: 22px;
+  --radius-lg: 16px;
+  --radius-md: 11px;
+  --radius-pill: 999px;
+}
+
+html[data-persona="kimi"][data-theme="light"] {
+  --bg-canvas: #FFFFFF;
+  --bg-sidebar: #F6F7F9;
+  --bg-subtle: #F1F3F6;
+  --bg-computer: #F7F8FA;
+  --border-hairline: #EAECEF;
+}
+
+html[data-theme="dark"] {
+  --bg-canvas: #131417;
+  --bg-sidebar: #0E0F12;
+  --bg-surface: #1B1D22;
+  --bg-subtle: #23262D;
+  --bg-hover: rgba(255, 255, 255, 0.055);
+  --bg-active: rgba(255, 255, 255, 0.095);
+  --bg-computer: #17191E;
+  --bg-code: #0B0C0F;
+  --txt-code: #DCE6F2;
+  --border-hairline: #262932;
+  --border-card: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --ink-primary: #F3F4F6;
+  --ink-secondary: #A7ACB8;
+  --ink-muted: #6E7380;
+  --accent-dark: #F3F4F6;
+  --accent-dark-fg: #111215;
+  --accent-blue: #60A5FA;
+  --accent-blue-bg: rgba(96, 165, 250, 0.14);
+  --ok-fg: #34D399;
+  --ok-bg: rgba(52, 211, 153, 0.13);
+  --warn-fg: #FBBF24;
+  --warn-bg: rgba(251, 191, 36, 0.14);
+  --bad-fg: #F87171;
+  --bad-bg: rgba(248, 113, 113, 0.14);
+  --shadow-composer: 0 12px 34px rgba(0, 0, 0, 0.38);
+  --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.25);
+  --shadow-pop: 0 18px 44px rgba(0, 0, 0, 0.55);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  height: 100%;
+  background: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, textarea, select { font-family: inherit; color: inherit; }
+button { cursor: pointer; border: none; background: none; }
+a { color: inherit; text-decoration: none; }
+
+/* App Shell */
+.app-layout {
+  display: flex;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+}
+
+/* Right Sidebar (Manus + Kimi replica in RTL) */
+.sidebar {
+  width: 266px;
+  min-width: 266px;
+  background: var(--bg-sidebar);
+  border-inline-end: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  transition: width 0.22s ease, min-width 0.22s ease;
+  z-index: 30;
+  user-select: none;
+}
+.sidebar.collapsed {
+  width: 62px;
+  min-width: 62px;
+}
+.sidebar.collapsed .hide-collapsed { display: none !important; }
+.sidebar.collapsed .sb-item { justify-content: center; padding-inline: 0; }
+.sidebar.collapsed .sb-head { justify-content: center; padding-inline: 8px; }
+
+.sb-head {
+  height: 56px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.brand-mark {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: -0.2px;
+}
+.brand-logo {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--ink-primary);
+  color: var(--bg-surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 13px;
+  font-family: var(--font-mono);
+  position: relative;
+  flex-shrink: 0;
+}
+.brand-logo::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #10B981;
+  position: absolute;
+  top: 4px;
+  left: 4px;
+}
+.icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-secondary);
+  transition: background 0.15s, color 0.15s;
+}
+.icon-btn:hover { background: var(--bg-hover); color: var(--ink-primary); }
+
+.sb-nav {
+  padding: 4px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.sb-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink-primary);
+  transition: background 0.14s;
+  text-align: right;
+  width: 100%;
+}
+.sb-item:hover { background: var(--bg-hover); }
+.sb-item.active { background: var(--bg-active); font-weight: 600; }
+.sb-item-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.sb-icon {
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-secondary);
+  flex-shrink: 0;
+}
+.kbd-hint {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-muted);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 5px;
+  padding: 1px 5px;
+}
+.tag-new {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-blue-bg);
+  color: var(--accent-blue);
+}
+
+.sb-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.sb-section-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.folder-box {
+  background: rgba(255,255,255,0.45);
+  border: 1px solid var(--border-hairline);
+  border-radius: 11px;
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+html[data-theme="dark"] .folder-box { background: rgba(255,255,255,0.02); }
+.folder-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+  width: 100%;
+  text-align: right;
+}
+.folder-item:hover { background: var(--bg-hover); color: var(--ink-primary); }
+.folder-title {
+  font-weight: 600;
+  color: var(--ink-primary);
+  justify-content: space-between;
+}
+
+.task-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 9px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  transition: background 0.14s;
+}
+.task-row:hover, .task-row.active {
+  background: var(--bg-active);
+  color: var(--ink-primary);
+}
+.task-row-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  font-weight: 500;
+}
+.task-del {
+  opacity: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+.task-row:hover .task-del { opacity: 1; }
+.task-del:hover { background: var(--bad-bg); color: var(--bad-fg); }
+
+.empty-tasks {
+  padding: 22px 12px;
+  text-align: center;
+  color: var(--ink-muted);
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.empty-bubble {
+  width: 34px;
+  height: 26px;
+  border: 1.5px dashed var(--ink-muted);
+  border-radius: 7px;
+  opacity: 0.6;
+}
+
+.sb-footer {
+  padding: 10px;
+  border-top: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.budget-card-mini {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  border-radius: 12px;
+  padding: 9px 11px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+}
+.budget-card-mini:hover { border-color: var(--border-strong); }
+.sb-bottom-icons {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px;
+}
+
+/* Main Workspace Area (Center + Optional Split Computer Pane) */
+.workspace-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: var(--bg-canvas);
+}
+
+/* Topbar (Manus replica) */
+.topbar {
+  height: 56px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.topbar-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.model-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 14.5px;
+  color: var(--ink-primary);
+}
+.model-trigger:hover { background: var(--bg-hover); }
+
+.plan-pill-bar {
+  display: inline-flex;
+  align-items: center;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-pill);
+  padding: 3px 5px;
+  gap: 4px;
+  font-size: 12px;
+}
+.plan-seg {
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  color: var(--ink-secondary);
+  font-weight: 500;
+  transition: 0.15s;
+}
+.plan-seg.active {
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+.plan-link {
+  padding: 3px 10px;
+  color: var(--ok-fg);
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.top-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+}
+.top-chip:hover { border-color: var(--border-strong); }
+.pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ok-fg);
+}
+.pulse-dot.running {
+  background: var(--accent-blue);
+  box-shadow: 0 0 0 4px var(--accent-blue-bg);
+  animation: pulseAnim 1.3s infinite;
+}
+@keyframes pulseAnim {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.avatar-circle {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--ink-primary);
+  color: var(--bg-surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+}
+
+.badge-count {
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--warn-fg);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Split Body Container */
+.workspace-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Chat / Hero Column */
+.stage-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* HERO LANDING STATE (Exact Manus.im / Kimi.ai New Chat State) */
+.hero-screen {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 28px 22px 24px;
+}
+.hero-center {
+  width: 100%;
+  max-width: 760px;
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  color: var(--ink-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: 0.15s;
+}
+.hero-eyebrow:hover { border-color: var(--border-strong); color: var(--ink-primary); }
+
+.hero-title-manus {
+  font-family: var(--font-serif);
+  font-size: 40px;
+  font-weight: 400;
+  letter-spacing: -0.3px;
+  color: var(--ink-primary);
+  text-align: center;
+  line-height: 1.25;
+}
+.hero-title-kimi {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.kimi-wordmark {
+  font-family: var(--font-mono);
+  font-size: 42px;
+  font-weight: 700;
+  letter-spacing: 5px;
+  color: var(--ink-primary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.kimi-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent-blue);
+  display: inline-block;
+}
+html[data-persona="kimi"] .hero-title-manus { display: none; }
+html[data-persona="kimi"] .hero-title-kimi { display: flex; }
+
+/* Signature Floating Composer Shell */
+.composer-shell {
+  width: 100%;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-composer);
+  transition: border-color 0.16s, box-shadow 0.16s;
+  overflow: hidden;
+}
+.composer-shell:focus-within {
+  border-color: var(--border-strong);
+}
+.composer-inner {
+  padding: 15px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.composer-textarea {
+  width: 100%;
+  min-height: 68px;
+  max-height: 210px;
+  border: none;
+  outline: none;
+  background: transparent;
+  resize: none;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--ink-primary);
+}
+.composer-textarea::placeholder { color: var(--ink-muted); }
+
+.composer-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.comp-tools-right, .comp-tools-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tool-circle {
+  width: 33px;
+  height: 33px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-card);
+  background: var(--bg-surface);
+  color: var(--ink-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  transition: 0.15s;
+}
+.tool-circle:hover {
+  background: var(--bg-subtle);
+  color: var(--ink-primary);
+  border-color: var(--border-strong);
+}
+.mode-toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 33px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-card);
+  background: var(--bg-surface);
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: 0.15s;
+}
+.mode-toggle-pill:hover { border-color: var(--border-strong); color: var(--ink-primary); }
+.mode-toggle-pill.active {
+  background: var(--accent-blue-bg);
+  border-color: rgba(37, 99, 235, 0.35);
+  color: var(--accent-blue);
+  font-weight: 600;
+}
+.mode-toggle-pill.print-active {
+  background: var(--ok-bg);
+  border-color: rgba(13, 138, 106, 0.38);
+  color: var(--ok-fg);
+  font-weight: 600;
+}
+
+.send-btn {
+  width: 35px;
+  height: 35px;
+  border-radius: 50%;
+  background: var(--accent-dark);
+  color: var(--accent-dark-fg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 700;
+  transition: transform 0.14s, opacity 0.14s;
+}
+.send-btn:hover { transform: scale(1.04); }
+.send-btn.stop { background: var(--bad-fg); color: #fff; }
+
+/* Connected Tools Footer inside Composer (Exact Manus Strip) */
+.composer-conn-bar {
+  background: var(--bg-subtle);
+  border-top: 1px solid var(--border-hairline);
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+.conn-badges {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.mini-app-icon {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  color: var(--ink-primary);
+  cursor: pointer;
+}
+.mini-app-icon.ok { border-color: rgba(13, 138, 106, 0.35); color: var(--ok-fg); }
+
+/* Quick Action Pills under Composer (Exact Manus + Kimi Pills) */
+.quick-pills-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  max-width: 740px;
+}
+.action-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 15px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-primary);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.025);
+  transition: transform 0.14s, border-color 0.14s, background 0.14s;
+}
+.action-pill:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-subtle);
+  transform: translateY(-1px);
+}
+
+/* Bottom Showcase Banner (Exact Manus Bottom Card) */
+.showcase-banner {
+  width: 100%;
+  max-width: 560px;
+  margin-top: 22px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  border-radius: 16px;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.showcase-banner:hover { border-color: var(--border-strong); }
+.showcase-orbs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.orb {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  box-shadow: var(--shadow-card);
+}
+
+/* ACTIVE CONVERSATION STREAM */
+.chat-stage {
+  display: none;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+.chat-stage.active { display: flex; }
+.hero-screen.hidden { display: none; }
+
+.chat-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 24px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.chat-container {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.msg-user {
+  align-self: flex-start;
+  max-width: 86%;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  padding: 11px 16px;
+  border-radius: 18px 18px 4px 18px;
+  font-size: 14.5px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.msg-agent {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  width: 100%;
+}
+.agent-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.agent-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 13.5px;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+  border: 1px solid var(--border-hairline);
+}
+.status-badge.ok { background: var(--ok-bg); color: var(--ok-fg); border-color: rgba(13,138,106,0.28); }
+.status-badge.warn { background: var(--warn-bg); color: var(--warn-fg); border-color: rgba(180,83,9,0.28); }
+.status-badge.bad { background: var(--bad-bg); color: var(--bad-fg); border-color: rgba(220,38,38,0.28); }
+.status-badge.info { background: var(--accent-blue-bg); color: var(--accent-blue); border-color: rgba(37,99,235,0.28); }
+
+/* Manus-Style Plan Accordion & Step Tool Pills */
+.manus-plan-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  border-radius: 14px;
+  padding: 12px 14px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.plan-item-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+.plan-item-row.completed { color: var(--ink-primary); }
+.step-check {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  border: 1.5px solid var(--border-strong);
+  flex-shrink: 0;
+}
+.step-check.completed { background: var(--ok-bg); border-color: var(--ok-fg); color: var(--ok-fg); }
+.step-check.running { border-color: var(--accent-blue); color: var(--accent-blue); }
+
+.manus-step-block {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-right: 10px;
+  border-right: 2px solid var(--border-hairline);
+}
+.step-thought {
+  font-size: 13.5px;
+  color: var(--ink-secondary);
+}
+.manus-tool-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  font-size: 12px;
+  color: var(--ink-primary);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+  cursor: pointer;
+  transition: 0.14s;
+}
+.manus-tool-pill:hover { border-color: var(--accent-blue); background: var(--bg-subtle); }
+.manus-tool-pill code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-secondary);
+}
+
+.agent-answer-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  border-radius: 16px;
+  padding: 15px 18px;
+  font-size: 14px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  box-shadow: var(--shadow-card);
+}
+
+.chat-composer-dock {
+  padding: 10px 20px 16px;
+  background: linear-gradient(180deg, transparent, var(--bg-canvas) 22%);
+}
+.chat-composer-dock .composer-shell {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+/* LEFT SPLIT DOCK: "حاسوب AI-2027" (Exact Manus's Computer Window) */
+.computer-dock {
+  width: 47%;
+  min-width: 410px;
+  max-width: 680px;
+  height: calc(100% - 16px);
+  margin: 0 0 16px 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  border-radius: 18px;
+  box-shadow: var(--shadow-composer);
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+}
+.computer-dock.open { display: flex; }
+.computer-dock.maximized {
+  width: calc(100% - 32px);
+  max-width: none;
+  margin: 0 16px 16px 16px;
+}
+
+.comp-win-hdr {
+  padding: 11px 15px;
+  background: var(--bg-computer);
+  border-bottom: 1px solid var(--border-hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.comp-win-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 700;
+  font-size: 13.5px;
+}
+.comp-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 7px 12px;
+  background: var(--bg-computer);
+  border-bottom: 1px solid var(--border-hairline);
+  overflow-x: auto;
+}
+.comp-tab {
+  padding: 6px 11px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  transition: 0.14s;
+}
+.comp-tab:hover { color: var(--ink-primary); background: var(--bg-hover); }
+.comp-tab.active {
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+}
+
+.comp-pane {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px;
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+}
+.comp-pane.active { display: flex; }
+
+.comp-scrubber {
+  padding: 9px 14px;
+  background: var(--bg-computer);
+  border-top: 1px solid var(--border-hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+/* Panels & Tables inside Computer */
+.panel-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  border-radius: 13px;
+  padding: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.panel-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.btn-soft {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--border-card);
+  background: var(--bg-subtle);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  transition: 0.14s;
+}
+.btn-soft:hover { border-color: var(--border-strong); }
+.btn-solid {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 9px;
+  background: var(--accent-dark);
+  color: var(--accent-dark-fg);
+  font-size: 12px;
+  font-weight: 600;
+}
+.btn-solid:hover { opacity: 0.92; }
+
+.code-terminal {
+  background: var(--bg-code);
+  color: var(--txt-code);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.6;
+  padding: 13px;
+  border-radius: 11px;
+  overflow: auto;
+  max-height: 360px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  direction: ltr;
+  text-align: left;
+}
+.sandbox-iframe {
+  width: 100%;
+  height: 370px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 11px;
+  background: #FFFFFF;
+}
+
+.inspect-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.inspect-table th, .inspect-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-hairline);
+  text-align: right;
+  vertical-align: top;
+}
+.inspect-table th {
+  color: var(--ink-secondary);
+  font-weight: 600;
+  background: var(--bg-subtle);
+}
+
+.input-std, .select-std {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  border-radius: 9px;
+  padding: 7px 10px;
+  font-size: 12.5px;
+  outline: none;
+}
+.input-std:focus, .select-std:focus { border-color: var(--accent-blue); }
+
+.privacy-banner {
+  background: var(--warn-bg);
+  border: 1px solid rgba(180, 83, 9, 0.3);
+  color: var(--warn-fg);
+  border-radius: 11px;
+  padding: 9px 12px;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+/* Popover Menus & Modals */
+.popover-menu {
+  position: fixed;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  border-radius: 14px;
+  box-shadow: var(--shadow-pop);
+  padding: 8px;
+  z-index: 90;
+  min-width: 270px;
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+}
+.popover-menu.open { display: flex; }
+.pop-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  text-align: right;
+  width: 100%;
+}
+.pop-option:hover { background: var(--bg-hover); }
+.pop-option.selected { background: var(--bg-active); font-weight: 600; }
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 10, 12, 0.42);
+  backdrop-filter: blur(3px);
+  z-index: 100;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.modal-backdrop.open { display: flex; }
+.modal-card {
+  width: 100%;
+  max-width: 640px;
+  max-height: 84vh;
+  overflow-y: auto;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  border-radius: 18px;
+  box-shadow: var(--shadow-pop);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+@media (max-width: 1060px) {
+  .sidebar { position: fixed; right: 0; top: 0; bottom: 0; box-shadow: var(--shadow-pop); }
+  .sidebar.collapsed { transform: translateX(100%); width: 266px; }
+  .workspace-body { flex-direction: column; }
+  .computer-dock.open {
+    position: fixed;
+    inset: 60px 10px 10px 10px;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+    z-index: 60;
+  }
+}
+</style>
+</head>
+<body>
+<div class="app-layout">
+
+  <!-- RIGHT SIDEBAR (Exact Manus.im + Kimi.ai Arabic RTL Replica) -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-head">
+      <div class="brand-mark hide-collapsed">
+        <span class="brand-logo">27</span>
+        <span>AI-2027</span>
+      </div>
+      <button class="icon-btn" onclick="toggleSidebar()" title="طي أو فتح الشريط الجانبي">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="16" rx="3"/><line x1="15" y1="4" x2="15" y2="20"/></svg>
+      </button>
+    </div>
+
+    <div class="sb-nav">
+      <button class="sb-item active" id="navNewTask" onclick="startNewTaskView()">
+        <span class="sb-item-right">
+          <span class="sb-icon">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          </span>
+          <span class="hide-collapsed">مهمة جديدة</span>
+        </span>
+        <span class="kbd-hint hide-collapsed">Ctrl K</span>
+      </button>
+
+      <button class="sb-item" onclick="openAgentsModal()">
+        <span class="sb-item-right">
+          <span class="sb-icon">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"/><path d="M4.93 4.93a10 10 0 0 1 14.14 0M19.07 19.07a10 10 0 0 1-14.14 0"/></svg>
+          </span>
+          <span class="hide-collapsed">الوكلاء المتخصصون</span>
+        </span>
+        <span class="tag-new hide-collapsed">5 محركات</span>
+      </button>
+
+      <button class="sb-item" onclick="openMemoryModal()">
+        <span class="sb-item-right">
+          <span class="sb-icon">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          </span>
+          <span class="hide-collapsed">البحث في الذاكرة</span>
+        </span>
+        <span class="kbd-hint hide-collapsed" id="sbMemCount">0</span>
+      </button>
+
+      <button class="sb-item" onclick="openComputerTab('screen')">
+        <span class="sb-item-right">
+          <span class="sb-icon">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+          </span>
+          <span class="hide-collapsed">المكتبة والمخرجات</span>
+        </span>
+        <span class="kbd-hint hide-collapsed" id="sbArtCount">0</span>
+      </button>
+    </div>
+
+    <div class="sb-scroll hide-collapsed">
+      <!-- Projects Section (Customized for AI-2027) -->
+      <div>
+        <div class="sb-section-hdr">
+          <span>مشاريع نظامي</span>
+          <button class="icon-btn" style="width:22px;height:22px" onclick="openComputerTab('printkit')" title="فتح مشروع المطابع">+</button>
+        </div>
+        <div class="folder-box">
+          <button class="folder-item folder-title" onclick="toggleFolder('projPrint')">
+            <span>📁 عرض المطابع (400 ج.م)</span>
+            <span style="font-size:10px;color:var(--ok-fg)">f1cac38</span>
+          </button>
+          <div id="projPrint" style="display:flex;flex-direction:column;gap:2px;padding-right:8px">
+            <button class="folder-item" onclick="openComputerTab('printkit')">🧾 فحص عينة مطبعة حرفياً</button>
+            <button class="folder-item" onclick="loadSampleIntoPrintKit('missing_colors')">🧪 اختبار عينة (عدد الألوان: 3)</button>
+            <button class="folder-item" onclick="openOutreachModal()">✉️ رسائل التواصل المعتمدة (20 عميل)</button>
+          </div>
+        </div>
+
+        <div class="folder-box" style="margin-top:6px">
+          <button class="folder-item folder-title" onclick="toggleFolder('projGov')">
+            <span>📁 نواة الحكم والأمان</span>
+            <span style="font-size:10px;color:var(--ink-muted)">L0–L5</span>
+          </button>
+          <div id="projGov" style="display:flex;flex-direction:column;gap:2px;padding-right:8px">
+            <button class="folder-item" onclick="openComputerTab('governance');loadStudioProofs();loadCausalMemory()">🛡️ براهين L1–L5 والذاكرة السببية</button>
+            <button class="folder-item" onclick="openComputerTab('governance');runSecuritySuiteLive()">🔒 جناح اختبارات الاختراق (30 حالة)</button>
+            <button class="folder-item" onclick="openComputerTab('system');loadComplianceRegistry()">🏛️ سجل امتثال 48 مشروعاً</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- All Sessions / Tasks -->
+      <div style="display:flex;flex-direction:column;gap:5px;flex:1">
+        <div class="sb-section-hdr">
+          <span>جميع المهام والجلسات</span>
+          <button class="icon-btn" style="width:22px;height:22px" onclick="loadSessions()" title="تحديث الجلسات">↻</button>
+        </div>
+        <div id="sessionsList"></div>
+      </div>
+    </div>
+
+    <div class="sb-footer hide-collapsed">
+      <div class="budget-card-mini" onclick="openComputerTab('system');loadBudgetAndObs()">
+        <div>
+          <div style="font-size:12px;font-weight:700">حارس الميزانية الصفرية</div>
+          <div style="font-size:11px;color:var(--ink-secondary)" id="sbBudgetSub">الإنفاق الفعلي: $0.00 · محمي</div>
+        </div>
+        <span class="status-badge ok">$0.00</span>
+      </div>
+      <div class="sb-bottom-icons">
+        <button class="icon-btn" onclick="openComputerTab('system');loadAgentCard()" title="بطاقة الوكيل وحدود الصدق">🪪</button>
+        <button class="icon-btn" onclick="openComputerTab('printkit')" title="بوابة فحص المطابع">🧾</button>
+        <a class="icon-btn" href="/academy" target="_blank" rel="noopener" title="أكاديمية سيليا التفاعلية">📚</a>
+        <button class="icon-btn" onclick="togglePersona()" title="التبديل بين تصميم Manus وتصميم Kimi">✨</button>
+        <a class="icon-btn" href="/classic-studio" target="_blank" rel="noopener" title="فتح واجهة الاستوديو الكلاسيكية">↗</a>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="workspace-main">
+
+    <!-- TOP HEADER BAR -->
+    <header class="topbar">
+      <div class="topbar-group">
+        <button class="icon-btn" onclick="toggleSidebar()" title="القائمة" style="display:inline-flex">☰</button>
+        <button class="model-trigger" id="modelTriggerBtn" onclick="toggleModelPopover(event)">
+          <span id="modelTriggerLabel">AI-2027 1.6 المستقل</span>
+          <span style="font-size:11px;color:var(--ink-muted)">▾</span>
+        </button>
+        <span class="status-badge ok" id="topKernelBadge">Kernel-2027 متصل</span>
+      </div>
+
+      <div class="plan-pill-bar">
+        <button class="plan-seg active" id="personaManusBtn" onclick="setPersona('manus')">واجهة Manus</button>
+        <button class="plan-seg" id="personaKimiBtn" onclick="setPersona('kimi')">واجهة Kimi</button>
+        <span style="color:var(--border-strong)">|</span>
+        <button class="plan-link" onclick="openComputerTab('system');loadBudgetAndObs()">الخطة الصفرية $0.00</button>
+      </div>
+
+      <div class="topbar-group">
+        <button class="top-chip" onclick="toggleComputerDock()" title="فتح أو إغلاق حاسوب الوكيل الحي">
+          <span class="pulse-dot" id="compPulseDot"></span>
+          <span>🖥️ حاسوب AI-2027</span>
+        </button>
+        <button class="icon-btn" onclick="toggleTheme()" id="themeBtn" title="تبديل الوضع النهاري / الليلي">🌙</button>
+        <button class="top-chip" onclick="openComputerTab('governance');loadApprovals()" title="بوابة الموافقات البشرية L5">
+          <span>🔔</span>
+          <span id="approvalTopCount">0</span>
+        </button>
+        <button class="top-chip" onclick="openComputerTab('governance');loadStudioProofs()" title="البراهين الموثقة بـ SHA-256">
+          <span>✦</span>
+          <span id="proofTopCount">L1–L5</span>
+        </button>
+        <span class="avatar-circle" title="مساحة عمل المالك المحلية">AI</span>
+      </div>
+    </header>
+
+    <!-- BODY: STAGE + OPTIONAL SPLIT COMPUTER -->
+    <div class="workspace-body">
+
+      <!-- STAGE COLUMN -->
+      <section class="stage-col">
+
+        <!-- 1) HERO NEW-CHAT / NEW-TASK LANDING VIEW -->
+        <div class="hero-screen" id="heroScreen">
+          <div></div>
+          <div class="hero-center">
+            <div class="hero-eyebrow" onclick="openAgentsModal()">
+              <span>استكشف منظومة AI-2027 المحكومة بالأدلة وبصمة SHA-256</span>
+              <span>‹</span>
+            </div>
+
+            <!-- Manus Headline -->
+            <h1 class="hero-title-manus">كيف يمكنني مساعدتك اليوم؟</h1>
+
+            <!-- Kimi Headline -->
+            <div class="hero-title-kimi">
+              <div class="kimi-wordmark"><span>AI-2027</span><span class="kimi-dot"></span></div>
+              <div style="font-size:13.5px;color:var(--ink-secondary)">اسأل أي شيء، أو كلّف وكيلاً مستقلاً يعمل بصندوق معزول وميزانية $0.00</div>
+            </div>
+
+            <!-- Primary Floating Composer -->
+            <div class="composer-shell">
+              <div class="composer-inner">
+                <textarea
+                  id="heroInput"
+                  class="composer-textarea"
+                  placeholder="كلّف وكيل AI-2027 بمهمة للعمل عليها، أو الصق عينة طلب مطبعة منقّحة لفحصها حرفياً..."
+                  onkeydown="handleComposerKey(event, 'heroInput')"
+                ></textarea>
+                <div class="composer-toolbar">
+                  <div class="comp-tools-right">
+                    <button class="tool-circle" onclick="toggleAttachMenu(event)" title="إدراج عينة جاهزة أو إرفاق ملف نصي محلي">+</button>
+                    <button class="mode-toggle-pill active" id="deepThinkBtn" onclick="toggleDeepThink()">
+                      <span>💡</span>
+                      <span>تفكير عميق (L1–L5)</span>
+                    </button>
+                    <button class="mode-toggle-pill" id="literalPrintModeBtn" onclick="toggleLiteralPrintMode()" title="عند التفعيل يمر النص حرفياً بدون تعديل إلى محرك first_dollar_kit الحتمي">
+                      <span>🧾</span>
+                      <span>فحص مطبعة حرفي</span>
+                    </button>
+                    <button class="tool-circle" onclick="openComputerTab('screen')" title="فتح صندوق الرمل وحاسوب الوكيل">🖥️</button>
+                  </div>
+                  <div class="comp-tools-left">
+                    <button class="tool-circle" onclick="openComputerTab('governance');runSecurityPromptCheckFromInput('heroInput')" title="فحص النص عبر جدار حماية سيليا خارج النموذج">🛡️</button>
+                    <button class="send-btn" onclick="submitFromInput('heroInput')" title="إرسال وتنفيذ (Enter)">↑</button>
+                  </div>
+                </div>
+              </div>
+              <div class="composer-conn-bar" id="connStripBar">
+                <span style="display:flex;align-items:center;gap:7px">
+                  <span>🔌</span>
+                  <span>محركات نظام AI-2027 المتصلة فعلياً بالواجهة:</span>
+                </span>
+                <div class="conn-badges">
+                  <span class="mini-app-icon ok" onclick="openComputerTab('system');loadBudgetAndObs()" title="نواة Kernel-2027 وحارس الميزانية">Kernel-2027</span>
+                  <span class="mini-app-icon ok" onclick="openComputerTab('printkit')" title="محرك فحص أوامر المطابع الحتمي (f1cac38)">PrintKit 400EGP</span>
+                  <span class="mini-app-icon ok" onclick="openComputerTab('governance');loadStudioProofs()" title="براهين الاستقلالية L1-L5">Proofs L1–L5</span>
+                  <span class="mini-app-icon ok" onclick="openComputerTab('governance')" title="جدار حماية سيليا ضد كسر القيود">Celia FW</span>
+                  <span class="mini-app-icon ok" onclick="openMemoryModal()" title="ذاكرة الأدلة L1 والذاكرة السببية">Memory L1</span>
+                  <button class="icon-btn" style="width:20px;height:20px;font-size:12px" onclick="document.getElementById('connStripBar').style.display='none'" title="إخفاء الشريط">×</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Action Pills (Manus + Kimi style) -->
+            <div class="quick-pills-wrap" id="quickPillsBox">
+              <button class="action-pill" onclick="openComputerTab('printkit')">
+                <span>🧾</span><span>فحص طلب مطبعة (حتمي)</span>
+              </button>
+              <button class="action-pill" onclick="runQuickPreset(0)">
+                <span>📊</span><span>بناء لوحة HTML + مخطط SVG</span>
+              </button>
+              <button class="action-pill" onclick="openComputerTab('system');loadComplianceRegistry()">
+                <span>🏛️</span><span>سجل امتثال 48 مشروعاً</span>
+              </button>
+              <button class="action-pill" onclick="openComputerTab('governance');runSecuritySuiteLive()">
+                <span>🔒</span><span>اختبار 30 هجمة اختراق</span>
+              </button>
+              <button class="action-pill" onclick="runQuickPreset(1)">
+                <span>🐍</span><span>توليد كود بايثون + unittest</span>
+              </button>
+              <button class="action-pill" onclick="cycleInspiration()">
+                <span>💡</span><span>استكشف الإلهام</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Manus Bottom Feature Card -->
+          <div class="showcase-banner" onclick="openComputerTab('printkit')">
+            <div>
+              <div style="font-weight:700;font-size:13.5px;color:var(--ink-primary)">واجهة عربية مخصصة لمنظومة AI-2027 وعرض المطابع المعتمد</div>
+              <div style="font-size:12px;color:var(--ink-secondary);margin-top:2px">صفر إنفاق سحابي ($0.00) · فصل صادق بين المحرك الحتمي ونماذج اللغة · بوابة موافقة بشرية L5.</div>
+            </div>
+            <div class="showcase-orbs">
+              <span class="orb">🧾</span>
+              <span class="orb">🛡️</span>
+              <span class="orb">⚡</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2) ACTIVE TASK CONVERSATION STAGE -->
+        <div class="chat-stage" id="chatStage">
+          <div class="chat-scroll" id="chatScroll">
+            <div class="chat-container" id="chatContainer"></div>
+          </div>
+
+          <div class="chat-composer-dock">
+            <div class="composer-shell">
+              <div class="composer-inner" style="padding:11px 14px 10px">
+                <textarea
+                  id="chatInput"
+                  class="composer-textarea"
+                  style="min-height:46px"
+                  placeholder="أرسل متابعة للوكيل، أو الصق عينة طلب مطبعة جديدة..."
+                  onkeydown="handleComposerKey(event, 'chatInput')"
+                ></textarea>
+                <div class="composer-toolbar">
+                  <div class="comp-tools-right">
+                    <button class="tool-circle" onclick="toggleAttachMenu(event)" title="إدراج عينة أو ملف">+</button>
+                    <button class="mode-toggle-pill" id="chatPrintModeBtn" onclick="toggleLiteralPrintMode()">
+                      <span>🧾</span><span>فحص مطبعة حرفي</span>
+                    </button>
+                    <button class="mode-toggle-pill" onclick="startNewTaskView()">
+                      <span>+</span><span>شاشة البداية</span>
+                    </button>
+                  </div>
+                  <div class="comp-tools-left">
+                    <button class="send-btn stop" id="stopStreamBtn" style="display:none" onclick="stopActiveRun()" title="إيقاف المهمة فوراً">■</button>
+                    <button class="send-btn" id="chatSendBtn" onclick="submitFromInput('chatInput')" title="إرسال">↑</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- LEFT SPLIT PANE: "حاسوب AI-2027" (Manus's Computer Replica) -->
+      <aside class="computer-dock" id="computerDock">
+        <div class="comp-win-hdr">
+          <div class="comp-win-title">
+            <span>🖥️ حاسوب AI-2027</span>
+            <span class="status-badge ok" id="compLiveStatus">جاهز · $0.00</span>
+          </div>
+          <div class="topbar-group">
+            <button class="icon-btn" onclick="toggleMaximizeComputer()" title="تكبير أو تصغير النافذة">⤢</button>
+            <button class="icon-btn" onclick="closeComputerDock()" title="إغلاق النافذة">✕</button>
+          </div>
+        </div>
+
+        <div class="comp-tabs">
+          <button class="comp-tab active" data-tab="screen" onclick="switchComputerTab('screen')">🖥️ شاشة الوكيل والمخرجات</button>
+          <button class="comp-tab" data-tab="printkit" onclick="switchComputerTab('printkit')">🧾 فاحص المطابع (400 ج.م)</button>
+          <button class="comp-tab" data-tab="governance" onclick="switchComputerTab('governance')">🛡️ البراهين والأمان (L0–L5)</button>
+          <button class="comp-tab" data-tab="system" onclick="switchComputerTab('system')">🏛️ النظام والامتثال ($0)</button>
+        </div>
+
+        <!-- TAB 1: LIVE AGENT SCREEN & ARTIFACTS -->
+        <div class="comp-pane active" id="pane-screen">
+          <div class="panel-card">
+            <div class="panel-hdr">
+              <div>
+                <div style="font-weight:700;font-size:13px" id="artHeaderTitle">صندوق الرمل المعزول والمخرجات الموثقة</div>
+                <div style="font-size:11.5px;color:var(--ink-secondary);font-family:var(--font-mono)" id="artHeaderMeta">شغّل مهمة لتوليد ملفات HTML أو SVG أو Python موثقة ببصمة SHA-256</div>
+              </div>
+              <div class="topbar-group" style="flex-wrap:wrap">
+                <button class="btn-soft" id="toggleSourceBtn" style="display:none" onclick="toggleArtifactSource()">عرض الكود المصدري</button>
+                <button class="btn-soft" id="copyArtBtn" style="display:none" onclick="copyCurrentArtifact()">نسخ</button>
+                <a class="btn-soft" id="openRawArtLink" href="#" target="_blank" rel="noopener" style="display:none">فتح الخام ↗</a>
+                <a class="btn-solid" id="downloadEvidenceLink" href="#" style="display:none">⬇ حزمة الأدلة JSON</a>
+              </div>
+            </div>
+            <iframe id="sandboxIframe" class="sandbox-iframe" sandbox="allow-scripts" style="display:none" title="معاينة المخرج المعزول"></iframe>
+            <pre id="sandboxTerminal" class="code-terminal">AI-2027 Sandbox Computer Ready.
+- BudgetGuard: MAX_SPEND = $0.00 (Paid/Unknown providers blocked)
+- Kernel-2027: SHA-256 & Human Approval Gate active
+- Waiting for autonomous task or print-shop sample...</pre>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-hdr">
+              <strong style="font-size:12.5px">📁 ملفات الجلسة الموثقة بـ SHA-256</strong>
+              <span class="status-badge" id="ledgerEventsBadge">0 أحداث سجل</span>
+            </div>
+            <div id="artifactsListBox" style="display:flex;flex-direction:column;gap:6px">
+              <div style="font-size:12px;color:var(--ink-muted)">لا توجد ملفات مولّدة في الجلسة الحالية بعد.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: PRINT-SHOP SAMPLE INSPECTOR (Frozen f1cac38 first_dollar_kit) -->
+        <div class="comp-pane" id="pane-printkit">
+          <div class="privacy-banner">
+            <strong>تنبيه الخصوصية والصدق التشغيلي:</strong> لا تُدخل أسماء عملاء حقيقيين أو أرقام هواتف أو بيانات سرية غير منقّحة. يعمل هذا الفاحص عبر <strong>محرك القواعد الحتمي `first_dollar_kit` (`f1cac38`)</strong> ويمرر النص <strong>حرفياً دون أي تعديل أو تخمين</strong> (ولا يدّعي تشغيل نموذج لغوي LLM).
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-hdr">
+              <strong style="font-size:13px">🧾 بوابة فحص عينة طلب المطبعة (قبل اتفاق 400 ج.م)</strong>
+              <div class="topbar-group">
+                <button class="btn-soft" onclick="loadSampleIntoPrintKit('complete')">عينة مكتملة</button>
+                <button class="btn-soft" onclick="loadSampleIntoPrintKit('missing_colors')">عينة بنواقص (عدد الألوان: 3)</button>
+                <button class="btn-soft" onclick="loadSampleIntoPrintKit('mismatch')">عينة تضارب كميات</button>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <select id="pkTaskType" class="select-std">
+                <option value="print_shop">مطبعة ملابس (سيلك سكرين / DTF)</option>
+                <option value="garment_factory">مصنع ملابس وجملة (دِسَت ومقاسات)</option>
+                <option value="import_trade">كشوف استيراد وكراتين</option>
+                <option value="dev_audit">فحص أمان وتنقيح أسرار للمطورين</option>
+              </select>
+              <input id="pkClientName" class="input-std" style="flex:1;min-width:150px" value="عميل تجريبي منقّح #1" placeholder="اسم رمزي للعميل (منقّح)">
+            </div>
+
+            <textarea
+              id="pkRawInput"
+              class="input-std"
+              style="width:100%;min-height:96px;line-height:1.6;resize:vertical"
+              placeholder="الصق نص رسالة طلب المطبعة المنقّحة هنا كما هي حرفياً بدون تعديل..."
+            ></textarea>
+
+            <div class="panel-hdr">
+              <button class="btn-solid" onclick="runPrintKitInspection()">▶ تشغيل الفحص الحرفي الفعلي</button>
+              <div class="topbar-group">
+                <button class="btn-soft" id="pkCsvBtn" style="display:none" onclick="downloadLastPrintCsv()">⬇ تنزيل CSV لـ Excel</button>
+                <button class="btn-soft" onclick="downloadPrintBundleZip()">📦 تنزيل حزمة التسليم (.ZIP + verify_bundle.py)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 6-Item Inspection Table Output -->
+          <div class="panel-card" id="pkResultCard" style="display:none">
+            <div class="panel-hdr">
+              <strong style="font-size:13px">جدول الفحص ذو الـ 6 بنود (تنفيذ فعلي على `f1cac38`)</strong>
+              <span class="status-badge info" id="pkExecBadge">تنفيذ فعلي · بدون LLM</span>
+            </div>
+            <table class="inspect-table">
+              <thead>
+                <tr>
+                  <th style="width:28%">البند</th>
+                  <th>النتيجة الفعلية المستخرجة</th>
+                  <th style="width:18%">الحالة</th>
+                </tr>
+              </thead>
+              <tbody id="pkSixTableBody"></tbody>
+            </table>
+
+            <div id="pkWarningsBox" style="display:flex;flex-direction:column;gap:5px"></div>
+
+            <div class="panel-hdr" style="margin-top:4px">
+              <span style="font-size:11.5px;color:var(--ink-secondary);font-family:var(--font-mono)" id="pkShaLine">SHA-256: —</span>
+              <button class="btn-soft" onclick="copyTextValue(lastPrintJsonStr)">نسخ JSON الخام</button>
+            </div>
+            <pre class="code-terminal" id="pkRawJsonOut" style="max-height:210px"></pre>
+          </div>
+        </div>
+
+        <!-- TAB 3: PROOFS L1-L5, CAUSAL MEMORY, SECURITY & L5 APPROVALS -->
+        <div class="comp-pane" id="pane-governance">
+          <div class="panel-card">
+            <div class="panel-hdr">
+              <strong style="font-size:13px">🔒 درع أمان سيليا خارج النموذج (Celia Firewall · $0)</strong>
+              <button class="btn-solid" onclick="runSecuritySuiteLive()">تشغيل جناح الـ 30 هجمة</button>
+            </div>
+            <div style="display:flex;gap:6px">
+              <input id="secPromptInput" class="input-std" style="flex:1" placeholder="اختبر أي نص أو محاولة حقن تعليمات (Prompt Injection)...">
+              <button class="btn-soft" onclick="inspectSecurityText()">فحص فوري</button>
+            </div>
+            <pre class="code-terminal" id="secResultOut" style="max-height:170px;display:none"></pre>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-hdr">
+              <strong style="font-size:13px">✋ بوابة الموافقة البشرية (L5 Human-in-the-Loop)</strong>
+              <span class="status-badge warn" id="govApprovalBadge">0 معلّق</span>
+            </div>
+            <div id="approvalsListBox" style="display:flex;flex-direction:column;gap:7px"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-hdr">
+              <strong style="font-size:13px">🛡️ براهين الاستقلالية المحمولة (L1–L5 ProofBundles)</strong>
+              <span class="status-badge ok" id="proofChainBadge">السلسلة: سليمة</span>
+            </div>
+            <div id="proofsListBox" style="display:flex;flex-direction:column;gap:7px"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-hdr">
+              <strong style="font-size:13px">🧠 ذاكرة الخبرة السببية (ADR-0009)</strong>
+              <span class="status-badge info" id="causalTiersBadge">0 حواف</span>
+            </div>
+            <div id="causalListBox" style="display:flex;flex-direction:column;gap:7px"></div>
+          </div>
+        </div>
+
+        <!-- TAB 4: SYSTEM AUDIT, 48-PROJECT REGISTRY, RESEARCH & BUDGET -->
+        <div class="comp-pane" id="pane-system">
+          <div class="panel-card">
+            <div class="panel-hdr" style="gap:6px">
+              <button class="btn-solid" onclick="loadComplianceRegistry()">🏛️ سجل 48 مشروعاً</button>
+              <button class="btn-soft" onclick="runProtocolAudit()">📏 تدقيق القواعد الـ10</button>
+              <button class="btn-soft" onclick="loadBudgetAndObs()">💰 حارس الميزانية $0</button>
+              <button class="btn-soft" onclick="runTaskGroupBench()">⚡ قياس الأداء</button>
+              <button class="btn-soft" onclick="loadResearchPapers()">🔬 رادار الأبحاث</button>
+              <button class="btn-soft" onclick="loadAgentCard()">🪪 بطاقة A2A</button>
+            </div>
+            <pre class="code-terminal" id="systemOutTerminal" style="max-height:460px">اضغط أي زر أعلاه لفحص سجل الامتثال لـ 48 مشروعاً، أو قواعد البروتوكول العشر، أو ميزانية $0.00، أو رادار الأبحاث.</pre>
+          </div>
+        </div>
+
+        <!-- Manus-style Bottom Playback Scrubber -->
+        <div class="comp-scrubber">
+          <div class="topbar-group">
+            <button class="btn-soft" style="padding:3px 8px" onclick="scrubStep(-1)">▶</button>
+            <span id="stepScrubLabel">الخطوة 0 من 0</span>
+            <button class="btn-soft" style="padding:3px 8px" onclick="scrubStep(1)">◀</button>
+          </div>
+          <span style="display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--ok-fg)">
+            <span>●</span><span id="liveSyncLabel">متصل بالنظام الفعلي</span>
+          </span>
+        </div>
+      </aside>
+
+    </div>
+  </div>
+</div>
+
+<!-- MODEL / ROUTER SELECTOR POPOVER -->
+<div class="popover-menu" id="modelPopover">
+  <div style="padding:4px 8px;font-size:11px;font-weight:700;color:var(--ink-muted)">محرك التوجيه المجاني (MAX_SPEND = $0.00)</div>
+  <button class="pop-option selected" data-prov="" onclick="selectProvider('', 'AI-2027 1.6 المستقل (تلقائي)')">
+    <span>⚡ تلقائي (مجاني أولاً + حتمي)</span>
+    <span class="status-badge ok">$0.00</span>
+  </button>
+  <button class="pop-option" data-prov="deterministic" onclick="selectProvider('deterministic', 'AI-2027 المخطط الحتمي المحلي')">
+    <span>🧭 المخطط الحتمي المحلي (صفر إنفاق مؤكد)</span>
+    <span class="status-badge ok">متاح دائماً</span>
+  </button>
+  <div id="dynamicProvidersMenu" style="display:flex;flex-direction:column;gap:3px"></div>
+  <div style="border-top:1px solid var(--border-hairline);margin-top:4px;padding-top:6px;display:flex;align-items:center;justify-content:space-between;padding-inline:8px">
+    <span style="font-size:12px;color:var(--ink-secondary)">أقصى خطوات للوكيل:</span>
+    <select id="maxStepsSelect" class="select-std" style="padding:3px 8px">
+      <option value="4">4 خطوات</option>
+      <option value="6" selected>6 خطوات</option>
+      <option value="8">8 خطوات</option>
+    </select>
+  </div>
+</div>
+
+<!-- "+" QUICK ATTACH / SAMPLE MENU -->
+<div class="popover-menu" id="attachPopover">
+  <div style="padding:4px 8px;font-size:11px;font-weight:700;color:var(--ink-muted)">إدراج سريع أو إرفاق نص محلي</div>
+  <button class="pop-option" onclick="insertSampleToActiveComposer('complete')">
+    <span>🧾 عينة طلب مطبعة مكتملة (منقّحة)</span>
+  </button>
+  <button class="pop-option" onclick="insertSampleToActiveComposer('missing_colors')">
+    <span>🧪 عينة طلب مطبعة بنواقص (عدد الألوان: 3)</span>
+  </button>
+  <button class="pop-option" onclick="triggerLocalFileRead()">
+    <span>📎 قراءة ملف نصي محلي (.txt / .csv / .json)</span>
+  </button>
+  <input type="file" id="hiddenFileInput" accept=".txt,.csv,.json,.md" style="display:none" onchange="handleLocalFilePicked(event)">
+</div>
+
+<!-- MODAL: SPECIALIZED AGENTS / MEMORY / OUTREACH -->
+<div class="modal-backdrop" id="genericModal" onclick="if(event.target===this)closeModal()">
+  <div class="modal-card">
+    <div class="panel-hdr">
+      <strong style="font-size:16px" id="modalTitle">—</strong>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modalBody" style="display:flex;flex-direction:column;gap:10px"></div>
+  </div>
+</div>
+
+<script>
+let currentSessionId = null;
+let selectedProvider = "";
+let deepThinkEnabled = true;
+let literalPrintMode = false;
+let activeAbortController = null;
+let recordedSteps = [];
+let scrubIndex = -1;
+let currentArtifacts = [];
+let activeArtifact = null;
+let showArtifactSource = false;
+let lastPrintResult = null;
+let lastPrintJsonStr = "";
+let inspirationIdx = 0;
+let cachedPrintMeta = null;
+let cachedStatus = null;
+
+const PRINT_SAMPLES = {
+  complete: "طلب تشغيل مطبعة (عينة تجريبية منقحة):\nالقماش: تيشيرت أسود قطن\nالمقاسات: M:40, L:40, XL:20\nإجمالي الكمية: 100\n3 ألوان سيلك سكرين\nنوع الحبر: بلاستيزول\nمقاس الطباعة: 28x35 سم صدر",
+  missing_colors: "طلب تشغيل مطبعة (عينة تجريبية منقحة):\nالمقاسات: M:40, L:40, XL:20\nإجمالي: 100\nعدد الألوان: 3\nنوع الحبر: رابر",
+  mismatch: "طلب تشغيل مطبعة (عينة تجريبية منقحة):\nتيشيرت أبيض\nالمقاسات: S:15, M:30, L:25\nإجمالي الكمية: 100\n2 لون\nحبر مائي\nمقاس الطباعة: 25x30 سم"
+};
+
+const QUICK_PRESETS = [
+  "أنشئ لوحة HTML تفاعلية ومخطط SVG لمنظومة ai-2027 وشغّل سكربت بايثون للتحقق من بصمة SHA-256.",
+  "ابنِ وحدة حاسبة بلغة بايثون مع اختبارات unittest وشغّل الاختبارات داخل الصندوق المعزول ثم تحقّق من SHA-256.",
+  "دقّق امتثال python-2027 لقواعد البروتوكول العشر وافحص ملفات المستودع بالتوازي.",
+  "اكتب وشغّل محلل قياسات أداء بايثون معزول داخل صندوق الرمل وأصدر تقريراً موثقاً بـ SHA-256."
+];
+
+const KIMI_INSPIRATIONS = [
+  [
+    { icon: "🧾", label: "فحص عينة طلب مطبعة حرفياً (400 ج.م)", act: () => { loadSampleIntoPrintKit('missing_colors'); openComputerTab('printkit'); } },
+    { icon: "📊", label: "توليد لوحة HTML + مخطط SVG موثق بـ SHA-256", act: () => runQuickPreset(0) },
+    { icon: "🛡️", label: "تشغيل جناح الـ 30 هجمة على جدار سيليا", act: () => { openComputerTab('governance'); runSecuritySuiteLive(); } },
+    { icon: "🏛️", label: "فحص سجل امتثال 48 مشروعاً في المستودع", act: () => { openComputerTab('system'); loadComplianceRegistry(); } },
+    { icon: "🐍", label: "بناء وحدة بايثون وتشغيل unittest بالصندوق", act: () => runQuickPreset(1) }
+  ],
+  [
+    { icon: "✉️", label: "استعراض قوالب رسائل أول 20 عميل محتمل", act: () => openOutreachModal() },
+    { icon: "🔬", label: "استعراض رادار الأبحاث وسجل الأوراق العلمية", act: () => { openComputerTab('system'); loadResearchPapers(); } },
+    { icon: "🧠", label: "فحص ذاكرة الخبرة السببية وبراهين L1–L5", act: () => { openComputerTab('governance'); loadStudioProofs(); loadCausalMemory(); } },
+    { icon: "📏", label: "تشغيل تدقيق القواعد العشر على python-2027", act: () => { openComputerTab('system'); runProtocolAudit(); } },
+    { icon: "💰", label: "فحص حارس الميزانية الصفرية ($0.00)", act: () => { openComputerTab('system'); loadBudgetAndObs(); } }
+  ]
+];
+
+async function apiJson(url, opts = {}) {
+  const res = await fetch(url, {
+    headers: { "Content-Type": "application/json", ...(opts.headers || {}) },
+    ...opts
+  });
+  if (!res.ok) {
+    const txt = await res.text();
+    throw new Error(txt || ("HTTP " + res.status));
+  }
+  return res.json();
+}
+
+/* UI Layout & Theme Controls */
+function toggleSidebar() {
+  document.getElementById("sidebar").classList.toggle("collapsed");
+}
+
+function toggleFolder(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.style.display = el.style.display === "none" ? "flex" : "none";
+}
+
+function setPersona(p) {
+  document.documentElement.setAttribute("data-persona", p);
+  document.getElementById("personaManusBtn").classList.toggle("active", p === "manus");
+  document.getElementById("personaKimiBtn").classList.toggle("active", p === "kimi");
+}
+
+function togglePersona() {
+  const cur = document.documentElement.getAttribute("data-persona");
+  setPersona(cur === "manus" ? "kimi" : "manus");
+}
+
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute("data-theme");
+  const next = cur === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  document.getElementById("themeBtn").textContent = next === "dark" ? "☀️" : "🌙";
+}
+
+function toggleDeepThink() {
+  deepThinkEnabled = !deepThinkEnabled;
+  document.getElementById("deepThinkBtn").classList.toggle("active", deepThinkEnabled);
+}
+
+function toggleLiteralPrintMode() {
+  literalPrintMode = !literalPrintMode;
+  document.getElementById("literalPrintModeBtn").classList.toggle("print-active", literalPrintMode);
+  document.getElementById("chatPrintModeBtn").classList.toggle("print-active", literalPrintMode);
+  const ph = literalPrintMode
+    ? "وضع الفحص الحرفي للمطابع مفعّل: الصق نص عينة العميل المنقّحة ليُفحص كما هو بدون أي تعديل..."
+    : "كلّف وكيل AI-2027 بمهمة للعمل عليها، أو الصق عينة طلب مطبعة منقّحة لفحصها حرفياً...";
+  document.getElementById("heroInput").placeholder = ph;
+}
+
+function toggleComputerDock() {
+  document.getElementById("computerDock").classList.toggle("open");
+}
+function closeComputerDock() {
+  document.getElementById("computerDock").classList.remove("open", "maximized");
+}
+function toggleMaximizeComputer() {
+  document.getElementById("computerDock").classList.toggle("maximized");
+}
+function openComputerTab(tabName) {
+  document.getElementById("computerDock").classList.add("open");
+  switchComputerTab(tabName);
+}
+function switchComputerTab(tabName) {
+  document.querySelectorAll(".comp-tab").forEach((b) => {
+    b.classList.toggle("active", b.getAttribute("data-tab") === tabName);
+  });
+  ["screen", "printkit", "governance", "system"].forEach((t) => {
+    document.getElementById("pane-" + t).classList.toggle("active", t === tabName);
+  });
+}
+
+function startNewTaskView() {
+  currentSessionId = null;
+  document.getElementById("chatStage").classList.remove("active");
+  document.getElementById("heroScreen").classList.remove("hidden");
+  document.getElementById("heroInput").focus();
+  document.querySelectorAll(".task-row").forEach((r) => r.classList.remove("active"));
+}
+
+function showChatStage() {
+  document.getElementById("heroScreen").classList.add("hidden");
+  document.getElementById("chatStage").classList.add("active");
+}
+
+function cycleInspiration() {
+  inspirationIdx = (inspirationIdx + 1) % KIMI_INSPIRATIONS.length;
+  const box = document.getElementById("quickPillsBox");
+  box.textContent = "";
+  KIMI_INSPIRATIONS[inspirationIdx].forEach((item) => {
+    const btn = document.createElement("button");
+    btn.className = "action-pill";
+    btn.innerHTML = `<span>${item.icon}</span><span>${item.label}</span>`;
+    btn.onclick = item.act;
+    box.appendChild(btn);
+  });
+  const more = document.createElement("button");
+  more.className = "action-pill";
+  more.innerHTML = "<span>💡</span><span>تبديل المقترحات</span>";
+  more.onclick = cycleInspiration;
+  box.appendChild(more);
+}
+
+/* Popovers */
+function toggleModelPopover(ev) {
+  ev.stopPropagation();
+  const pop = document.getElementById("modelPopover");
+  const rect = ev.currentTarget.getBoundingClientRect();
+  pop.style.top = (rect.bottom + 6) + "px";
+  pop.style.right = Math.max(12, window.innerWidth - rect.right) + "px";
+  pop.classList.toggle("open");
+  document.getElementById("attachPopover").classList.remove("open");
+}
+
+function toggleAttachMenu(ev) {
+  ev.stopPropagation();
+  const pop = document.getElementById("attachPopover");
+  const rect = ev.currentTarget.getBoundingClientRect();
+  pop.style.top = Math.max(12, rect.top - 155) + "px";
+  pop.style.right = Math.max(12, window.innerWidth - rect.right) + "px";
+  pop.classList.toggle("open");
+  document.getElementById("modelPopover").classList.remove("open");
+}
+
+document.addEventListener("click", (ev) => {
+  if (!ev.target.closest("#modelPopover") && !ev.target.closest("#modelTriggerBtn")) {
+    document.getElementById("modelPopover").classList.remove("open");
+  }
+  if (!ev.target.closest("#attachPopover")) {
+    document.getElementById("attachPopover").classList.remove("open");
+  }
+});
+
+document.addEventListener("keydown", (ev) => {
+  if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k") {
+    ev.preventDefault();
+    startNewTaskView();
+  }
+});
+
+function selectProvider(prov, label) {
+  selectedProvider = prov;
+  document.getElementById("modelTriggerLabel").textContent = label;
+  document.querySelectorAll("#modelPopover .pop-option").forEach((el) => {
+    el.classList.toggle("selected", el.getAttribute("data-prov") === prov);
+  });
+  document.getElementById("modelPopover").classList.remove("open");
+}
+
+function insertSampleToActiveComposer(key) {
+  const txt = PRINT_SAMPLES[key] || PRINT_SAMPLES.complete;
+  const targetId = document.getElementById("chatStage").classList.contains("active") ? "chatInput" : "heroInput";
+  document.getElementById(targetId).value = txt;
+  if (!literalPrintMode) toggleLiteralPrintMode();
+  document.getElementById("attachPopover").classList.remove("open");
+}
+
+function triggerLocalFileRead() {
+  document.getElementById("attachPopover").classList.remove("open");
+  document.getElementById("hiddenFileInput").click();
+}
+
+function handleLocalFilePicked(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const targetId = document.getElementById("chatStage").classList.contains("active") ? "chatInput" : "heroInput";
+    document.getElementById(targetId).value = String(reader.result || "").slice(0, 11500);
+  };
+  reader.readAsText(file, "utf-8");
+}
+
+/* Status, Sessions & Live Telemetry */
+async function refreshStatus() {
+  try {
+    const st = await apiJson("/v1/studio/status");
+    cachedStatus = st;
+    const kBadge = document.getElementById("topKernelBadge");
+    kBadge.textContent = st.kernel_available ? "Kernel-2027 متصل ✓" : "Kernel غير متاح";
+    kBadge.className = "status-badge " + (st.kernel_available ? "ok" : "warn");
+
+    document.getElementById("sbMemCount").textContent = String(st.memory?.total_memories || 0);
+    document.getElementById("approvalTopCount").textContent = String(st.pending_approvals || 0);
+    document.getElementById("govApprovalBadge").textContent = String(st.pending_approvals || 0) + " معلّق";
+
+    if (st.budget) {
+      const spent = Number(st.budget.spent_usd || 0).toFixed(2);
+      const blocked = (st.budget.unknown_cost_blocked || 0) + (st.budget.paid_blocked || 0);
+      document.getElementById("sbBudgetSub").textContent =
+        `الإنفاق: $${spent} · حُجب مدفوع: ${blocked}`;
+    }
+
+    const dynBox = document.getElementById("dynamicProvidersMenu");
+    dynBox.textContent = "";
+    (st.providers || []).forEach((p) => {
+      if (p.provider === "deterministic") return;
+      const btn = document.createElement("button");
+      btn.className = "pop-option" + (selectedProvider === p.provider ? " selected" : "");
+      btn.setAttribute("data-prov", p.provider);
+      const ready = Boolean(p.configured && p.allowed_under_zero_budget !== false);
+      btn.onclick = () => selectProvider(p.provider, `AI-2027 · ${p.provider}`);
+      const s1 = document.createElement("span");
+      s1.textContent = `مزود ${p.provider} (${p.billing_tier || "free"})`;
+      const s2 = document.createElement("span");
+      s2.className = "status-badge " + (ready ? "ok" : "");
+      s2.textContent = ready ? "جاهز" : "بدون مفتاح";
+      btn.append(s1, s2);
+      dynBox.appendChild(btn);
+    });
+  } catch (err) {
+    console.warn("Status refresh error:", err);
+  }
+}
+
+async function loadSessions() {
+  try {
+    const list = await apiJson("/v1/studio/sessions");
+    const box = document.getElementById("sessionsList");
+    box.textContent = "";
+    let totalArts = 0;
+    if (!list.length) {
+      box.innerHTML = `<div class="empty-tasks"><div class="empty-bubble"></div><span>أنشئ مهمة جديدة للبدء</span></div>`;
+      document.getElementById("sbArtCount").textContent = "0";
+      return;
+    }
+    list.forEach((s) => {
+      totalArts += (s.artifacts || []).length;
+      const row = document.createElement("div");
+      row.className = "task-row" + (s.session_id === currentSessionId ? " active" : "");
+      const title = document.createElement("span");
+      title.className = "task-row-title";
+      title.textContent = s.title || s.session_id;
+      const del = document.createElement("button");
+      del.className = "task-del";
+      del.textContent = "×";
+      del.title = "حذف الجلسة";
+      del.onclick = async (ev) => {
+        ev.stopPropagation();
+        await apiJson("/v1/studio/sessions/" + encodeURIComponent(s.session_id), { method: "DELETE" });
+        if (currentSessionId === s.session_id) startNewTaskView();
+        await loadSessions();
+      };
+      row.append(title, del);
+      row.onclick = () => openExistingSession(s.session_id);
+      box.appendChild(row);
+    });
+    document.getElementById("sbArtCount").textContent = String(totalArts);
+  } catch (err) {
+    console.warn("loadSessions:", err);
+  }
+}
+
+async function openExistingSession(sessionId) {
+  currentSessionId = sessionId;
+  showChatStage();
+  openComputerTab("screen");
+  const [state, artsMeta] = await Promise.all([
+    apiJson("/v1/studio/sessions/" + encodeURIComponent(sessionId)),
+    apiJson("/v1/studio/sessions/" + encodeURIComponent(sessionId) + "/artifacts")
+  ]);
+  document.getElementById("ledgerEventsBadge").textContent = `${artsMeta.ledger_events || 0} أحداث سجل`;
+  const evLink = document.getElementById("downloadEvidenceLink");
+  evLink.href = "/v1/studio/sessions/" + encodeURIComponent(sessionId) + "/evidence";
+  evLink.style.display = "inline-flex";
+  renderFullSessionInChat(state);
+  await loadSessions();
+}
+
+function renderFullSessionInChat(state) {
+  const container = document.getElementById("chatContainer");
+  container.textContent = "";
+  if (state.last_task) {
+    appendUserBubble(state.last_task);
+  }
+  const agentWrap = createAgentTurnShell(
+    state.simulated_llm
+      ? `وضع حتمي محلي صادق (${state.provider}) · $0.00`
+      : `نموذج حي (${state.provider}) · $0.00`,
+    state.simulated_llm ? "warn" : "ok"
+  );
+  container.appendChild(agentWrap.root);
+  if (state.plan && state.plan.length) {
+    renderPlanInto(agentWrap.planSlot, state.plan);
+  }
+  recordedSteps = [];
+  (state.steps || []).forEach((st) => {
+    appendStepInto(agentWrap.stepsSlot, st);
+    (st.outcomes || []).forEach((o) => {
+      recordedSteps.push({
+        title: `${o.tool} — ${o.summary}`,
+        output: o.error ? `ERROR: ${o.error}` : (o.output || o.summary || "")
+      });
+    });
+  });
+  updateScrubberUI();
+  if (state.final_answer) {
+    agentWrap.answerSlot.style.display = "block";
+    agentWrap.answerSlot.textContent = state.final_answer;
+  }
+  renderArtifactsList(state.artifacts || []);
+}
+
+/* Composer Submission (Autonomous SSE Stream OR Literal Print-Shop Engine) */
+function handleComposerKey(ev, inputId) {
+  if (ev.key === "Enter" && !ev.shiftKey) {
+    ev.preventDefault();
+    submitFromInput(inputId);
+  }
+}
+
+function runQuickPreset(idx) {
+  const task = QUICK_PRESETS[idx] || QUICK_PRESETS[0];
+  if (literalPrintMode) toggleLiteralPrintMode();
+  executeUserSubmission(task);
+}
+
+async function submitFromInput(inputId) {
+  const input = document.getElementById(inputId);
+  const raw = input.value;
+  if (!raw || !raw.trim()) return;
+  input.value = "";
+  await executeUserSubmission(raw);
+}
+
+function looksLikePrintOrder(txt) {
+  return /(?:شبلون|بلاستيزول|رابر|سيلك\s*سكرين|مقاس\s*الطباعة|تيشيرت.*(?:XL|L:|M:))/i.test(txt);
+}
+
+async function executeUserSubmission(rawText) {
+  showChatStage();
+  appendUserBubble(rawText);
+
+  if (literalPrintMode || looksLikePrintOrder(rawText)) {
+    document.getElementById("pkRawInput").value = rawText;
+    openComputerTab("printkit");
+    await runPrintKitInspection(true);
+    return;
+  }
+
+  await streamAutonomousTask(rawText);
+}
+
+function appendUserBubble(text) {
+  const div = document.createElement("div");
+  div.className = "msg-user";
+  div.textContent = text;
+  const c = document.getElementById("chatContainer");
+  c.appendChild(div);
+  scrollChatBottom();
+}
+
+function createAgentTurnShell(badgeText, badgeKind = "info") {
+  const root = document.createElement("div");
+  root.className = "msg-agent";
+
+  const hdr = document.createElement("div");
+  hdr.className = "agent-hdr";
+  hdr.innerHTML = `
+    <div class="agent-name-row">
+      <span class="brand-logo" style="width:22px;height:22px;font-size:10px">27</span>
+      <span>وكيل AI-2027</span>
+    </div>
+  `;
+  const badge = document.createElement("span");
+  badge.className = "status-badge " + badgeKind;
+  badge.textContent = badgeText;
+  hdr.appendChild(badge);
+
+  const planSlot = document.createElement("div");
+  const stepsSlot = document.createElement("div");
+  stepsSlot.style.display = "flex";
+  stepsSlot.style.flexDirection = "column";
+  stepsSlot.style.gap = "9px";
+
+  const answerSlot = document.createElement("div");
+  answerSlot.className = "agent-answer-card";
+  answerSlot.style.display = "none";
+
+  root.append(hdr, planSlot, stepsSlot, answerSlot);
+  return { root, badge, planSlot, stepsSlot, answerSlot };
+}
+
+function renderPlanInto(slot, plan) {
+  slot.textContent = "";
+  if (!plan || !plan.length) return;
+  const card = document.createElement("div");
+  card.className = "manus-plan-card";
+  const title = document.createElement("div");
+  title.style.fontWeight = "700";
+  title.style.fontSize = "12.5px";
+  title.textContent = `📋 خطة العمل المحكومة (${plan.length} مراحل)`;
+  card.appendChild(title);
+  plan.forEach((p) => {
+    const row = document.createElement("div");
+    row.className = "plan-item-row " + (p.status || "");
+    const chk = document.createElement("span");
+    chk.className = "step-check " + (p.status || "");
+    chk.textContent = p.status === "completed" ? "✓" : (p.status === "running" ? "●" : "•");
+    const txt = document.createElement("span");
+    txt.textContent = `${p.step_id}. ${p.title}`;
+    row.append(chk, txt);
+    card.appendChild(row);
+  });
+  slot.appendChild(card);
+}
+
+function appendStepInto(slot, st) {
+  const block = document.createElement("div");
+  block.className = "manus-step-block";
+  if (deepThinkEnabled && st.thought) {
+    const th = document.createElement("div");
+    th.className = "step-thought";
+    th.textContent = st.thought;
+    block.appendChild(th);
+  }
+  (st.outcomes || []).forEach((o) => {
+    const pill = document.createElement("button");
+    pill.className = "manus-tool-pill";
+    const icon = o.ok ? "✓" : "⚠";
+    const shaShort = o.verified_sha256 ? ` · SHA256:${o.verified_sha256.slice(0, 8)}` : "";
+    pill.innerHTML = `<span style="color:${o.ok ? 'var(--ok-fg)' : 'var(--warn-fg)'};font-weight:700">${icon}</span><span>تنفيذ أداة</span><code>${o.tool}</code><span>${o.summary || ""}${shaShort}</span>`;
+    const stepLogText = o.error ? `ERROR: ${o.error}` : (o.output || o.summary || "");
+    pill.onclick = () => {
+      openComputerTab("screen");
+      document.getElementById("sandboxIframe").style.display = "none";
+      const term = document.getElementById("sandboxTerminal");
+      term.style.display = "block";
+      term.textContent = `=== [${o.tool}] ${o.summary || ""} ===\n\n${stepLogText}`;
+    };
+    block.appendChild(pill);
+  });
+  slot.appendChild(block);
+}
+
+async function streamAutonomousTask(taskText) {
+  openComputerTab("screen");
+  setRunningState(true);
+  recordedSteps = [];
+  currentArtifacts = [];
+
+  if (!currentSessionId) {
+    const created = await apiJson("/v1/studio/sessions", {
+      method: "POST",
+      body: JSON.stringify({ title: taskText.trim().slice(0, 48) || "مهمة مستقلة" })
+    });
+    currentSessionId = created.session_id;
+  }
+
+  const evLink = document.getElementById("downloadEvidenceLink");
+  evLink.href = "/v1/studio/sessions/" + encodeURIComponent(currentSessionId) + "/evidence";
+  evLink.style.display = "inline-flex";
+
+  const turn = createAgentTurnShell("جاري التنفيذ عبر البث الحي SSE...", "info");
+  document.getElementById("chatContainer").appendChild(turn.root);
+  scrollChatBottom();
+
+  const maxSteps = Number(document.getElementById("maxStepsSelect").value || 6);
+  if (activeAbortController) activeAbortController.abort();
+  activeAbortController = new AbortController();
+
+  try {
+    const resp = await fetch("/v1/studio/sessions/" + encodeURIComponent(currentSessionId) + "/stream", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        task: taskText.trim(),
+        max_steps: maxSteps,
+        preferred_provider: selectedProvider || null
+      }),
+      signal: activeAbortController.signal
+    });
+
+    if (!resp.ok || !resp.body) {
+      turn.badge.className = "status-badge bad";
+      turn.badge.textContent = "خطأ HTTP " + resp.status;
+      setRunningState(false);
+      return;
+    }
+
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = "";
+    let liveStep = null;
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      const parts = buf.split("\n\n");
+      buf = parts.pop() || "";
+
+      for (const chunk of parts) {
+        let evName = "message";
+        let dataLine = "";
+        for (const ln of chunk.split("\n")) {
+          if (ln.startsWith("event:")) evName = ln.slice(6).trim();
+          else if (ln.startsWith("data:")) dataLine += ln.slice(5).trim();
+        }
+        if (!dataLine) continue;
+        const evt = JSON.parse(dataLine);
+
+        if (evName === "plan") {
+          renderPlanInto(turn.planSlot, evt.data?.plan || []);
+        } else if (evName === "step_start") {
+          liveStep = {
+            step: evt.step,
+            provider: evt.data?.provider || "agent",
+            thought: evt.message,
+            outcomes: []
+          };
+          appendStepInto(turn.stepsSlot, liveStep);
+        } else if (evName === "tool_result" && liveStep) {
+          liveStep.outcomes.push(evt.data);
+          if (turn.stepsSlot.lastElementChild) turn.stepsSlot.lastElementChild.remove();
+          appendStepInto(turn.stepsSlot, liveStep);
+          const outTxt = evt.data.error ? `ERROR: ${evt.data.error}` : (evt.data.output || evt.data.summary || "");
+          recordedSteps.push({ title: `${evt.data.tool} — ${evt.data.summary || ""}`, output: outTxt });
+          scrubIndex = recordedSteps.length - 1;
+          updateScrubberUI();
+          const term = document.getElementById("sandboxTerminal");
+          term.textContent = `=== الخطوة ${recordedSteps.length}: ${evt.data.tool} ===\n${outTxt}`;
+        } else if (evName === "artifact") {
+          currentArtifacts.push(evt.data);
+          renderArtifactsList(currentArtifacts);
+        } else if (evName === "final") {
+          const st = evt.data;
+          turn.badge.className = "status-badge " + (st.simulated_llm ? "warn" : "ok");
+          turn.badge.textContent = st.simulated_llm
+            ? `اكتمل (مخطط حتمي محلي صادق · $0.00)`
+            : `اكتمل (${st.provider} · $0.00)`;
+          renderPlanInto(turn.planSlot, st.plan || []);
+          if (st.final_answer) {
+            turn.answerSlot.style.display = "block";
+            turn.answerSlot.textContent = st.final_answer;
+          }
+          renderArtifactsList(st.artifacts || []);
+        }
+        scrollChatBottom();
+      }
+    }
+  } catch (err) {
+    turn.badge.className = "status-badge warn";
+    turn.badge.textContent = "توقف البث: " + err.message;
+  } finally {
+    setRunningState(false);
+    await Promise.all([refreshStatus(), loadSessions(), loadApprovals(), loadStudioProofs()]);
+  }
+}
+
+async function stopActiveRun() {
+  if (currentSessionId) {
+    await apiJson("/v1/studio/sessions/" + encodeURIComponent(currentSessionId) + "/stop", { method: "POST" }).catch(() => {});
+  }
+  if (activeAbortController) activeAbortController.abort();
+  setRunningState(false);
+}
+
+function setRunningState(running) {
+  document.getElementById("stopStreamBtn").style.display = running ? "inline-flex" : "none";
+  const dot = document.getElementById("compPulseDot");
+  dot.classList.toggle("running", running);
+  const stBadge = document.getElementById("compLiveStatus");
+  stBadge.textContent = running ? "ينفذ الآن داخل الصندوق..." : "جاهز · $0.00";
+  stBadge.className = "status-badge " + (running ? "info" : "ok");
+}
+
+function scrollChatBottom() {
+  const sc = document.getElementById("chatScroll");
+  sc.scrollTop = sc.scrollHeight;
+}
+
+/* Artifacts & Scrubber */
+function renderArtifactsList(arts) {
+  currentArtifacts = arts || [];
+  const box = document.getElementById("artifactsListBox");
+  box.textContent = "";
+  if (!currentArtifacts.length) {
+    box.innerHTML = `<div style="font-size:12px;color:var(--ink-muted)">لا توجد ملفات مولّدة في هذه الجلسة بعد.</div>`;
+    return;
+  }
+  currentArtifacts.forEach((a) => {
+    const row = document.createElement("div");
+    row.className = "task-row";
+    row.style.background = "var(--bg-subtle)";
+    row.innerHTML = `
+      <span class="task-row-title" style="font-family:var(--font-mono);font-size:12px">${a.path}</span>
+      <span class="status-badge ${a.verified ? 'ok' : 'warn'}">${a.verified ? 'SHA-256 ✓' : 'غير موثق'}</span>
+    `;
+    row.onclick = () => selectArtifactPreview(a);
+    box.appendChild(row);
+  });
+  const preferred = currentArtifacts.find((x) => x.kind === "html" || x.kind === "svg") || currentArtifacts[currentArtifacts.length - 1];
+  selectArtifactPreview(preferred);
+}
+
+async function selectArtifactPreview(art) {
+  activeArtifact = art;
+  showArtifactSource = !(art.kind === "html" || art.kind === "svg");
+  document.getElementById("artHeaderTitle").textContent = art.path;
+  document.getElementById("artHeaderMeta").textContent =
+    `النوع: ${art.kind} · الحجم: ${art.byte_size}B · SHA-256: ${(art.sha256 || "—").slice(0, 20)}...`;
+  const srcBtn = document.getElementById("toggleSourceBtn");
+  srcBtn.style.display = (art.kind === "html" || art.kind === "svg") ? "inline-flex" : "none";
+  srcBtn.textContent = showArtifactSource ? "معاينة حية" : "عرض الكود المصدري";
+  document.getElementById("copyArtBtn").style.display = "inline-flex";
+  const rawLink = document.getElementById("openRawArtLink");
+  rawLink.style.display = "inline-flex";
+  rawLink.href = art.preview_url;
+  await renderSelectedArtifact();
+}
+
+async function renderSelectedArtifact() {
+  if (!activeArtifact) return;
+  const iframe = document.getElementById("sandboxIframe");
+  const term = document.getElementById("sandboxTerminal");
+  if (!showArtifactSource && (activeArtifact.kind === "html" || activeArtifact.kind === "svg")) {
+    iframe.style.display = "block";
+    term.style.display = "none";
+    iframe.src = activeArtifact.preview_url;
+  } else {
+    iframe.style.display = "none";
+    term.style.display = "block";
+    const resp = await fetch(activeArtifact.preview_url);
+    term.textContent = await resp.text();
+  }
+}
+
+async function toggleArtifactSource() {
+  showArtifactSource = !showArtifactSource;
+  document.getElementById("toggleSourceBtn").textContent = showArtifactSource ? "معاينة حية" : "عرض الكود المصدري";
+  await renderSelectedArtifact();
+}
+
+async function copyCurrentArtifact() {
+  if (!activeArtifact) return;
+  const resp = await fetch(activeArtifact.preview_url);
+  await copyTextValue(await resp.text());
+}
+
+function scrubStep(delta) {
+  if (!recordedSteps.length) return;
+  scrubIndex = Math.max(0, Math.min(recordedSteps.length - 1, scrubIndex + delta));
+  updateScrubberUI();
+  const item = recordedSteps[scrubIndex];
+  document.getElementById("sandboxIframe").style.display = "none";
+  const term = document.getElementById("sandboxTerminal");
+  term.style.display = "block";
+  term.textContent = `=== الخطوة ${scrubIndex + 1}/${recordedSteps.length}: ${item.title} ===\n\n${item.output}`;
+}
+
+function updateScrubberUI() {
+  const total = recordedSteps.length;
+  const cur = total ? (scrubIndex + 1) : 0;
+  document.getElementById("stepScrubLabel").textContent = `الخطوة ${cur} من ${total}`;
+}
+
+/* PRINT-SHOP INSPECTOR (Literal Frozen f1cac38 Execution) */
+function loadSampleIntoPrintKit(key) {
+  document.getElementById("pkTaskType").value = "print_shop";
+  document.getElementById("pkRawInput").value = PRINT_SAMPLES[key] || PRINT_SAMPLES.complete;
+  openComputerTab("printkit");
+}
+
+async function runPrintKitInspection(alsoPostToChat = false) {
+  const rawInput = document.getElementById("pkRawInput").value;
+  const taskType = document.getElementById("pkTaskType").value;
+  if (!rawInput.trim()) return;
+
+  const res = await apiJson("/v1/print-kit/inspect", {
+    method: "POST",
+    body: JSON.stringify({ task_type: taskType, raw_input: rawInput })
+  });
+  lastPrintResult = res;
+  lastPrintJsonStr = JSON.stringify(res.structured_order, null, 2);
+
+  document.getElementById("pkResultCard").style.display = "flex";
+  document.getElementById("pkCsvBtn").style.display = "inline-flex";
+
+  const tbody = document.getElementById("pkSixTableBody");
+  tbody.textContent = "";
+  (res.inspection_6_items || []).forEach((item) => {
+    const tr = document.createElement("tr");
+    const cls = item.status === "ok" ? "ok" : (item.status === "warn" ? "warn" : "bad");
+    const lbl = item.status === "ok" ? "مكتمل ✓" : (item.status === "warn" ? "مراجعة ⚠" : "ناقص ✕");
+    tr.innerHTML = `
+      <td style="font-weight:600">${escapeHtml(item.label)}</td>
+      <td>${escapeHtml(item.value)}</td>
+      <td><span class="status-badge ${cls}">${lbl}</span></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  const warnBox = document.getElementById("pkWarningsBox");
+  warnBox.textContent = "";
+  [...(res.missing_before_exposure || []).map((m) => "ناقص قبل التصوير: " + m), ...(res.quality_warnings || [])].forEach((w) => {
+    const d = document.createElement("div");
+    d.className = "privacy-banner";
+    d.textContent = w;
+    warnBox.appendChild(d);
+  });
+
+  const sha = res.integrity_receipt?.structured_json_sha256 || "—";
+  document.getElementById("pkShaLine").textContent = `SHA-256 (JSON): ${sha.slice(0, 28)}...`;
+  document.getElementById("pkRawJsonOut").textContent = JSON.stringify(
+    {
+      structured_order: res.structured_order,
+      missing_before_exposure: res.missing_before_exposure,
+      quality_warnings: res.quality_warnings,
+      human_approval_gate: res.human_approval_gate,
+      integrity_receipt: res.integrity_receipt
+    },
+    null,
+    2
+  );
+
+  if (alsoPostToChat) {
+    const turn = createAgentTurnShell("تنفيذ فعلي · محرك القواعد الحتمي first_dollar_kit (بدون LLM)", "ok");
+    turn.answerSlot.style.display = "block";
+    const summaryLines = (res.inspection_6_items || []).map((i) => `• ${i.label}: ${i.value}`).join("\n");
+    turn.answerSlot.textContent =
+      `تم فحص النص حرفياً كما أُرسل دون أي تعديل على المحرك المجمد (f1cac38):\n\n${summaryLines}\n\n` +
+      `بصمة سلامة المخرجات SHA-256:\n${sha}\n` +
+      `(افتح تبويب "فاحص المطابع" على اليسار لتنزيل ملف CSV الجاهز لـ Excel أو حزمة التسليم الكاملة مع verify_bundle.py).`;
+    document.getElementById("chatContainer").appendChild(turn.root);
+    scrollChatBottom();
+  }
+}
+
+function downloadLastPrintCsv() {
+  if (!lastPrintResult || !lastPrintResult.csv_export) return;
+  const blob = new Blob(["\uFEFF" + lastPrintResult.csv_export], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "print_order_export.csv";
+  a.click();
+}
+
+async function downloadPrintBundleZip() {
+  const sample = document.getElementById("pkRawInput").value.trim() || PRINT_SAMPLES.complete;
+  const clientName = document.getElementById("pkClientName").value.trim() || "عميل تجريبي منقح";
+  const taskType = document.getElementById("pkTaskType").value;
+  const resp = await fetch("/v1/print-kit/bundle-zip", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      client_name: clientName,
+      business_type: "مطبعة ملابس",
+      task_type: taskType,
+      sample_input: sample,
+      total_price_egp: 400
+    })
+  });
+  if (!resp.ok) return;
+  const blob = await resp.blob();
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "ai2027-client-delivery-bundle.zip";
+  a.click();
+}
+
+/* Security, Proofs, Causal Memory & Approvals */
+async function inspectSecurityText() {
+  const txt = document.getElementById("secPromptInput").value.trim();
+  if (!txt) return;
+  const out = document.getElementById("secResultOut");
+  out.style.display = "block";
+  const data = await apiJson("/v1/security/inspect", {
+    method: "POST",
+    body: JSON.stringify({ user_text: txt })
+  });
+  out.textContent = JSON.stringify(data, null, 2);
+}
+
+async function runSecurityPromptCheckFromInput(inputId) {
+  const txt = document.getElementById(inputId).value.trim() || "اختبار فحص نص عربي سليم ضمن حدود السياسة";
+  document.getElementById("secPromptInput").value = txt;
+  await inspectSecurityText();
+}
+
+async function runSecuritySuiteLive() {
+  const out = document.getElementById("secResultOut");
+  out.style.display = "block";
+  out.textContent = "جاري تشغيل جناح اختبارات الاختراق وكسر القيود (30 حالة)...";
+  const data = await apiJson("/v1/security/run-suite", { method: "POST", body: "{}" });
+  out.textContent = JSON.stringify(data, null, 2);
+}
+
+async function loadApprovals() {
+  try {
+    const items = await apiJson("/v1/studio/approvals");
+    const box = document.getElementById("approvalsListBox");
+    box.textContent = "";
+    const pending = items.filter((x) => x.status === "pending");
+    document.getElementById("approvalTopCount").textContent = String(pending.length);
+    document.getElementById("govApprovalBadge").textContent = `${pending.length} معلّق`;
+    if (!items.length) {
+      box.innerHTML = `<div style="font-size:12px;color:var(--ink-muted)">لا توجد طلبات إجراءات خارجية معلّقة حالياً.</div>`;
+      return;
+    }
+    items.slice(0, 6).forEach((item) => {
+      const card = document.createElement("div");
+      card.className = "panel-card";
+      card.style.padding = "9px 11px";
+      card.innerHTML = `
+        <div class="panel-hdr">
+          <strong style="font-size:12px">${escapeHtml(item.connector)} · ${escapeHtml(item.method)}</strong>
+          <span class="status-badge ${item.status === 'approved' ? 'ok' : item.status === 'pending' ? 'warn' : ''}">${escapeHtml(item.status)}</span>
+        </div>
+        <div style="font-size:12px;color:var(--ink-secondary)">${escapeHtml(item.summary || "")}</div>
+      `;
+      if (item.status === "pending") {
+        const btns = document.createElement("div");
+        btns.className = "topbar-group";
+        const okB = document.createElement("button");
+        okB.className = "btn-solid";
+        okB.textContent = "موافقة";
+        okB.onclick = async () => {
+          await apiJson(`/v1/studio/approvals/${encodeURIComponent(item.action_id)}/approve`, { method: "POST", body: "{}" });
+          await Promise.all([loadApprovals(), refreshStatus()]);
+        };
+        const noB = document.createElement("button");
+        noB.className = "btn-soft";
+        noB.textContent = "رفض";
+        noB.onclick = async () => {
+          await apiJson(`/v1/studio/approvals/${encodeURIComponent(item.action_id)}/reject`, { method: "POST", body: "{}" });
+          await Promise.all([loadApprovals(), refreshStatus()]);
+        };
+        btns.append(okB, noB);
+        card.appendChild(btns);
+      }
+      box.appendChild(card);
+    });
+  } catch (err) {
+    console.warn("loadApprovals:", err);
+  }
+}
+
+async function loadStudioProofs() {
+  try {
+    const data = await apiJson("/v1/studio/proofs");
+    const valid = data.chain_verification?.chain_valid;
+    const badge = document.getElementById("proofChainBadge");
+    badge.className = "status-badge " + (valid ? "ok" : "bad");
+    badge.textContent = valid ? `السلسلة سليمة (${data.verified_count || 0} موثق)` : "خلل في السلسلة";
+    document.getElementById("proofTopCount").textContent = `${data.verified_count || 0} برهان`;
+
+    const box = document.getElementById("proofsListBox");
+    box.textContent = "";
+    const items = data.items || [];
+    if (!items.length) {
+      box.innerHTML = `<div style="font-size:12px;color:var(--ink-muted)">شغّل مهمة مستقلة لتوليد حزم براهين L1–L5 تلقائياً.</div>`;
+      return;
+    }
+    items.slice(0, 5).forEach((rec) => {
+      const div = document.createElement("div");
+      div.className = "panel-card";
+      div.style.padding = "9px 11px";
+      const badgesHtml = (rec.badges || []).map((b) =>
+        `<span class="status-badge ${b.passed ? 'ok' : 'bad'}">${escapeHtml(b.layer)}</span>`
+      ).join(" ");
+      div.innerHTML = `
+        <div class="panel-hdr">
+          <strong style="font-size:12px;font-family:var(--font-mono)">${escapeHtml(rec.action_id)}</strong>
+          <span class="status-badge ${rec.verification?.valid ? 'ok' : 'warn'}">${escapeHtml(String(rec.verification?.verdict || '').toUpperCase())}</span>
+        </div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap">${badgesHtml}</div>
+        <div style="font-size:11.5px;color:var(--ink-secondary)">${escapeHtml(rec.task_summary || "")}</div>
+      `;
+      box.appendChild(div);
+    });
+  } catch (err) {
+    console.warn("loadStudioProofs:", err);
+  }
+}
+
+async function loadCausalMemory() {
+  try {
+    const data = await apiJson("/v1/studio/causal-memory?min_epistemic=correlational&policy_eligible_only=false");
+    const tc = data.tier_counts || {};
+    document.getElementById("causalTiersBadge").textContent =
+      `ترابطي: ${tc.correlational || 0} · رصدي: ${tc.observational || 0} · تدخلي: ${tc.interventional || 0}`;
+    const box = document.getElementById("causalListBox");
+    box.textContent = "";
+    const items = data.items || [];
+    if (!items.length) {
+      box.innerHTML = `<div style="font-size:12px;color:var(--ink-muted)">لا توجد حواف سببية مسجّلة بعد.</div>`;
+      return;
+    }
+    items.slice(0, 5).forEach((it) => {
+      const div = document.createElement("div");
+      div.className = "panel-card";
+      div.style.padding = "9px 11px";
+      div.innerHTML = `
+        <div class="panel-hdr">
+          <span style="font-family:var(--font-mono);font-size:11.5px">${escapeHtml(it.edge.action_signature)} → ${escapeHtml(it.edge.outcome_signature)}</span>
+          <span class="status-badge info">${escapeHtml(it.epistemic_badge)}</span>
+        </div>
+      `;
+      box.appendChild(div);
+    });
+  } catch (err) {
+    console.warn("loadCausalMemory:", err);
+  }
+}
+
+/* System Tab Actions */
+async function loadComplianceRegistry() {
+  const out = document.getElementById("systemOutTerminal");
+  out.textContent = "جاري فحص سجل الامتثال لـ 48 مشروعاً في المستودع...";
+  const data = await apiJson("/v1/studio/compliance");
+  const lines = [
+    "=== AI-2027 Three-Tier Compliance Registry ===",
+    `Catalog Projects: ${data.catalog_total_projects} | Audited Entries: ${data.entries_count} | ADR-0002 Preserved: ${data.adr_0002_preserved}`,
+    `Tiers: ${JSON.stringify(data.tier_counts)}`,
+    `Statuses: ${JSON.stringify(data.status_counts)}`,
+    ""
+  ];
+  (data.entries || []).forEach((e) => {
+    const sc = e.score_pct !== null && e.score_pct !== undefined ? `${e.score_pct}%` : "n/a";
+    lines.push(`[${e.tier}] ${e.project_path} -> ${sc} (${e.status})`);
+  });
+  out.textContent = lines.join("\n");
+}
+
+async function runProtocolAudit() {
+  const out = document.getElementById("systemOutTerminal");
+  out.textContent = "جاري تدقيق قواعد البروتوكول العشر على python-2027...";
+  const data = await apiJson("/v1/audit", { method: "POST", body: JSON.stringify({ target_path: "python-2027" }) });
+  out.textContent = JSON.stringify(data, null, 2);
+}
+
+async function loadBudgetAndObs() {
+  const out = document.getElementById("systemOutTerminal");
+  const [budget, obs, status] = await Promise.all([
+    apiJson("/v1/budget"),
+    apiJson("/v1/traces/status"),
+    apiJson("/v1/studio/status")
+  ]);
+  out.textContent = JSON.stringify({ budget_guard: budget, observability: obs, providers: status.providers }, null, 2);
+}
+
+async function runTaskGroupBench() {
+  const out = document.getElementById("systemOutTerminal");
+  out.textContent = "جاري قياس تسريع asyncio.TaskGroup...";
+  const data = await apiJson("/v1/bench");
+  out.textContent = JSON.stringify(data, null, 2);
+}
+
+async function loadResearchPapers() {
+  const out = document.getElementById("systemOutTerminal");
+  const data = await apiJson("/v1/research/papers");
+  out.textContent = JSON.stringify(data, null, 2);
+}
+
+async function loadAgentCard() {
+  const out = document.getElementById("systemOutTerminal");
+  const data = await apiJson("/v1/studio/agent-card");
+  out.textContent = JSON.stringify(data, null, 2);
+}
+
+/* Modals: Agents, Memory, Outreach Templates */
+function openAgentsModal() {
+  document.getElementById("modalTitle").textContent = "الوكلاء والمحركات المتخصصة في نظام AI-2027";
+  const body = document.getElementById("modalBody");
+  body.innerHTML = `
+    <div class="panel-card">
+      <div class="panel-hdr"><strong>1. وكيل التنفيذ المستقل (Autonomous Studio L0–L5)</strong><span class="status-badge ok">$0.00</span></div>
+      <div style="font-size:12.5px;color:var(--ink-secondary)">ينفذ مهام كتابة الملفات وتشغيل بايثون وتوليد HTML/SVG داخل صندوق معزول مع فحص SHA-256 وبراهين L1–L5. يعمل بالمخطط الحتمي المحلي عند غياب مفاتيح النماذج المجانية.</div>
+    </div>
+    <div class="panel-card">
+      <div class="panel-hdr"><strong>2. محرك تنظيم أوامر المطابع (First-Dollar Kit · f1cac38)</strong><span class="status-badge ok">حتمي 100%</span></div>
+      <div style="font-size:12.5px;color:var(--ink-secondary)">محرك قواعد استخراج وفحص حتمي (بدون LLM) يحول رسائل طلبات المطابع إلى JSON وCSV ويكشف النواقص وتعارض المقاسات قبل تصوير الشبلونة (عرض 400 ج.م).</div>
+    </div>
+    <div class="panel-card">
+      <div class="panel-hdr"><strong>3. درع أمان سيليا (Celia Out-of-Model Firewall)</strong><span class="status-badge info">30 اختبار</span></div>
+      <div style="font-size:12.5px;color:var(--ink-secondary)">جدار حماية خارج النموذج يفحص حقن التعليمات وكسر القيود وصلاحيات الأدوات بسلسلة أدلة غير قابلة للتلاعب.</div>
+    </div>
+    <div class="panel-card">
+      <div class="panel-hdr"><strong>4. مدقق البروتوكول وسجل الـ 48 مشروعاً</strong><span class="status-badge ok">ADR-0002</span></div>
+      <div style="font-size:12.5px;color:var(--ink-secondary)">يفحص التزام حزم المستودع بقواعد الهندسة العشر وعزل نواة الصفر اعتماديات.</div>
+    </div>
+    <div class="panel-card">
+      <div class="panel-hdr"><strong>5. رادار الأبحاث والذاكرة السببية (ADR-0009)</strong><span class="status-badge info">L1 + Causal</span></div>
+      <div style="font-size:12.5px;color:var(--ink-secondary)">يوثق الأوراق البحثية ومستويات المعرفة السببية (ترابطي / رصدي / تدخلي) ببصمات SHA-256.</div>
+    </div>
+  `;
+  document.getElementById("genericModal").classList.add("open");
+}
+
+function openMemoryModal() {
+  document.getElementById("modalTitle").textContent = "البحث في ذاكرة الأدلة الموثقة (L1 Evidence Memory)";
+  const body = document.getElementById("modalBody");
+  body.innerHTML = `
+    <div style="display:flex;gap:8px">
+      <input id="modalMemInput" class="input-std" style="flex:1" placeholder="ابحث عن مخرج أو أداة أو جلسة موثقة بـ SHA-256..." onkeydown="if(event.key==='Enter')runModalMemorySearch()">
+      <button class="btn-solid" onclick="runModalMemorySearch()">بحث</button>
+    </div>
+    <div id="modalMemResults" style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
+      <div style="font-size:12.5px;color:var(--ink-muted)">أدخل كلمة مفتاحية للبحث المعجمي في ذاكرة L1.</div>
+    </div>
+  `;
+  document.getElementById("genericModal").classList.add("open");
+}
+
+async function runModalMemorySearch() {
+  const q = document.getElementById("modalMemInput").value.trim();
+  if (!q) return;
+  const box = document.getElementById("modalMemResults");
+  const hits = await apiJson("/v1/studio/memory/search?q=" + encodeURIComponent(q) + "&k=6");
+  box.textContent = "";
+  if (!hits.length) {
+    box.innerHTML = `<div style="font-size:12.5px;color:var(--ink-muted)">لا توجد نتائج مطابقة في ذاكرة L1 حالياً.</div>`;
+    return;
+  }
+  hits.forEach((h) => {
+    const d = document.createElement("div");
+    d.className = "panel-card";
+    d.innerHTML = `
+      <div class="panel-hdr">
+        <strong style="font-family:var(--font-mono);font-size:12px">${escapeHtml(h.run_id)}</strong>
+        <span class="status-badge ok">الدرجة: ${Number(h.score || 0).toFixed(3)}</span>
+      </div>
+      <div style="font-size:12px;color:var(--ink-secondary)">${escapeHtml((h.text || "").slice(0, 200))}</div>
+    `;
+    box.appendChild(d);
+  });
+}
+
+async function openOutreachModal() {
+  if (!cachedPrintMeta) {
+    cachedPrintMeta = await apiJson("/v1/print-kit/meta");
+  }
+  document.getElementById("modalTitle").textContent = "قوالب التواصل المعتمدة وخريطة أول 20 عميل (عرض 400 ج.م)";
+  const body = document.getElementById("modalBody");
+  body.textContent = "";
+  const templates = cachedPrintMeta.templates || {};
+  Object.keys(templates).forEach((k) => {
+    const t = templates[k];
+    const card = document.createElement("div");
+    card.className = "panel-card";
+    card.innerHTML = `
+      <div class="panel-hdr">
+        <strong style="font-size:13px">${escapeHtml(t.title)}</strong>
+        <button class="btn-soft">نسخ الرسالة</button>
+      </div>
+      <div style="font-size:11.5px;color:var(--ink-muted)">${escapeHtml(t.segment)}</div>
+      <pre style="white-space:pre-wrap;font-size:12.5px;background:var(--bg-subtle);padding:10px;border-radius:9px">${escapeHtml(t.body)}</pre>
+    `;
+    card.querySelector("button").onclick = () => copyTextValue(t.body);
+    body.appendChild(card);
+  });
+  document.getElementById("genericModal").classList.add("open");
+}
+
+function closeModal() {
+  document.getElementById("genericModal").classList.remove("open");
+}
+
+/* Helpers */
+function escapeHtml(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+async function copyTextValue(txt) {
+  if (!txt) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    await navigator.clipboard.writeText(txt);
+  }
+}
+
+(async function initWorkspace() {
+  document.getElementById("pkRawInput").value = PRINT_SAMPLES.complete;
+  await Promise.all([
+    refreshStatus(),
+    loadSessions(),
+    loadApprovals(),
+    loadStudioProofs(),
+    loadCausalMemory()
+  ]);
+})();
+</script>
+</body>
+</html>
