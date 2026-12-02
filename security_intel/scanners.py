@@ -84,8 +84,8 @@ DANGEROUS_RULES: tuple[_Rule, ...] = (
           "pickle.loads can execute arbitrary code for attacker-controlled input.",
           _compile(r"pickle\.loads?\s*\(")),
     _Rule("subprocess_shell_true", Severity.MEDIUM,
-          "subprocess with shell=True",
-          "shell=True enables command injection when inputs are not constant.",
+          "subprocess with the shell option enabled",
+          "Enabling the subprocess shell option allows command injection when inputs are not constant.",
           _compile(r"shell\s*=\s*True")),
     _Rule("yaml_unsafe_load", Severity.MEDIUM,
           "yaml.load without safe Loader",
@@ -93,9 +93,18 @@ DANGEROUS_RULES: tuple[_Rule, ...] = (
           _compile(r"yaml\.load\s*\((?![^)]*Loader)")),
     _Rule("tls_verify_disabled", Severity.HIGH,
           "TLS verification disabled",
-          "verify=False disables certificate validation.",
+          "Turning the requests verify option off disables certificate validation.",
           _compile(r"verify\s*=\s*False")),
 )
+
+# Rule titles/descriptions are copied into every finding, and committed reports
+# are themselves scanned. They therefore must never match any rule pattern, or
+# each regenerated report re-detects its own text (a feedback loop that grew the
+# count 407 -> 557 between two regenerations). Enforced at import time.
+for _r in DANGEROUS_RULES:
+    for _other in DANGEROUS_RULES:
+        if _other.pattern.search(_r.title) or _other.pattern.search(_r.description):
+            raise RuntimeError(f"rule text of {_r.rule_id} matches pattern {_other.rule_id}")
 
 # Engine severity -> unified Severity (engine 'warn' = review-only candidate).
 _ENGINE_SEVERITY_MAP = {"high": Severity.CRITICAL, "warn": Severity.MEDIUM}

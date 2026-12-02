@@ -66,6 +66,7 @@ from security_intel.artifact_guard import find_secret_shapes  # noqa: E402
 from security_intel import known_fixtures  # noqa: E402
 from security_intel.known_fixtures import KNOWN_FIXTURES, fixture_fingerprint  # noqa: E402
 from security_intel import remediation as remediation_module  # noqa: E402
+from security_intel.scanners import DANGEROUS_RULES  # noqa: E402
 from security_intel.remediation import _governed_executor  # noqa: E402
 
 REPO = "sayedelazameydesign-crypto/ai-2027"
@@ -273,6 +274,34 @@ class ScannerTests(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()) as guard_out:
                 self.assertEqual(cli_main(["guard-artifacts", str(leaked)]), 1)
             self.assertNotIn(FAKE_GH_TOKEN, guard_out.getvalue())
+
+    def test_26_generated_report_does_not_re_detect_its_own_rule_text(self) -> None:
+        # Fixed point: scanning a tree that contains a previously generated
+        # bundle + dashboard must add no code_scan findings for those files.
+        with tempfile.TemporaryDirectory(prefix="secintel-fixedpoint-") as tmp:
+            root = Path(tmp) / "repo"
+            (root / "svc").mkdir(parents=True)
+            (root / "svc" / "bad.py").write_text(
+                "eval(x)\nexec(y)\npickle.loads(b)\nyaml.load(s)\n"
+                "subprocess.run(c, shell=True)\nrequests.get(u, verify=False)\n",
+                encoding="utf-8",
+            )
+            reports = root / "docs" / "reports"
+            reports.mkdir(parents=True)
+            counts = []
+            for _ in range(3):
+                with contextlib.redirect_stdout(io.StringIO()):
+                    cli_main(["scan", "--root", str(root), "--out", str(reports / "bundle.json"),
+                              "--dashboard", str(reports / "dashboard.html")])
+                payload = json.loads((reports / "bundle.json").read_text(encoding="utf-8"))
+                self.assertEqual({f["path"] for f in payload["findings"] if f["scanner"] == "code_scan"},
+                                 {"svc/bad.py"})
+                counts.append(sum(payload["count_by_status"].values()))
+            self.assertEqual(len(set(counts)), 1, counts)  # stable across regenerations
+        for rule in DANGEROUS_RULES:
+            for other in DANGEROUS_RULES:
+                self.assertIsNone(other.pattern.search(rule.title), (rule.rule_id, other.rule_id))
+                self.assertIsNone(other.pattern.search(rule.description), (rule.rule_id, other.rule_id))
 
     def test_07_dangerous_and_workflow_scanners_produce_candidates(self) -> None:
         with tempfile.TemporaryDirectory(prefix="secintel-code-") as tmp:
