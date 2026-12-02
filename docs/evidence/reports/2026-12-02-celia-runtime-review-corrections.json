@@ -1,0 +1,27 @@
+{
+ "report_id": "EVIDENCE-CELIA-RT-001-2026-12-02-REVIEW-CORRECTIONS",
+ "generated_at": "2026-12-02T23:10:00Z",
+ "repository": "sayedelazameydesign-crypto/ai-2027",
+ "purpose": "Re-verification of CAP-CELIA-RT-001 after the PR #250 security-review corrections: hash-chained, crash-consistent L4 replay ledger (key consumed in memory only after full write + fsync; truncated / malformed / tampered / externally modified ledgers disable L4 fail-closed; O_BINARY so Windows writes exact bytes), injected-failure tests (mkdir, open, short write, fsync, real child-process crash mid-append), and an explicit operation allowlist that denies unknown operations regardless of the plan-provided required_level.",
+ "github_actions_runs_on_refs": [
+  {
+   "workflow_name": "CELIA Multi-Environment Runtime",
+   "workflow_file": ".github/workflows/celia-runtime.yml",
+   "run_id": "46988377360",
+   "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46988377360",
+   "head_ref": "arena/e404f94c-ai-2027",
+   "event": "pull_request",
+   "pull_request": 251,
+   "head_sha": "560048075a1efc86a3e8befc156270751e462141",
+   "conclusion": "success",
+   "note": "pull_request run on the feature branch (not main); ubuntu-latest and windows-latest both green on this exact commit."
+  }
+ ],
+ "test_counts_at_head_sha": {
+  "celia_runtime/test_runtime.py": 8,
+  "celia_runtime/test_self_healing.py": 11,
+  "celia_runtime/test_phase21_security.py": 20,
+  "total": 39
+ },
+ "known_ci_flake": "celia_runtime/test_runtime.py::CeliaRuntimeTests::test_cli_probe_and_verify_multi_env_commands failed intermittently on windows-latest before these changes (PR #250 runs 46964465472, 46971491594, 46978619405, 46978973542) and once on run 46987386885 attempt 1; it passed on attempt 2 and on this head. Not caused by this change; root cause not investigated here."
+}

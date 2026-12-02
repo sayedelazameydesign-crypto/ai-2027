@@ -1,29 +1,47 @@
 {
-  "report_id": "EVIDENCE-SEC-INTEL-P0-2026-12-02",
-  "generated_at": "2026-12-02T21:52:24Z",
+  "report_id": "EVIDENCE-SEC-INTEL-P0-2026-12-02-REVIEW-CORRECTIONS",
+  "generated_at": "2026-12-02T23:10:00Z",
   "repository": "sayedelazameydesign-crypto/ai-2027",
-  "purpose": "CI-proven P0 run of AI-2027 Security Intelligence: read-only heuristic scan (secret shapes delegated to scripts/secret_scan.py, dangerous constructs, workflow permissions) plus the hermetic 11-test unit suite. Every finding is a CANDIDATE; nothing is confirmed without an independent verification_ref. Zero cost, no network.",
+  "purpose": "CI-proven run of AI-2027 Security Intelligence P0 after the PR #250 security-review corrections: read-only HEURISTIC scan (every result is a CANDIDATE, not a verified vulnerability), dangerous-construct findings carry no source excerpt, structured VerificationRecord lifecycle (no free text), exact-fingerprint fixture tagging (no auto-rejection), artifact secret guard before upload, and a remediation write gate that requires an ADR-0006 passkey-signed assertion. 20-test hermetic suite. Zero cost, no network.",
   "github_actions_runs_on_refs": [
     {
       "workflow_name": "Security Intelligence P0 Scanner",
       "workflow_file": ".github/workflows/security-intel.yml",
-      "run_id": "46978973732",
-      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46978973732",
-      "head_ref": "arena/d6f831a0-ai-2027",
+      "run_id": "46988377583",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46988377583",
+      "head_ref": "arena/e404f94c-ai-2027",
       "event": "pull_request",
-      "pull_request": 250,
-      "head_sha": "9f8cec6769173d1bb67afb9a7e8d412dc6a8e779",
+      "pull_request": 251,
+      "head_sha": "560048075a1efc86a3e8befc156270751e462141",
       "conclusion": "success",
-      "note": "pull_request run on the feature branch (not main): hermetic unit suite 11/11 passed and the masked findings bundle artifact was uploaded."
+      "note": "pull_request run on the feature branch (not main). GITHUB_SHA for the scan was the PR merge ref 9933b7ac14b1cee281691d9aead1553ada89b308 (main 4048b3a + this head; main unchanged)."
     }
   ],
-  "scan_bundle": {
-    "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
-    "sha256": "f2009aa72401b148a8c71e225020dfba48b806e3b2309e20705633013e93449c",
+  "ci_attested_scan": {
+    "source": "check-run annotation 'Security Intelligence bundle' emitted by the workflow itself",
+    "total_candidates": 475,
     "count_by_status": {
-      "CANDIDATE": 259
+      "CANDIDATE": 475
     },
-    "note": "The bundle includes the security_intel package's own test fixtures as CANDIDATEs (the scanner honestly sees its own suite); triage is a human P1 activity and no auto-confirmation exists by design."
+    "known_fixture_candidates": 3,
+    "auto_rejections_applied": 0,
+    "bundle_sha256": "815fe77b54fb360d5e5083002261bd189aa6758452684576082816148d26dc3c",
+    "artifact_json_file_sha256": "34f02358251a0559c4aa88d6863767137d3b49c1ccd0775af6d5d9dc89cb155a",
+    "artifact_name": "security-intel-p0-9933b7ac14b1cee281691d9aead1553ada89b308",
+    "artifact_zip_digest": "sha256:7f1c27b5bb84d06d7a73a7ee577c19df4635583bf0006e5e3e5ce66e4360d5aa",
+    "artifact_secret_guard": "passed (0 secret-shaped hits) — job would fail before upload otherwise"
+  },
+  "committed_baseline_scan": {
+    "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+    "sha256": "433e8be45f08248d930e71997df3eaeee6082952261d0f79bb31294dea58ea51",
+    "count_by_status": {
+      "CANDIDATE": 475
+    },
+    "known_fixture_candidates": 3,
+    "note": "Local reproduction on the identical tree at head_sha (same counts as the CI annotation). Digests differ from the CI artifact only because each finding records its own created_at timestamp. Replaces the PR #250 baseline, which had been produced by the old scanner and contained 247 raw source excerpts."
+  },
+  "tests_at_head_sha": {
+    "security_intel/test_security_intel.py": 20
   },
   "cost_and_network": {
     "cost_usd": 0,

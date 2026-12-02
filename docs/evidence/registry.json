@@ -738,7 +738,7 @@
       "summary": "Executes and verifies receipts across browser, linux, windows, powershell, and python with bounded self-healing.",
       "implementation_status": "IMPLEMENTED",
       "proof_level": "RUNTIME",
-      "claim_status": "STALE",
+      "claim_status": "PROVEN",
       "source": {
         "branch": "main",
         "paths": [
@@ -754,15 +754,15 @@
       },
       "verification": {
         "verification_check_id": "CHK-CELIA-RUNTIME",
-        "verified_commit_sha": "5e8121d3eabef525b5d98f68bcb68bda1a55e00c",
-        "workflow_run_id": "46972690325",
-        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46972690325",
-        "run_head_sha": "5e8121d3eabef525b5d98f68bcb68bda1a55e00c",
+        "verified_commit_sha": "560048075a1efc86a3e8befc156270751e462141",
+        "workflow_run_id": "46988377360",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46988377360",
+        "run_head_sha": "560048075a1efc86a3e8befc156270751e462141",
         "result": "passed",
-        "test_count": 30,
+        "test_count": 39,
         "verified_at": "2026-12-02",
-        "evidence_artifact_path": "docs/evidence/reports/2026-12-02-celia-runtime-permission-hardening.json",
-        "evidence_artifact_sha256": "9cc1f311c23f61a60de49361f0419a8b8464be80a7f2af7869ab4433e1c410b5"
+        "evidence_artifact_path": "docs/evidence/reports/2026-12-02-celia-runtime-review-corrections.json",
+        "evidence_artifact_sha256": "faade89a6f3ac53ad6804e461d2d42466a0f2856ed9e07dd2512f8e7d86510df"
       },
       "test_environment": {
         "surface": "github_actions_ubuntu_and_windows_plus_sandbox",
@@ -1418,7 +1418,7 @@
       "summary": "Zero-dependency read-only heuristic scanners (secret shapes via the authoritative scripts/secret_scan.py engine, dangerous constructs with NO source excerpts, workflow permission blocks). Every result is a CANDIDATE; lifecycle changes need a structured VerificationRecord (repo test node / CI run / PR review / commit URL). Known fixtures are tagged by exact line fingerprint, never auto-rejected. Local coordinator (not a Hermes integration) and local task->scanner routing (not model routing). Remediation is a write gate that requires an ADR-0006 passkey-signed assertion and denies every write when no approval key is configured.",
       "implementation_status": "IMPLEMENTED",
       "proof_level": "RUNTIME",
-      "claim_status": "STALE",
+      "claim_status": "PROVEN",
       "source": {
         "branch": "main",
         "paths": [
@@ -1436,19 +1436,19 @@
         "watched_paths": [
           "security_intel"
         ],
-        "pull_request": 250
+        "pull_request": 251
       },
       "verification": {
         "verification_check_id": "CHK-SEC-INTEL-2027",
-        "verified_commit_sha": "9f8cec6769173d1bb67afb9a7e8d412dc6a8e779",
-        "workflow_run_id": "46978973732",
-        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46978973732",
-        "run_head_sha": "9f8cec6769173d1bb67afb9a7e8d412dc6a8e779",
+        "verified_commit_sha": "560048075a1efc86a3e8befc156270751e462141",
+        "workflow_run_id": "46988377583",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46988377583",
+        "run_head_sha": "560048075a1efc86a3e8befc156270751e462141",
         "result": "passed",
-        "test_count": 11,
+        "test_count": 20,
         "verified_at": "2026-12-02",
         "evidence_artifact_path": "docs/evidence/reports/security-intel/2026-12-02-p0-evidence.json",
-        "evidence_artifact_sha256": "4178e79f2484b6ae1b6b3e70cb6fe08309b006e592153850f7ca6eeeefda316b"
+        "evidence_artifact_sha256": "e7d9fde4f1af5c1275d715be644ad0c032e6443295d3ecf897ff23177f6d2333"
       },
       "test_environment": {
         "surface": "github_actions_ubuntu_plus_local_sandbox",
