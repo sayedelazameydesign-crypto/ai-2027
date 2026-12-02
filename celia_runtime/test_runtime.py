@@ -47,6 +47,7 @@ from celia_runtime import (  # noqa: E402
     build_default_memory_profile,
     register_default_adapters,
     resolve_confined_path,
+    resolve_replay_ledger_path,
 )
 from celia_runtime.cli import main as cli_main  # noqa: E402
 from kernel2027 import UnsafeValueError, sha256_file  # noqa: E402
@@ -562,10 +563,19 @@ class CeliaRuntimeTests(unittest.TestCase):
             self.assertNotIn(str(env_ledger), buf_mem.getvalue())
             mem_rl = mem_payload["gateway"]["replay_ledger"]
             self.assertTrue(mem_rl["configured"])
+            self.assertEqual(mem_rl["mode"], "durable_file")
             self.assertIsNone(mem_rl["path"])
             self.assertEqual(mem_rl["path_provenance"], "environment_or_user_state")
             self.assertIn(REPLAY_LEDGER_ENV_VAR, mem_rl["source"])
-            self.assertFalse(mem_rl["exists"])
+            self.assertNotIn("exists", mem_rl)
+            self.assertNotIn("consumed_keys_loaded", mem_rl)
+            self.assertIn("detail_note", mem_rl)
+
+            # The env-resolved gateway really points at the env-var location
+            # (verified WITHOUT echoing it through the CLI view).
+            with patch.dict(os.environ, {"AI2027_L4_REPLAY_LEDGER": str(env_ledger)}):
+                resolved = resolve_replay_ledger_path()
+            self.assertEqual(resolved, env_ledger)
 
 
 if __name__ == "__main__":

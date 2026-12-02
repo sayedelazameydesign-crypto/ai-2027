@@ -370,21 +370,41 @@ def _cmd_authority(ledger_path: str | None, as_json: bool) -> int:
     """
     if ledger_path:
         ledger: Path | None = Path(ledger_path)
-        ledger_source = "explicit --ledger argument"
-        ledger_display: str | None = str(ledger)
         gateway = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=ledger)
+        # Explicit-ledger mode: full live detail (path is a command-line
+        # argument, not an environment-derived value).
+        replay_ledger_state: dict[str, Any] = {
+            "configured": True,
+            "mode": "durable_file",
+            "source": "explicit --ledger argument",
+            "same_resolution_as_runtime": True,
+            "path": str(ledger),
+            "path_provenance": "explicit_argument",
+            "exists": ledger.is_file(),
+            "consumed_keys_loaded": len(gateway._consumed_effect_keys),  # noqa: SLF001
+        }
     else:
         gateway = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY)
-        ledger = gateway.replay_ledger_path
-        # Same resolution as the default runtime gateway. The resolved path is
-        # derived from the environment, so it is deliberately NOT echoed here
-        # (clear-text logging of environment-derived values); the view reports
-        # the provenance, existence and consumed-key count instead.
-        ledger_source = (
-            "same resolution as the default runtime gateway "
-            f"({REPLAY_LEDGER_ENV_VAR} or user state dir)"
-        )
-        ledger_display = None
+        # Default mode: the gateway resolves the ledger from the environment /
+        # user state dir. Values derived from that resolution (the path, file
+        # existence, consumed-key count) are environment-derived data and are
+        # deliberately NOT echoed here (CodeQL
+        # py/clear-text-logging-of-sensitive-data). The facts below are
+        # constants: default construction ALWAYS wires a durable ledger using
+        # the same resolution as the orchestrator. Live file state is available
+        # via the explicit --ledger mode.
+        replay_ledger_state = {
+            "configured": True,
+            "mode": "durable_file",
+            "source": (
+                "same resolution as the default runtime gateway "
+                f"({REPLAY_LEDGER_ENV_VAR} or user state dir)"
+            ),
+            "same_resolution_as_runtime": True,
+            "path": None,
+            "path_provenance": "environment_or_user_state",
+            "detail_note": "للتفاصيل الحية (وجود الملف/عدد المفاتيح المستهلكة) استخدم --ledger بنفس المسار المحلول",
+        }
     ladder = [
         {"level": int(level), "name": level.name, "kernel_risk": level.kernel_risk}
         for level in PermissionLevel
@@ -400,26 +420,6 @@ def _cmd_authority(ledger_path: str | None, as_json: bool) -> int:
         "names_source": "celia_runtime/permissions.py::TRUSTED_OPERATION_MIN_LEVELS",
         "names_note": "أسماء العمليات المفلترة لا تُطبع لأن بعضها يحوي أسماء تشبه معرفات الأسرار",
     }
-    replay_ledger_state: dict[str, Any] = {
-        "configured": ledger is not None,
-        "mode": "durable_file" if ledger is not None else "in_memory_opt_out",
-        "source": ledger_source,
-        "same_resolution_as_runtime": True,
-    }
-    if ledger is not None:
-        replay_ledger_state.update(
-            {
-                # Env-derived paths are never echoed (CodeQL py/
-                # clear-text-logging-of-sensitive-data); explicit --ledger
-                # paths are command-line arguments and are shown verbatim.
-                "path": ledger_display,
-                "path_provenance": (
-                    "explicit_argument" if ledger_display is not None else "environment_or_user_state"
-                ),
-                "exists": ledger.is_file(),
-                "consumed_keys_loaded": len(gateway._consumed_effect_keys),  # noqa: SLF001
-            }
-        )
     payload: dict[str, Any] = {
         "view": "سلطة التنفيذ 2026 (Executive Authority 2026)",
         "diagnostic_only": True,
@@ -476,15 +476,14 @@ def _cmd_authority(ledger_path: str | None, as_json: bool) -> int:
     print(f"ربط موافقات L4: {' + '.join(gw['l4_binding'])} + إبطال بعد أول استخدام")
     rl = gw["replay_ledger"]
     if rl["configured"]:
-        state = "موجود" if rl["exists"] else "غير موجود بعد (يُنشأ عند أول استخدام)"
         if rl["path"]:
+            state = "موجود" if rl["exists"] else "غير موجود بعد (يُنشأ عند أول استخدام)"
             print(f"سجل الإبطال الدائم: {rl['path']} ({state}) · مفاتيح مستهلكة محمّلة: {rl['consumed_keys_loaded']}")
         else:
-            print(
-                f"سجل الإبطال الدائم: مهيأ من البيئة/مجلد حالة المستخدم ({state}) · "
-                f"مفاتيح مستهلكة محمّلة: {rl['consumed_keys_loaded']} (المسار لا يُطبع لاعتبارات أمنية)"
-            )
-        print(f"مصدر المسار: {rl['source']}")
+            # Environment-resolved mode: policy facts only, no live file data.
+            print(f"سجل الإبطال الدائم: مهيأ دائمًا من {rl['source']}")
+            print(rl["detail_note"])
+        print("مصدر الإعداد: " + ("وسيط --ledger الصريح" if rl["path"] else "حل التشغيل الافتراضي"))
     else:
         print("سجل الإبطال: وضع في الذاكرة (استبعاد صريح durable_required=False)")
     print(f"الموافقات الخارجية: {payload['external_approvals']['store']} — مستقلة عن هذه البوابة")
