@@ -36,6 +36,7 @@ from celia_runtime import (  # noqa: E402
     PermissionLevel,
     PrivilegedGrant,
     ResourceBudgetError,
+    compute_request_digest,
     SandboxPathError,
     StepStatus,
     TaskOrchestrator,
@@ -87,13 +88,18 @@ class CeliaRuntimeTests(unittest.TestCase):
             PermissionGateway(auto_ceiling=PermissionLevel.APPROVED_WRITE)
 
         # Explicit operator grant unlocks L3 step; explicit denial blocks even L1
-        gateway.register_operator_grant(OperatorGrant(step_id="s_write", approver="sayed", granted=True))
+        gateway.register_operator_grant(
+            OperatorGrant(task_id="t1", step_id="s_write", operation="write_artifact", approver="sayed", granted=True)
+        )
         self.assertTrue(gateway.evaluate(task_id="t1", step=s_write).approved)
 
-        gateway.register_operator_grant(OperatorGrant(step_id="s_read", approver="sayed", granted=False))
+        gateway.register_operator_grant(
+            OperatorGrant(task_id="t1", step_id="s_read", operation="inspect", approver="sayed", granted=False)
+        )
         self.assertFalse(gateway.evaluate(task_id="t1", step=s_read).approved)
 
-        # Level 4 requires step-bound PrivilegedGrant and blocks replay on second use
+        # Level 4 requires a grant bound to task+step+operation+request digest,
+        # and blocks replay on second use.
         wrong_scope = PrivilegedGrant(
             task_id="t1",
             step_id="s_priv",
@@ -102,6 +108,7 @@ class CeliaRuntimeTests(unittest.TestCase):
             approver="sayed",
             reason="wrong env",
             nonce="nonce-12345678",
+            request_digest=compute_request_digest("t1", s_priv),
         )
         gateway.register_privileged_grant(wrong_scope)
         self.assertFalse(gateway.evaluate(task_id="t1", step=s_priv).approved)
@@ -114,6 +121,7 @@ class CeliaRuntimeTests(unittest.TestCase):
             approver="sayed",
             reason="approved maintenance window",
             nonce="nonce-87654321",
+            request_digest=compute_request_digest("t1", s_priv),
         )
         gateway.register_privileged_grant(valid_l4)
         first_l4 = gateway.evaluate(task_id="t1", step=s_priv)
@@ -246,7 +254,13 @@ class CeliaRuntimeTests(unittest.TestCase):
                 )
                 gateway = PermissionGateway(auto_ceiling=PermissionLevel.SANDBOX_EXEC)
                 gateway.register_operator_grant(
-                    OperatorGrant(step_id="s4_approved_write", approver="sayed", granted=True)
+                    OperatorGrant(
+                        task_id="celia-e2e-01",
+                        step_id="s4_approved_write",
+                        operation="write_artifact",
+                        approver="sayed",
+                        granted=True,
+                    )
                 )
                 orchestrator = TaskOrchestrator(
                     manager=manager,
@@ -446,6 +460,52 @@ class CeliaRuntimeTests(unittest.TestCase):
         verify_json = json.loads(buf_verify.getvalue())
         self.assertEqual(verify_json["overall_status"], "verified")
         self.assertTrue(verify_json["ledger_verified"])
+
+    def test_cli_authority_view_reports_real_state(self) -> None:
+        """Executive Authority 2026 view must reflect ONLY real enforcement state."""
+        with tempfile.TemporaryDirectory(prefix="celia-authority-") as tmp:
+            ledger = Path(tmp) / "authority_ledger.log"
+            buf = io.StringIO()
+            with patch("sys.stdout", buf):
+                rc = cli_main(["authority", "--ledger", str(ledger), "--json"])
+            self.assertEqual(rc, 0)
+            payload = json.loads(buf.getvalue())
+            self.assertIn("سلطة التنفيذ 2026", payload["view"])
+            gateway_view = payload["gateway"]
+            self.assertEqual(gateway_view["auto_ceiling"], "READ_ONLY")
+            self.assertEqual(gateway_view["l3_binding"], ["task_id", "step_id", "operation"])
+            self.assertIn("request_digest:sha256(canonical inputs)", gateway_view["l4_binding"])
+            self.assertTrue(gateway_view["l4_single_use"])
+            self.assertTrue(gateway_view["replay_ledger"]["configured"])
+            self.assertFalse(gateway_view["replay_ledger"]["exists"])
+            self.assertEqual(gateway_view["replay_ledger"]["consumed_keys_loaded"], 0)
+            # Ladder is the real 4-tier model, fail-closed at the top.
+            ladder_names = [entry["name"] for entry in payload["permission_ladder"]]
+            self.assertEqual(
+                ladder_names,
+                ["READ_ONLY", "SANDBOX_EXEC", "APPROVED_WRITE", "PRIVILEGED_OPS"],
+            )
+            self.assertEqual(payload["permission_ladder"][-1]["kernel_risk"], "critical")
+            # External approvals stay distinct from the in-engine gateway.
+            self.assertTrue(payload["external_approvals"]["distinct_from_gateway"])
+
+            # Human-readable mode is Arabic-first and mentions the same rules.
+            buf_text = io.StringIO()
+            with patch("sys.stdout", buf_text):
+                rc_text = cli_main(["authority", "--ledger", str(ledger)])
+            self.assertEqual(rc_text, 0)
+            text = buf_text.getvalue()
+            self.assertIn("سلطة التنفيذ 2026", text)
+            self.assertIn("ربط موافقات L3", text)
+            self.assertIn("ربط موافقات L4", text)
+
+            # Without --ledger the view honestly reports in-memory-only replay state.
+            buf_mem = io.StringIO()
+            with patch("sys.stdout", buf_mem):
+                rc_mem = cli_main(["authority", "--json"])
+            self.assertEqual(rc_mem, 0)
+            mem_payload = json.loads(buf_mem.getvalue())
+            self.assertFalse(mem_payload["gateway"]["replay_ledger"]["configured"])
 
 
 if __name__ == "__main__":

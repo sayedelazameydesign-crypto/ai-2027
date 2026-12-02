@@ -10,6 +10,8 @@ Linux and Windows without external network access ($0 cost):
   6. Production Capability Clobbering (separate capability_candidates vs capabilities table)
   7. Paid Provider Endpoint (strict verified-free host allowlist, :free enforcement, budget=0 & call cap)
   8. Evidence Persistence (JSONL + .head anchor reload across restart & fail-closed tamper/truncation)
+  9. PermissionGateway Trust Boundaries (task+operation-bound L3 grants, SHA-256 request-digest L4 binding,
+     durable single-use replay ledger across restart, concurrent-evaluation race)
 """
 
 from __future__ import annotations
@@ -40,8 +42,10 @@ from celia_runtime import (  # noqa: E402
     EvidenceLedger,
     ExecutionTarget,
     LedgerTamperError,
+    OperatorGrant,
     PermissionGateway,
     PermissionLevel,
+    PrivilegedGrant,
     SelfHealingExecutor,
     StepStatus,
     SynthesisPrompt,
@@ -52,6 +56,7 @@ from celia_runtime import (  # noqa: E402
     ZeroCostProviderSpec,
     ZeroCostSynthesizerRouter,
     build_default_memory_profile,
+    compute_request_digest,
     register_default_adapters,
     run_python_in_os_sandbox,
 )
@@ -569,6 +574,115 @@ class Phase21AdversarialSecurityTests(unittest.TestCase):
             ledger_file.unlink()
             with self.assertRaises(LedgerTamperError):
                 EvidenceLedger(ledger_path=ledger_file)
+
+    def test_09_permission_grants_bound_to_task_operation_digest_and_durable_single_use(self) -> None:
+        """Adversarial gate: grants cannot be reused across scope, tampered requests,
+        process restarts, or concurrent races."""
+        # --- Gap 1: L3 operator grants are bound to (task_id, step_id, operation) ---
+        gw = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY)
+        s_write = TaskStep(
+            "s_write", EnvironmentKind.PYTHON, "write_artifact",
+            required_level=PermissionLevel.APPROVED_WRITE,
+        )
+        gw.register_operator_grant(
+            OperatorGrant(
+                task_id="t1", step_id="s_write", operation="write_artifact",
+                approver="sayed", granted=True,
+            )
+        )
+        self.assertTrue(gw.evaluate(task_id="t1", step=s_write).approved)
+        # Attack A: same step_id under a DIFFERENT task_id must NOT inherit the grant.
+        self.assertFalse(gw.evaluate(task_id="t2", step=s_write).approved)
+        # Attack B: same task+step but a DIFFERENT operation label must NOT inherit the grant.
+        s_renamed = TaskStep(
+            "s_write", EnvironmentKind.PYTHON, "exfiltrate_data",
+            required_level=PermissionLevel.APPROVED_WRITE,
+        )
+        renamed_denial = gw.evaluate(task_id="t1", step=s_renamed)
+        self.assertFalse(renamed_denial.approved)
+
+        with tempfile.TemporaryDirectory(prefix="celia-l4-binding-") as tmp:
+            tmp_dir = Path(tmp)
+
+            # --- Gap 2: L4 approvals are bound to SHA-256 digest of the exact inputs ---
+            ledger_path = tmp_dir / "l4_replay_ledger.log"
+            s_priv = TaskStep(
+                "s_priv", EnvironmentKind.LINUX, "install_pkg",
+                required_level=PermissionLevel.PRIVILEGED_OPS,
+                params={"package": "requests", "version": "2.31.0"},
+            )
+            gw_l4 = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=ledger_path)
+            gw_l4.register_privileged_grant(
+                PrivilegedGrant(
+                    task_id="t1", step_id="s_priv", environment=EnvironmentKind.LINUX,
+                    operation="install_pkg", approver="sayed", reason="approved exact inputs",
+                    nonce="nonce-a1b2c3d4e5f6", request_digest=compute_request_digest("t1", s_priv),
+                )
+            )
+            first = gw_l4.evaluate(task_id="t1", step=s_priv)
+            self.assertTrue(first.approved)
+            self.assertEqual(first.decided_by, "human:sayed")
+            # Attack C: post-approval request mutation under the same operation label -> denied.
+            mutated = TaskStep(
+                "s_priv", EnvironmentKind.LINUX, "install_pkg",
+                required_level=PermissionLevel.PRIVILEGED_OPS,
+                params={"package": "requests", "version": "999.999.evil"},
+            )
+            tampered = gw_l4.evaluate(task_id="t1", step=mutated)
+            self.assertFalse(tampered.approved)
+            self.assertIn("digest mismatch", tampered.note)
+            # The tampered attempt must NOT consume the original single-use grant.
+            self.assertFalse(gw_l4.evaluate(task_id="t1", step=s_priv).approved)
+
+            # --- Gap 3: single-use survives process restart via durable ledger ---
+            # A tampered attempt must not have poisoned the durable ledger either.
+            self.assertEqual(len(ledger_path.read_text(encoding="utf-8").splitlines()), 1)
+            gw_restart = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=ledger_path)
+            gw_restart.register_privileged_grant(
+                PrivilegedGrant(
+                    task_id="t1", step_id="s_priv", environment=EnvironmentKind.LINUX,
+                    operation="install_pkg", approver="sayed", reason="approved exact inputs",
+                    nonce="nonce-a1b2c3d4e5f6", request_digest=compute_request_digest("t1", s_priv),
+                )
+            )
+            replay_after_restart = gw_restart.evaluate(task_id="t1", step=s_priv)
+            self.assertFalse(replay_after_restart.approved)
+            self.assertIn("replay blocked", replay_after_restart.note)
+
+            # --- Gap 3b: concurrent evaluations race -> exactly ONE granted ---
+            gw_race = PermissionGateway(
+                auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=tmp_dir / "l4_race_ledger.log"
+            )
+            s_race = TaskStep(
+                "s_race", EnvironmentKind.LINUX, "rotate_secret",
+                required_level=PermissionLevel.PRIVILEGED_OPS,
+                params={"target": "prod-key-1"},
+            )
+            gw_race.register_privileged_grant(
+                PrivilegedGrant(
+                    task_id="t1", step_id="s_race", environment=EnvironmentKind.LINUX,
+                    operation="rotate_secret", approver="sayed", reason="single winner only",
+                    nonce="nonce-race-0001", request_digest=compute_request_digest("t1", s_race),
+                )
+            )
+            results: list[bool] = []
+            results_lock = threading.Lock()
+            barrier = threading.Barrier(8)
+
+            def _race() -> None:
+                barrier.wait()
+                approved = gw_race.evaluate(task_id="t1", step=s_race).approved
+                with results_lock:
+                    results.append(approved)
+
+            threads = [threading.Thread(target=_race, name=f"l4-racer-{i}") for i in range(8)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join(timeout=30)
+            self.assertEqual(len(results), 8)
+            self.assertEqual(results.count(True), 1, msg=f"exactly one winner expected, got {results}")
+            self.assertEqual(results.count(False), 7)
 
 
 if __name__ == "__main__":

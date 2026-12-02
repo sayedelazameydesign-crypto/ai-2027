@@ -51,7 +51,12 @@ from .manager import (
 )
 from .orchestrator import TaskContext, TaskOrchestrator, TaskPlan, TaskRunReport
 from .os_sandbox import run_python_in_os_sandbox
-from .permissions import OperatorGrant, PermissionGateway, PrivilegedGrant
+from .permissions import (
+    OperatorGrant,
+    PermissionGateway,
+    PrivilegedGrant,
+    compute_request_digest,
+)
 from .registry import (
     ApprovalNotificationCard,
     CapabilityGovernanceError,
@@ -112,9 +117,10 @@ __all__ = [
     "MemoryProfile",
     "OperatorGrant",
     "PermissionGateway",
+    "PrivilegedGrant",
+    "compute_request_digest",
     "PermissionLevel",
     "PowerShellEnvironmentAdapter",
-    "PrivilegedGrant",
     "ProviderExhaustedError",
     "PythonEnvironmentAdapter",
     "ResourceBudgetError",

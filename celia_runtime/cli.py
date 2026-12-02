@@ -358,6 +358,85 @@ def _cmd_registry_status(db_path: str, as_json: bool) -> int:
     return 0
 
 
+def _cmd_authority(ledger_path: str | None, as_json: bool) -> int:
+    """Arabic-first "Executive Authority 2026" view over REAL gateway state.
+
+    Reports only what the code actually enforces today (tier ladder, grant
+    binding rules, durable single-use ledger contents). It never claims an
+    approval or execution that did not happen.
+    """
+    ledger = Path(ledger_path) if ledger_path else None
+    gateway = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=ledger)
+    ladder = [
+        {"level": int(level), "name": level.name, "kernel_risk": level.kernel_risk}
+        for level in PermissionLevel
+    ]
+    if ledger is None:
+        replay_ledger_state: dict[str, Any] = {
+            "configured": False,
+            "mode": "in_memory",
+            "note": "سجل الإبطال في الذاكرة فقط؛ أعد التشغيل يتطلب تهيئة --ledger للصمود الدائم",
+        }
+    else:
+        replay_ledger_state = {
+            "configured": True,
+            "mode": "durable_file",
+            "path": str(ledger),
+            "exists": ledger.is_file(),
+            "consumed_keys_loaded": len(gateway._consumed_effect_keys),  # noqa: SLF001
+        }
+    payload: dict[str, Any] = {
+        "view": "سلطة التنفيذ 2026 (Executive Authority 2026)",
+        "gateway": {
+            "engine": "celia_runtime.PermissionGateway",
+            "auto_ceiling": gateway.auto_ceiling.name,
+            "auto_ceiling_level": int(gateway.auto_ceiling),
+            "auto_ceiling_rule": "لا يصل التشغيل التلقائي إلى APPROVED_WRITE أو PRIVILEGED_OPS أبدًا",
+            "l3_binding": ["task_id", "step_id", "operation"],
+            "l4_binding": [
+                "task_id",
+                "step_id",
+                "environment",
+                "operation",
+                "request_digest:sha256(canonical inputs)",
+                "nonce",
+            ],
+            "l4_single_use": True,
+            "replay_ledger": replay_ledger_state,
+        },
+        "permission_ladder": ladder,
+        "external_approvals": {
+            "store": "connectors-hub ApprovalStore (encrypted SQLite)",
+            "distinct_from_gateway": True,
+            "note": "سجل موافقات الاستوديو لا ينفذ كتابة خارجية بنفسه",
+        },
+        "honesty_note": (
+            "هذه الشاشة تعرض قواعد الإنفاذ المطبقة في الشيفرة وحالة سجل الإبطال الفعلية فقط، "
+            "ولا تدّعي أي موافقة أو تنفيذ لم يحدث فعلاً."
+        ),
+    }
+    if as_json:
+        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        return 0
+
+    gw = payload["gateway"]
+    print(payload["view"])
+    print(f"المحرك: {gw['engine']}")
+    print(f"سقف التشغيل التلقائي: {gw['auto_ceiling']} (L{gw['auto_ceiling_level']}) — {gw['auto_ceiling_rule']}")
+    print("سلّم الصلاحيات: " + " → ".join(f"L{x['level']} {x['name']}({x['kernel_risk']})" for x in ladder))
+    print(f"ربط موافقات L3: {' + '.join(gw['l3_binding'])}")
+    print(f"ربط موافقات L4: {' + '.join(gw['l4_binding'])} + إبطال بعد أول استخدام")
+    rl = gw["replay_ledger"]
+    if rl["configured"]:
+        state = "موجود" if rl["exists"] else "غير موجود بعد (يُنشأ عند أول استخدام)"
+        print(f"سجل الإبطال الدائم: {rl['path']} ({state}) · مفاتيح مستهلكة محمّلة: {rl['consumed_keys_loaded']}")
+    else:
+        print(f"سجل الإبطال الدائم: {rl['note']}")
+    print(f"الموافقات الخارجية: {payload['external_approvals']['store']} — مستقلة عن هذه البوابة")
+    print(payload["honesty_note"])
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -390,6 +469,17 @@ def main(argv: list[str] | None = None) -> int:
     p_reg.add_argument("--db", required=True, help="Path to SQLite capability registry file")
     p_reg.add_argument("--json", action="store_true", help="Emit JSON output")
 
+    p_auth = sub.add_parser(
+        "authority",
+        help="سلطة التنفيذ 2026: Arabic-first truthful view of PermissionGateway enforcement state",
+    )
+    p_auth.add_argument(
+        "--ledger",
+        default=None,
+        help="Optional durable L4 replay-ledger file to inspect (consumed single-use keys)",
+    )
+    p_auth.add_argument("--json", action="store_true", help="Emit JSON output")
+
     args = parser.parse_args(argv)
     if args.command == "probe":
         return _cmd_probe(args.ram_mb, args.json)
@@ -397,6 +487,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_verify_multi_env(args.json)
     if args.command == "verify-self-healing":
         return _cmd_verify_self_healing(args.json)
+    if args.command == "authority":
+        return _cmd_authority(args.ledger, args.json)
     return _cmd_registry_status(args.db, args.json)
 
 
