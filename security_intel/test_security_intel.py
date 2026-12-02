@@ -23,9 +23,11 @@ from __future__ import annotations
 
 import base64
 import contextlib
+import dataclasses
 import hashlib
 import io
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -63,13 +65,16 @@ from security_intel.__main__ import main as cli_main  # noqa: E402
 from security_intel.artifact_guard import find_secret_shapes  # noqa: E402
 from security_intel import known_fixtures  # noqa: E402
 from security_intel.known_fixtures import KNOWN_FIXTURES, fixture_fingerprint  # noqa: E402
+from security_intel import remediation as remediation_module  # noqa: E402
 from security_intel.remediation import _governed_executor  # noqa: E402
 
 REPO = "sayedelazameydesign-crypto/ai-2027"
 # Fake credentials are assembled at runtime so this file never contains a
 # literal credential shape (the pre-commit secret gate scans it).
 FAKE_GH_TOKEN = "gh" + "p_" + "Qx7Lm2Pz9Rt4Vb8Nc3Kw6Hy1Jd5Fg0Ts2Ae4Uo"
-FAKE_PASSWORD = "Tr0ub4dor" + "-plainpw"  # NOT engine-detectable: proves excerpts are gone
+# An opaque value with no credential-like name or shape: the secret engine does
+# NOT detect it, so its absence from outputs proves code excerpts are gone.
+FAKE_OPAQUE_CANARY = "Tr0ub4dor" + "-opaque-canary"
 
 
 def _finding(**overrides: object) -> Finding:
@@ -168,6 +173,32 @@ class FindingLifecycleTests(unittest.TestCase):
             bundle.apply_verification(f1.finding_id, FindingStatus.CANDIDATE, _review())
 
 
+    def test_24_evidence_repository_is_pinned_not_caller_supplied(self) -> None:
+        other = "attacker-org/lookalike"
+        with self.assertRaises(TypeError):
+            VerificationRecord(kind=VerificationKind.REVIEW,  # type: ignore[call-arg]
+                               reference=f"https://github.com/{other}/pull/1#pullrequestreview-123456",
+                               verified_by="sayedelazamey", repo=other)
+        for kind, ref in (
+            (VerificationKind.REVIEW, f"https://github.com/{other}/pull/1#pullrequestreview-123456"),
+            (VerificationKind.CI_RUN, f"https://github.com/{other}/actions/runs/46989032575"),
+            (VerificationKind.COMMIT, f"https://github.com/{other}/commit/" + "b" * 40),
+        ):
+            with self.subTest(kind=kind), self.assertRaises(ValueError):
+                VerificationRecord(kind=kind, reference=ref, verified_by="sayedelazamey")
+        record = _review()
+        self.assertEqual(record.repo, REPO)
+        with self.assertRaises(ValueError):
+            dataclasses.replace(record, repo=other)  # type: ignore[call-arg]
+        forged = object.__new__(VerificationRecord)
+        for name, value in (("kind", VerificationKind.REVIEW), ("verified_by", "sayedelazamey"),
+                            ("verified_at", record.verified_at), ("repo", other),
+                            ("reference", f"https://github.com/{other}/pull/1#pullrequestreview-1")):
+            object.__setattr__(forged, name, value)
+        with self.assertRaises(ValueError):
+            forged.__post_init__()  # re-validation also refuses a smuggled repo
+
+
 class ScannerTests(unittest.TestCase):
     def _fixture_root(self, tmp: Path) -> Path:
         root = tmp / "repo"
@@ -206,8 +237,8 @@ class ScannerTests(unittest.TestCase):
             (root / "svc" / "leaky.py").write_text(
                 f"cfg = eval('{{\"token\": \"{FAKE_GH_TOKEN}\"}}')\n"
                 f"r = requests.get(u, headers={{'Authorization': '{FAKE_GH_TOKEN}'}}, verify=False)\n"
-                f"subprocess.run('login --password {FAKE_PASSWORD}', shell=True)\n"
-                f"obj = pickle.loads(fetch('{FAKE_PASSWORD}'))\n",
+                f"subprocess.run('login --password {FAKE_OPAQUE_CANARY}', shell=True)\n"
+                f"obj = pickle.loads(fetch('{FAKE_OPAQUE_CANARY}'))\n",
                 encoding="utf-8",
             )
             out = Path(tmp) / "bundle.json"
@@ -228,7 +259,7 @@ class ScannerTests(unittest.TestCase):
                 "CLI stdout": stdout.getvalue(),
             }
             for label, text in published.items():
-                for raw in (FAKE_GH_TOKEN, FAKE_PASSWORD, FAKE_GH_TOKEN[4:20]):
+                for raw in (FAKE_GH_TOKEN, FAKE_OPAQUE_CANARY, FAKE_GH_TOKEN[4:20]):
                     with self.subTest(surface=label, value_prefix=raw[:3]):
                         self.assertNotIn(raw, text)
             # The workflow's artifact guard (same engine) finds nothing to block.
@@ -416,8 +447,10 @@ class RemediationGateTests(unittest.TestCase):
         self.assertEqual(ctx.exception.reason, "approval_already_consumed")
         self.assertEqual(
             self._audit_kinds(),
-            [("remediation.applied", None), ("remediation.denied", "approval_already_consumed")],
+            [("remediation.write_intent", None), ("remediation.applied", None),
+             ("remediation.denied", "approval_already_consumed")],
         )
+        self.assertEqual(self._gate().interrupted_writes(), [])
         audit_text = self.audit.read_text(encoding="utf-8")
         self.assertNotIn("fixed content", audit_text)
         self.assertNotIn(self.pub_hex, audit_text)
@@ -472,6 +505,96 @@ class RemediationGateTests(unittest.TestCase):
             RemediationGate(self.root, mem, audit_log_path=self.audit, verification_public_key=self.pub_hex)
 
 
+    # -- symlink-safe write (review of PR #251) --------------------------------
+    def _plant_symlink(self, link: Path, dest: Path) -> None:
+        try:
+            os.symlink(dest, link, target_is_directory=dest.is_dir())
+        except (OSError, NotImplementedError) as exc:  # e.g. Windows without symlink privilege
+            self.skipTest(f"symlinks unavailable: {exc}")
+
+    def _symlink_attacks(self) -> None:
+        outside = self.tmp / "outside"
+        outside.mkdir()
+        victim = outside / "victim.txt"
+        victim.write_text("ORIGINAL\n", encoding="utf-8")
+        target = self.root / "app" / "notes.txt"
+        target.write_text("old\n", encoding="utf-8")
+        # 1. The temp name the previous implementation used, pre-planted as a
+        #    symlink to a file outside the root: must NOT be followed.
+        self._plant_symlink(self.root / "app" / ".notes.txt.secintel-tmp", victim)
+        fix = self._fix(content="patched\n")
+        written = self._gate().apply(fix, task_id="fix-21a",
+                                     assertion=self._assertion(fix, "fix-21a", approval_id="appr-21a-tmp-link"))
+        self.assertEqual(victim.read_text(encoding="utf-8"), "ORIGINAL\n")
+        self.assertFalse(written.is_symlink())
+        self.assertEqual(written.read_text(encoding="utf-8"), "patched\n")
+        self.assertTrue((self.root / "app" / ".notes.txt.secintel-tmp").is_symlink())  # untouched
+        self.assertEqual([p.name for p in (self.root / "app").iterdir() if p.name.endswith(".secintel-tmp")],
+                         [".notes.txt.secintel-tmp"])  # no temp file left behind
+        # 2. The target itself is a symlink to an outside file.
+        self._plant_symlink(self.root / "app" / "linked.txt", victim)
+        fix = self._fix(content="evil\n", path="app/linked.txt")
+        with self.assertRaises(RemediationDenied) as ctx:
+            self._gate().apply(fix, task_id="fix-21b",
+                               assertion=self._assertion(fix, "fix-21b", approval_id="appr-21b-target-link"))
+        self.assertEqual(ctx.exception.reason, "target_is_symlink")
+        # 3. A parent directory component is a symlink to an outside directory.
+        self._plant_symlink(self.root / "escape", outside)
+        fix = self._fix(content="evil\n", path="escape/victim.txt")
+        with self.assertRaises(RemediationDenied) as ctx:
+            self._gate().apply(fix, task_id="fix-21c",
+                               assertion=self._assertion(fix, "fix-21c", approval_id="appr-21c-parent-link"))
+        self.assertEqual(ctx.exception.reason, "parent_component_not_a_directory")
+        self.assertEqual(victim.read_text(encoding="utf-8"), "ORIGINAL\n")
+        self.assertEqual(sorted(p.name for p in outside.iterdir()), ["victim.txt"])
+        kinds = self._audit_kinds()
+        self.assertIn(("remediation.write_failed", "target_is_symlink"), kinds)
+        self.assertIn(("remediation.write_failed", "parent_component_not_a_directory"), kinds)
+        self.assertEqual(self._gate().interrupted_writes(), [])
+
+    def test_21_symlink_planted_at_temp_target_or_parent_never_escapes_root(self) -> None:
+        self._symlink_attacks()
+
+    def test_22_portable_fallback_write_path_resists_the_same_symlink_attacks(self) -> None:
+        # The Windows code path (no dir_fd), exercised on every OS.
+        with patch.object(remediation_module, "_DIR_FD_WRITES", False):
+            self._symlink_attacks()
+
+    # -- two-phase audit ----------------------------------------------------------
+    def test_23_write_intent_precedes_effect_and_interrupted_writes_are_reported(self) -> None:
+        real_append = remediation_module._AuditLog.append
+
+        def failing_on(kind_to_fail: str):
+            def _append(log, *, kind, task_id, payload):  # type: ignore[no-untyped-def]
+                if kind == kind_to_fail:
+                    raise OSError("injected audit failure")
+                return real_append(log, kind=kind, task_id=task_id, payload=payload)
+            return _append
+
+        target = self.root / "app" / "notes.txt"
+        # Intent cannot be recorded -> no write (approval stays consumed: fail-closed).
+        fix = self._fix(content="phase-one\n")
+        assertion = self._assertion(fix, "fix-23a", approval_id="appr-23a-intent")
+        with patch.object(remediation_module._AuditLog, "append", failing_on("remediation.write_intent")):
+            with self.assertRaises(OSError):
+                self._gate().apply(fix, task_id="fix-23a", assertion=assertion)
+        self.assertFalse(target.exists())
+        with self.assertRaises(RemediationDenied) as ctx:
+            self._gate().apply(fix, task_id="fix-23a", assertion=assertion)
+        self.assertEqual(ctx.exception.reason, "approval_already_consumed")
+        # Effect happens but the outcome record cannot be appended -> reported as interrupted.
+        fix = self._fix(content="phase-two\n")
+        with patch.object(remediation_module._AuditLog, "append", failing_on("remediation.applied")):
+            with self.assertRaises(OSError):
+                self._gate().apply(fix, task_id="fix-23b",
+                                   assertion=self._assertion(fix, "fix-23b", approval_id="appr-23b-outcome"))
+        self.assertEqual(target.read_text(encoding="utf-8"), "phase-two\n")
+        interrupted = self._gate().interrupted_writes()
+        self.assertEqual([i["approval_id"] for i in interrupted], ["appr-23b-outcome"])
+        self.assertEqual(interrupted[0]["payload_hash"], fix.approval_payload_hash("fix-23b"))
+        self.assertNotIn("phase-two", self.audit.read_text(encoding="utf-8"))
+
+
 class DashboardTests(unittest.TestCase):
     def test_20_dashboard_truthful_and_leak_free(self) -> None:
         tagged = _finding(path="tests/t.py", line=4, fixture_id="0123456789abcdef")
@@ -484,6 +607,20 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("ليس تكاملًا مع Hermes", html)
         self.assertIn("ليس توجيهًا بين نماذج", html)
         self.assertNotIn("$0.01", html)
+
+    def test_25_committed_snapshot_is_labelled_with_its_source(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="secintel-snapshot-") as tmp:
+            root = Path(tmp) / "repo"
+            (root / "svc").mkdir(parents=True)
+            (root / "svc" / "a.py").write_text("x = 1\n", encoding="utf-8")
+            out, dash = Path(tmp) / "b.json", Path(tmp) / "d.html"
+            label = "tree abc1234 · 2026-12-02 · NOT the current CI result"
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc = cli_main(["scan", "--root", str(root), "--out", str(out), "--dashboard", str(dash),
+                               "--snapshot-label", label])
+            self.assertEqual(rc, 0)
+            self.assertEqual(json.loads(out.read_text(encoding="utf-8"))["scan_context"]["snapshot_label"], label)
+            self.assertIn("لقطة تاريخية: " + label, dash.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

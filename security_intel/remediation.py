@@ -28,9 +28,31 @@ Checks, in order (each fails closed and is audited):
      digest-bound grant that exists only for the duration of this call;
   5. the approval is consumed single-use in the gateway's existing durable,
      crash-consistent ledger (no parallel approval store);
-  6. the file is written atomically (temp file + ``os.replace``).
+  6. a ``remediation.write_intent`` record is appended durably BEFORE the
+     effect (no intent record -> no write);
+  7. the file is written without following symlinks: every path component
+     below the root is opened ``O_NOFOLLOW`` relative to its parent directory
+     fd (POSIX), the temp file is created ``O_CREAT|O_EXCL|O_NOFOLLOW`` with an
+     unpredictable name and mode 0600, fully written and fsynced, then moved
+     over the target with ``os.replace`` relative to the same directory fd. An
+     existing target must be a regular file (a symlinked target is refused).
+     Platforms without ``dir_fd`` support (Windows) use ``tempfile.mkstemp`` in
+     the verified parent plus identity re-checks (see "Residual limits");
+  8. ``remediation.applied`` / ``remediation.write_failed`` closes the intent.
+     An intent with no closing record (crash or audit failure between 6 and 8)
+     is reported by :meth:`RemediationGate.interrupted_writes` — the file may
+     or may not have been replaced and must be checked by a human.
 
 The audit log records outcomes only (ids, digests, reasons) — never content.
+
+Residual limits (documented, not solved here):
+  * The audit chain and the L4 ledger are SHA-256 hash chains, not signatures.
+    They detect accidental or partial edits, but anyone who can rewrite the
+    whole file can recompute a consistent chain; a truncation at a record
+    boundary is likewise undetectable without an external anchor.
+  * On platforms without ``dir_fd`` (Windows) the containment re-checks narrow
+    but do not eliminate a race against a local process that can modify the
+    target directory concurrently.
 """
 
 from __future__ import annotations
@@ -43,7 +65,10 @@ import importlib.util
 import json
 import os
 import re
+import secrets
+import stat
 import sys
+import tempfile
 import threading
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -154,6 +179,14 @@ class _AuditLog:
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise RemediationDenied("audit_log_malformed") from exc
 
+    def records(self) -> list[dict[str, Any]]:
+        """Verified, decoded audit payloads (raises when the chain is broken)."""
+        rows = self._rows()
+        ok, _, _problem = verify_chain(rows)
+        if not ok:
+            raise RemediationDenied("audit_log_chain_invalid")
+        return [json.loads(row["payload_json"]) for row in rows]
+
     def verify(self) -> str:
         rows = self._rows()
         ok, _, _problem = verify_chain(rows)
@@ -179,6 +212,140 @@ class _AuditLog:
                 os.fsync(fd)
             finally:
                 os.close(fd)
+
+
+_DIR_FD_WRITES = (
+    hasattr(os, "O_NOFOLLOW")
+    and hasattr(os, "O_DIRECTORY")
+    and os.open in os.supports_dir_fd
+    and os.rename in os.supports_dir_fd  # os.replace shares renameat; not listed separately
+    and os.unlink in os.supports_dir_fd
+    and os.mkdir in os.supports_dir_fd
+    and os.stat in os.supports_dir_fd
+    and os.stat in os.supports_follow_symlinks
+)
+
+
+def _write_all(fd: int, data: bytes) -> None:
+    view = memoryview(data)
+    while view:
+        written = os.write(fd, view)
+        if written <= 0:
+            raise OSError("short write to remediation target")
+        view = view[written:]
+
+
+def _check_existing_target(st: os.stat_result | None) -> int | None:
+    """Return the mode bits to preserve; refuse anything but a regular file."""
+    if st is None:
+        return None
+    if stat.S_ISLNK(st.st_mode):
+        raise RemediationDenied("target_is_symlink")
+    if not stat.S_ISREG(st.st_mode):
+        raise RemediationDenied("target_not_regular_file")
+    return stat.S_IMODE(st.st_mode)
+
+
+def _write_contained_dirfd(root: Path, rel_parts: tuple[str, ...], data: bytes) -> None:
+    """POSIX: walk root -> parent with O_NOFOLLOW dir fds; never follows a symlink."""
+    dir_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    dfd = os.open(root, dir_flags)
+    try:
+        for part in rel_parts[:-1]:
+            try:
+                nfd = os.open(part, dir_flags, dir_fd=dfd)
+            except FileNotFoundError:
+                os.mkdir(part, 0o755, dir_fd=dfd)
+                nfd = os.open(part, dir_flags, dir_fd=dfd)
+            except OSError as exc:  # ELOOP / ENOTDIR: a symlink or file in the way
+                raise RemediationDenied("parent_component_not_a_directory") from exc
+            os.close(dfd)
+            dfd = nfd
+        name = rel_parts[-1]
+        try:
+            existing = os.stat(name, dir_fd=dfd, follow_symlinks=False)
+        except FileNotFoundError:
+            existing = None
+        mode = _check_existing_target(existing)
+        tmp_name = f".{name}.{secrets.token_hex(16)}.secintel-tmp"
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
+        fd = os.open(tmp_name, flags, 0o600, dir_fd=dfd)
+        try:
+            try:
+                _write_all(fd, data)
+                if mode is not None:
+                    os.fchmod(fd, mode)
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+            os.replace(tmp_name, name, src_dir_fd=dfd, dst_dir_fd=dfd)
+        except BaseException:
+            try:
+                os.unlink(tmp_name, dir_fd=dfd)
+            except OSError:
+                pass
+            raise
+        try:
+            os.fsync(dfd)
+        except OSError:
+            pass
+    finally:
+        os.close(dfd)
+
+
+def _write_contained_portable(root: Path, rel_parts: tuple[str, ...], data: bytes) -> None:
+    """Fallback (no dir_fd, e.g. Windows): verified parent + mkstemp + re-checks."""
+    current = root
+    for part in rel_parts[:-1]:
+        current = current / part
+        try:
+            st = os.lstat(current)
+        except FileNotFoundError:
+            os.mkdir(current, 0o755)
+            st = os.lstat(current)
+        if stat.S_ISLNK(st.st_mode) or not stat.S_ISDIR(st.st_mode):
+            raise RemediationDenied("parent_component_not_a_directory")
+    parent = current
+    if Path(os.path.realpath(parent)) != parent:
+        raise RemediationDenied("parent_not_canonical")
+    parent_id = (os.lstat(parent).st_dev, os.lstat(parent).st_ino)
+    target = parent / rel_parts[-1]
+    try:
+        existing = os.lstat(target)
+    except FileNotFoundError:
+        existing = None
+    mode = _check_existing_target(existing)
+    # mkstemp: unpredictable name, O_CREAT|O_EXCL (|O_NOFOLLOW where available), 0600, binary.
+    fd, tmp_name = tempfile.mkstemp(dir=parent, prefix=f".{rel_parts[-1]}.", suffix=".secintel-tmp")
+    tmp = Path(tmp_name)
+    try:
+        try:
+            _write_all(fd, data)
+            os.fsync(fd)
+            written_id = (os.fstat(fd).st_dev, os.fstat(fd).st_ino)
+        finally:
+            os.close(fd)
+        if mode is not None:
+            os.chmod(tmp, mode)
+        tmp_st = os.lstat(tmp)
+        if stat.S_ISLNK(tmp_st.st_mode) or (tmp_st.st_dev, tmp_st.st_ino) != written_id:
+            raise RemediationDenied("temp_file_swapped")
+        if (os.lstat(parent).st_dev, os.lstat(parent).st_ino) != parent_id:
+            raise RemediationDenied("parent_swapped")
+        os.replace(tmp, target)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def _write_contained(root: Path, rel_parts: tuple[str, ...], data: bytes) -> None:
+    if _DIR_FD_WRITES:
+        _write_contained_dirfd(root, rel_parts, data)
+    else:
+        _write_contained_portable(root, rel_parts, data)
 
 
 class RemediationGate:
@@ -220,13 +387,28 @@ class RemediationGate:
         return hashlib.sha256(bytes.fromhex(self._pubkey_hex)).hexdigest()[:16]
 
     # -- checks ----------------------------------------------------------------
-    def _target(self, fix: ProposedFix) -> Path:
-        target = (self._root / fix.path).resolve()
+    def _target(self, fix: ProposedFix) -> tuple[Path, tuple[str, ...]]:
+        """Lexically contained target: no absolute paths, ``..``, or ``.git``.
+
+        Symlinks are not resolved here on purpose: the write itself refuses to
+        follow any symlink below the root (see :func:`_write_contained`).
+        """
+        rel = Path(fix.path)
+        parts = rel.parts
+        if (
+            not parts
+            or rel.is_absolute()
+            or rel.drive
+            or any(p in ("", ".", "..") for p in parts)
+            or "\\" in fix.path
+        ):
+            raise ValueError(f"refusing to write outside the scan root: {fix.path}")
+        if any(p.lower() == ".git" for p in parts):
+            raise ValueError("refusing to write inside .git")
+        target = self._root.joinpath(*parts)
         if self._root not in target.parents:
             raise ValueError(f"refusing to write outside the scan root: {fix.path}")
-        if ".git" in target.relative_to(self._root).parts:
-            raise ValueError("refusing to write inside .git")
-        return target
+        return target, tuple(parts)
 
     def _verify_assertion(self, assertion: Any, expected_hash: str) -> str:
         """Return the approval_id when the assertion authorises this exact fix."""
@@ -262,8 +444,25 @@ class RemediationGate:
         return approval_id
 
     # -- entry point -------------------------------------------------------------
+    def interrupted_writes(self) -> list[dict[str, Any]]:
+        """Write intents with no closing ``applied`` / ``write_failed`` record.
+
+        Each entry is a write whose outcome is unknown (crash or audit failure
+        between the intent and its outcome): the target may or may not have
+        been replaced and must be checked by a human.
+        """
+        open_intents: dict[str, dict[str, Any]] = {}
+        for rec in self._audit.records():
+            body = rec.get("payload", {})
+            approval_id = body.get("approval_id")
+            if rec.get("kind") == "remediation.write_intent" and approval_id:
+                open_intents[approval_id] = body
+            elif rec.get("kind") in ("remediation.applied", "remediation.write_failed") and approval_id:
+                open_intents.pop(approval_id, None)
+        return list(open_intents.values())
+
     def apply(self, fix: ProposedFix, *, task_id: str, assertion: Mapping[str, Any] | None) -> Path:
-        target = self._target(fix)
+        target, rel_parts = self._target(fix)
         self._audit.verify()  # no trustworthy audit trail -> no write
         step = fix.step(task_id)
         payload_hash = fix.approval_payload_hash(task_id)
@@ -315,16 +514,19 @@ class RemediationGate:
         finally:
             self._gateway.revoke_operator_grant(*grant_key)
 
+        # Phase 1: durable intent BEFORE the effect. If this append fails the
+        # approval stays consumed and nothing is written (fail-closed).
+        self._audit.append(kind="remediation.write_intent", task_id=task_id, payload=record)
         try:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            tmp = target.with_name(f".{target.name}.secintel-tmp")
-            tmp.write_text(fix.new_content, encoding="utf-8")
-            os.replace(tmp, target)
-        except OSError as exc:
+            _write_contained(self._root, rel_parts, fix.new_content.encode("utf-8"))
+        except (OSError, RemediationDenied) as exc:
+            reason = exc.reason if isinstance(exc, RemediationDenied) else type(exc).__name__
             self._audit.append(
                 kind="remediation.write_failed", task_id=task_id,
-                payload={**record, "reason": type(exc).__name__},
+                payload={**record, "reason": reason},
             )
             raise
+        # Phase 2: close the intent. If this append fails, the intent stays
+        # open and interrupted_writes() reports it.
         self._audit.append(kind="remediation.applied", task_id=task_id, payload=record)
         return target

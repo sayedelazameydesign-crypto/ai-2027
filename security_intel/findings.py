@@ -42,6 +42,8 @@ from typing import Any
 from kernel2027 import canonical_json, require_safe_id, sha256_text, utc_now
 
 #: The only repository whose CI runs / reviews / commits count as evidence.
+#: Pinned: ``VerificationRecord`` does not accept a caller-supplied repository,
+#: and the URL patterns below are compiled once from this value at import time.
 DEFAULT_EVIDENCE_REPO = "sayedelazameydesign-crypto/ai-2027"
 
 
@@ -100,6 +102,10 @@ def _repo_url_patterns(repo: str) -> dict[VerificationKind, re.Pattern[str]]:
     }
 
 
+#: Evidence URL patterns for the pinned repository (not caller-configurable).
+_EVIDENCE_URL_PATTERNS = _repo_url_patterns(DEFAULT_EVIDENCE_REPO)
+
+
 def redact_match(matched: str) -> str:
     """Redact a matched span so its VALUE can never reach reports or logs."""
     if len(matched) <= 4:
@@ -122,9 +128,12 @@ class VerificationRecord:
     reference: str
     verified_by: str
     verified_at: str = field(default_factory=utc_now)
-    repo: str = DEFAULT_EVIDENCE_REPO
+    #: Not an ``__init__`` argument: evidence can only come from the pinned repo.
+    repo: str = field(default=DEFAULT_EVIDENCE_REPO, init=False)
 
     def __post_init__(self) -> None:
+        if self.repo != DEFAULT_EVIDENCE_REPO:
+            raise ValueError("VerificationRecord evidence must come from the pinned repository")
         if not isinstance(self.kind, VerificationKind):
             raise ValueError("VerificationRecord.kind must be a VerificationKind")
         if not _GITHUB_LOGIN.match(self.verified_by or ""):
@@ -140,10 +149,10 @@ class VerificationRecord:
                 raise ValueError("test reference must be 'path/test_x.py::[Class::]test_name'")
             _safe_relative(match.group("path"))
         else:
-            if _repo_url_patterns(self.repo)[self.kind].match(ref) is None:
+            if _EVIDENCE_URL_PATTERNS[self.kind].match(ref) is None:
                 raise ValueError(
                     f"{self.kind.value} reference must be a {self.kind.value} URL in "
-                    f"github.com/{self.repo}"
+                    f"github.com/{DEFAULT_EVIDENCE_REPO}"
                 )
 
     def check_against_checkout(self, repo_root: str | Path) -> None:

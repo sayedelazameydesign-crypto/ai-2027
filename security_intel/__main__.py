@@ -31,6 +31,14 @@ def main(argv: list[str] | None = None) -> int:
     p_scan.add_argument(
         "--dashboard", default=None, help="Render an Arabic-first HTML dashboard here"
     )
+    p_scan.add_argument(
+        "--snapshot-label",
+        default=None,
+        help=(
+            "Label a committed historical snapshot (e.g. source commit, date, CI run) so it "
+            "is not mistaken for the current CI result; recorded in the bundle and dashboard"
+        ),
+    )
     p_guard = sub.add_parser(
         "guard-artifacts", help="Fail if generated artifacts contain secret-shaped content"
     )
@@ -57,6 +65,8 @@ def main(argv: list[str] | None = None) -> int:
         "known_fixture_candidates": bundle.known_fixture_count(),
         "auto_rejections_applied": 0,
     }
+    if args.snapshot_label:
+        payload["scan_context"]["snapshot_label"] = args.snapshot_label
     print(
         json.dumps(
             {
@@ -81,6 +91,7 @@ def main(argv: list[str] | None = None) -> int:
                 bundle,
                 generated_note=(
                     "أُنتجت من فحص P0 المقروء فقط؛ تُحدَّث عبر سير العمل المجاني الحالي بعد المراجعة."
+                    + (f" لقطة تاريخية: {args.snapshot_label}" if args.snapshot_label else "")
                 ),
             ),
             encoding="utf-8",
