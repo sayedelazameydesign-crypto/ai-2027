@@ -211,9 +211,11 @@ def create_manus_ar_app(
 
     @core_app.get("/", response_class=HTMLResponse, include_in_schema=False)
     @core_app.get("/app", response_class=HTMLResponse, include_in_schema=False)
+    @core_app.get("/app/{subpath:path}", response_class=HTMLResponse, include_in_schema=False)
     @core_app.get("/new_chat", response_class=HTMLResponse, include_in_schema=False)
-    async def arabic_workspace_home() -> HTMLResponse:
-        """Serve the Arabic Manus.im + Kimi.ai replica workspace tailored to AI-2027."""
+    async def arabic_workspace_home(subpath: str = "") -> HTMLResponse:
+        """Serve the 1:1 Manus.im/app replica workspace (with full EN/AR + AI-2027 integration)."""
+        _ = subpath
         return _serve_arabic_ui()
 
     @core_app.get("/classic-studio", response_class=HTMLResponse, include_in_schema=False)
