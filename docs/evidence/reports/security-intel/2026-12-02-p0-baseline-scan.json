@@ -13,7 +13,7 @@
       "redacted_excerpt": "eyJhbG…(49 chars)",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:54.885442Z"
+      "created_at": "2026-12-02T21:53:17.761437Z"
     },
     {
       "finding_id": "fbe2c72cd8ea4e86",
@@ -27,7 +27,7 @@
       "redacted_excerpt": "-----B…(27 chars)",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:54.885558Z"
+      "created_at": "2026-12-02T21:53:17.761549Z"
     },
     {
       "finding_id": "79b6a26642e72686",
@@ -41,7 +41,7 @@
       "redacted_excerpt": "- name: Kernel verification regression (11) — verify=False can never be VERIFIED",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.534267Z"
+      "created_at": "2026-12-02T21:53:19.504909Z"
     },
     {
       "finding_id": "2c9077059d1fd8c5",
@@ -55,7 +55,7 @@
       "redacted_excerpt": "| `agi-system/core/kernel.py` | **D-3** لا `VERIFIED` بلا تحقق: `verify=False` تُنهي التشغيل `INCONCLUSIVE` بدل `VERIFIE",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.540075Z"
+      "created_at": "2026-12-02T21:53:19.510835Z"
     },
     {
       "finding_id": "79ccf3daa5f1c0b4",
@@ -69,7 +69,7 @@
       "redacted_excerpt": "| **السبب** | عند `KernelConfig(verify=False)` كان المسار ينتهي بـ`ExecStatus.VERIFIED` بلا تشغيل المدقّق و**بلا أي دليل",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.582391Z"
+      "created_at": "2026-12-02T21:53:19.551148Z"
     },
     {
       "finding_id": "bb1bbde5c20b501b",
@@ -83,7 +83,679 @@
       "redacted_excerpt": "const ATLAS = {\"meta\":{\"title\":\"أطلس إنجازات AI-2027\",\"subtitle\":\"كل إنجاز داخل المستودع، مُستخرَج بسحر Python من الملفا",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.604722Z"
+      "created_at": "2026-12-02T21:53:19.573282Z"
+    },
+    {
+      "finding_id": "cfa0ab31b5eea069",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 40,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"description\": \"verify=False disables certificate validation.\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591168Z"
+    },
+    {
+      "finding_id": "f4029326f201e821",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 41,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"- name: Kernel verification regression (11) — verify=False can never be VERIFIED\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591239Z"
+    },
+    {
+      "finding_id": "4293b79ca24ce8a7",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 54,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"description\": \"verify=False disables certificate validation.\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591316Z"
+    },
+    {
+      "finding_id": "d4d095624fecdf50",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 55,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"| `agi-system/core/kernel.py` | **D-3** لا `VERIFIED` بلا تحقق: `verify=False` تُنهي التشغيل `INCON",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591341Z"
+    },
+    {
+      "finding_id": "ad3b3be70c083cef",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 68,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"description\": \"verify=False disables certificate validation.\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591366Z"
+    },
+    {
+      "finding_id": "0e95ea66fabb87d7",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 69,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"| **السبب** | عند `KernelConfig(verify=False)` كان المسار ينتهي بـ`ExecStatus.VERIFIED` بلا تشغيل ا",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591385Z"
+    },
+    {
+      "finding_id": "a9b035a6ef5cb886",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 82,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"description\": \"verify=False disables certificate validation.\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591407Z"
+    },
+    {
+      "finding_id": "f5594fb8104c3a4d",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 96,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"description\": \"verify=False disables certificate validation.\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591431Z"
+    },
+    {
+      "finding_id": "43003a6dd403961a",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 97,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"s2.provider = \\\"mock\\\"; s2.verify = False\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591445Z"
+    },
+    {
+      "finding_id": "723ef30ce49d6329",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 110,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"description\": \"verify=False disables certificate validation.\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591465Z"
+    },
+    {
+      "finding_id": "e5a96e340e729d63",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 111,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"s.verify = False\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591480Z"
+    },
+    {
+      "finding_id": "5eda01281538b00b",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 124,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"description\": \"verify=False disables certificate validation.\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591499Z"
+    },
+    {
+      "finding_id": "06dc6ca111898970",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 125,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"settings.verify = False\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591512Z"
+    },
+    {
+      "finding_id": "49851a96ce44bf16",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 138,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"description\": \"verify=False disables certificate validation.\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591532Z"
+    },
+    {
+      "finding_id": "64ff073a9be1b22a",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 139,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"settings.verify = False  # the suite measures the pipeline, not the verify pass\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591544Z"
+    },
+    {
+      "finding_id": "81576f0144e1030f",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 152,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"description\": \"verify=False disables certificate validation.\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591564Z"
+    },
+    {
+      "finding_id": "73968427d8b9d6e5",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 153,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"s.verify = False\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591579Z"
+    },
+    {
+      "finding_id": "9fe0be4769bb4e81",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 166,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"description\": \"verify=False disables certificate validation.\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591599Z"
+    },
+    {
+      "finding_id": "236c8806dc44ff6f",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 167,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"s.verify = False\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591611Z"
+    },
+    {
+      "finding_id": "fed6129b81d6d912",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 180,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"description\": \"verify=False disables certificate validation.\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591631Z"
+    },
+    {
+      "finding_id": "7c75ba524ddc16a5",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 181,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"PinnedHTTPTransport(_tls_verdict(\\\"example.org\\\", 443), verify=False)\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591645Z"
+    },
+    {
+      "finding_id": "4b88adf533187b35",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 194,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"description\": \"verify=False disables certificate validation.\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591666Z"
+    },
+    {
+      "finding_id": "d86d59c3232b3465",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 195,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"\\\"\\\"\\\"Regression tests for issue #54: ``verify=False`` must never mean VERIFIED.\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591681Z"
+    },
+    {
+      "finding_id": "eec584ccff109379",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 208,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"description\": \"verify=False disables certificate validation.\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591700Z"
+    },
+    {
+      "finding_id": "5c5978b607a02184",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 209,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"* a successful action with ``KernelConfig(verify=False)`` ends as\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591714Z"
+    },
+    {
+      "finding_id": "eefe69d9cd421247",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 222,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"description\": \"verify=False disables certificate validation.\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591732Z"
+    },
+    {
+      "finding_id": "204fa34aa01f9a3b",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 223,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"kernel = self.kernel(config=KernelConfig(verify=False))\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591744Z"
+    },
+    {
+      "finding_id": "1b52de92fb3bb803",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 236,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"description\": \"verify=False disables certificate validation.\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591763Z"
+    },
+    {
+      "finding_id": "65d404b64b7e450f",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 237,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"\\\"verify=False produced VERIFIED — that is the bug in issue #54\\\",\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591777Z"
+    },
+    {
+      "finding_id": "aed9688c73f27c25",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 250,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"description\": \"verify=False disables certificate validation.\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591796Z"
+    },
+    {
+      "finding_id": "4877e9479d61a181",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 251,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"kernel = self.kernel(config=KernelConfig(verify=False))\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591808Z"
+    },
+    {
+      "finding_id": "3ed2426318c23ab5",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 264,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"description\": \"verify=False disables certificate validation.\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591832Z"
+    },
+    {
+      "finding_id": "13c7de117f8c25f3",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 265,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"kernel = self.kernel(config=KernelConfig(verify=False))\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591845Z"
+    },
+    {
+      "finding_id": "f8eb52442f201fc2",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 278,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"description\": \"verify=False disables certificate validation.\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591865Z"
+    },
+    {
+      "finding_id": "ee0ad5d8ea3d1e7a",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 279,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"kernel = self.kernel(config=KernelConfig(verify=False))\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591877Z"
+    },
+    {
+      "finding_id": "af255ac34045e88f",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 292,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"description\": \"verify=False disables certificate validation.\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591896Z"
+    },
+    {
+      "finding_id": "2b644f32b6f65639",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 293,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"kernel = self.kernel(config=KernelConfig(verify=False))\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591908Z"
+    },
+    {
+      "finding_id": "a344479142884959",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 306,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"description\": \"verify=False disables certificate validation.\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591927Z"
+    },
+    {
+      "finding_id": "f97413504114be4f",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 307,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"config=KernelConfig(verify=False),\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591940Z"
+    },
+    {
+      "finding_id": "afd46a0ec7d3ba0a",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 320,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"description\": \"verify=False disables certificate validation.\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591959Z"
+    },
+    {
+      "finding_id": "8e2a95b1c601b264",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 321,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"restarted = self.kernel(config=KernelConfig(verify=False))\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591972Z"
+    },
+    {
+      "finding_id": "d128948d0586d638",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 334,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"description\": \"verify=False disables certificate validation.\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.591991Z"
+    },
+    {
+      "finding_id": "3ed0768116fff55c",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 335,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"kernel = self.kernel(config=KernelConfig(verify=False))\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592003Z"
+    },
+    {
+      "finding_id": "06c3c160a1780da0",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 348,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"description\": \"verify=False disables certificate validation.\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592022Z"
+    },
+    {
+      "finding_id": "2fbbcd4541517283",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 349,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"\\\"verify=False disables certificate validation.\\\",\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592034Z"
+    },
+    {
+      "finding_id": "ddfa2b527ff6c5a1",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 362,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"description\": \"verify=False disables certificate validation.\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592053Z"
+    },
+    {
+      "finding_id": "99fc70e2438b2aa4",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 363,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"\\\"session = requests.post(url, data=p, verify=False)\\\\n\\\",\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592066Z"
+    },
+    {
+      "finding_id": "9137b29cc3bab50f",
+      "scanner": "code_scan",
+      "rule_id": "tls_verify_disabled",
+      "severity": 4,
+      "path": "docs/security-intel/dashboard.html",
+      "line": 34,
+      "title": "TLS verification disabled",
+      "description": "verify=False disables certificate validation.",
+      "redacted_excerpt": "<tr><td>CANDIDATE</td><td>5</td><td>secret_scan</td><td>jwt</td><td><code>projects/easy-ai/tests/test_redact.py:37</code",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.596834Z"
     },
     {
       "finding_id": "a07f89982f60fd6b",
@@ -97,7 +769,7 @@
       "redacted_excerpt": "s2.provider = \"mock\"; s2.verify = False",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.827031Z"
+      "created_at": "2026-12-02T21:53:19.789405Z"
     },
     {
       "finding_id": "eb8092607f80994c",
@@ -111,7 +783,7 @@
       "redacted_excerpt": "s.verify = False",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.827228Z"
+      "created_at": "2026-12-02T21:53:19.789586Z"
     },
     {
       "finding_id": "41d189d7f82f657e",
@@ -125,7 +797,7 @@
       "redacted_excerpt": "settings.verify = False",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.838905Z"
+      "created_at": "2026-12-02T21:53:19.800665Z"
     },
     {
       "finding_id": "6eeb3beaa429542f",
@@ -139,7 +811,7 @@
       "redacted_excerpt": "settings.verify = False  # the suite measures the pipeline, not the verify pass",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.854246Z"
+      "created_at": "2026-12-02T21:53:19.815546Z"
     },
     {
       "finding_id": "aac62b7c35c794ff",
@@ -153,7 +825,7 @@
       "redacted_excerpt": "s.verify = False",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.856434Z"
+      "created_at": "2026-12-02T21:53:19.817756Z"
     },
     {
       "finding_id": "b57464bc00dd541b",
@@ -167,7 +839,7 @@
       "redacted_excerpt": "s.verify = False",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.862997Z"
+      "created_at": "2026-12-02T21:53:19.824148Z"
     },
     {
       "finding_id": "b8ca7297b496d4f6",
@@ -181,7 +853,7 @@
       "redacted_excerpt": "PinnedHTTPTransport(_tls_verdict(\"example.org\", 443), verify=False)",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.190401Z"
+      "created_at": "2026-12-02T21:53:20.143861Z"
     },
     {
       "finding_id": "4ccaae904bd0514b",
@@ -195,7 +867,7 @@
       "redacted_excerpt": "\"\"\"Regression tests for issue #54: ``verify=False`` must never mean VERIFIED.",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.325834Z"
+      "created_at": "2026-12-02T21:53:20.277383Z"
     },
     {
       "finding_id": "34b7f5a2a996afe0",
@@ -209,7 +881,7 @@
       "redacted_excerpt": "* a successful action with ``KernelConfig(verify=False)`` ends as",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.325899Z"
+      "created_at": "2026-12-02T21:53:20.277445Z"
     },
     {
       "finding_id": "6b52ac305622911a",
@@ -223,7 +895,7 @@
       "redacted_excerpt": "kernel = self.kernel(config=KernelConfig(verify=False))",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.325982Z"
+      "created_at": "2026-12-02T21:53:20.277532Z"
     },
     {
       "finding_id": "a979a718fb83e7b1",
@@ -237,7 +909,7 @@
       "redacted_excerpt": "\"verify=False produced VERIFIED — that is the bug in issue #54\",",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.326003Z"
+      "created_at": "2026-12-02T21:53:20.277554Z"
     },
     {
       "finding_id": "e262b43f2db1039a",
@@ -251,7 +923,7 @@
       "redacted_excerpt": "kernel = self.kernel(config=KernelConfig(verify=False))",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.326020Z"
+      "created_at": "2026-12-02T21:53:20.277570Z"
     },
     {
       "finding_id": "dc2c36e698c8e11a",
@@ -265,7 +937,7 @@
       "redacted_excerpt": "kernel = self.kernel(config=KernelConfig(verify=False))",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.326040Z"
+      "created_at": "2026-12-02T21:53:20.277591Z"
     },
     {
       "finding_id": "1cd5c00c80ba2ea3",
@@ -279,7 +951,7 @@
       "redacted_excerpt": "kernel = self.kernel(config=KernelConfig(verify=False))",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.326062Z"
+      "created_at": "2026-12-02T21:53:20.277608Z"
     },
     {
       "finding_id": "259c94aa68aea13b",
@@ -293,7 +965,7 @@
       "redacted_excerpt": "kernel = self.kernel(config=KernelConfig(verify=False))",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.326079Z"
+      "created_at": "2026-12-02T21:53:20.277625Z"
     },
     {
       "finding_id": "6779577f22479b9c",
@@ -307,7 +979,7 @@
       "redacted_excerpt": "config=KernelConfig(verify=False),",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.326100Z"
+      "created_at": "2026-12-02T21:53:20.277645Z"
     },
     {
       "finding_id": "753dcfab7c6ad179",
@@ -321,7 +993,7 @@
       "redacted_excerpt": "restarted = self.kernel(config=KernelConfig(verify=False))",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.326120Z"
+      "created_at": "2026-12-02T21:53:20.277666Z"
     },
     {
       "finding_id": "84e824f5d6611435",
@@ -335,7 +1007,7 @@
       "redacted_excerpt": "kernel = self.kernel(config=KernelConfig(verify=False))",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.326164Z"
+      "created_at": "2026-12-02T21:53:20.277709Z"
     },
     {
       "finding_id": "5f6aea02edc834ae",
@@ -349,7 +1021,7 @@
       "redacted_excerpt": "\"verify=False disables certificate validation.\",",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.337074Z"
+      "created_at": "2026-12-02T21:53:20.288892Z"
     },
     {
       "finding_id": "7a73df9af438913e",
@@ -363,7 +1035,7 @@
       "redacted_excerpt": "\"session = requests.post(url, data=p, verify=False)\\n\",",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.337322Z"
+      "created_at": "2026-12-02T21:53:20.289141Z"
     },
     {
       "finding_id": "87af428bb303fd09",
@@ -377,7 +1049,7 @@
       "redacted_excerpt": "\"eval('1 + 1')\\n\",",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.562485Z"
+      "created_at": "2026-12-02T21:53:19.532327Z"
     },
     {
       "finding_id": "332d6a13c6ecc463",
@@ -391,7 +1063,1295 @@
       "redacted_excerpt": "- `schema_resilience.py` — `@tool` / `build_tool_schema` / `to_llm_tool` (PEP 563 string annotations resolved via `ast.p",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.594149Z"
+      "created_at": "2026-12-02T21:53:19.562692Z"
+    },
+    {
+      "finding_id": "02682d81541d5937",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 377,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"\\\"eval('1 + 1')\\\\n\\\",\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592088Z"
+    },
+    {
+      "finding_id": "390af69b3783a70a",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 405,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"exec(spec, namespace)  # noqa: S102 - executing the CLI under test\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592119Z"
+    },
+    {
+      "finding_id": "36c20059787007aa",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 419,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"res = eval(self.predicate, {\\\"__builtins__\\\": {}}, dict(ctx))  # noqa: S307\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592139Z"
+    },
+    {
+      "finding_id": "e11da2924ef3a865",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 433,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"\\\"    exec(compile(src,'<code_exec>','exec'),{'__name__':'__main__'})\\\\n\\\"\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592159Z"
+    },
+    {
+      "finding_id": "da46c8eda802fc3e",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 447,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"\\\"    exec(compile(src,'<code_exec>','exec'),{'__name__':'__main__'})\\\\n\\\"\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592179Z"
+    },
+    {
+      "finding_id": "3a2799d04a62bb94",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 461,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"this.#db.exec('PRAGMA busy_timeout = 5000');\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592199Z"
+    },
+    {
+      "finding_id": "f6967f8cc3a61631",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 475,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"this.#db.exec('BEGIN IMMEDIATE');\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592218Z"
+    },
+    {
+      "finding_id": "7c5d5cf32bc0207c",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 489,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"this.#db.exec('CREATE TABLE notes (id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL); PRAGM",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592238Z"
+    },
+    {
+      "finding_id": "47b8ef7e731560de",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 503,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"this.#db.exec('COMMIT');\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592282Z"
+    },
+    {
+      "finding_id": "1b9eafc18e7f8e48",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 517,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"this.#db.exec('ROLLBACK');\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592311Z"
+    },
+    {
+      "finding_id": "37e86f86cdb3458c",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 531,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"this.#db.exec('BEGIN IMMEDIATE');\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592334Z"
+    },
+    {
+      "finding_id": "7d538e6feb33e14d",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 545,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"this.#db.exec('COMMIT');\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592355Z"
+    },
+    {
+      "finding_id": "71a927668b6eb70a",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 559,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"this.#db.exec('ROLLBACK');\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592375Z"
+    },
+    {
+      "finding_id": "252bf6d70ec580dc",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 573,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"this.#db.exec('BEGIN IMMEDIATE');\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592395Z"
+    },
+    {
+      "finding_id": "3fcfa8e4b641c6b6",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 587,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"this.#db.exec('COMMIT');\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592415Z"
+    },
+    {
+      "finding_id": "8254debf9a39409c",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 601,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"this.#db.exec('ROLLBACK');\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592435Z"
+    },
+    {
+      "finding_id": "f296b321c794859b",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 615,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"forbidden = ['eval(', 'exec(', '__import__', 'os.system', 'subprocess']\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592454Z"
+    },
+    {
+      "finding_id": "b0644313cd04da6c",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 629,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"The model contract is data-only. The module never calls `eval()` or `exec()`, never executes user/m",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592475Z"
+    },
+    {
+      "finding_id": "6d57edc3425d333c",
+      "scanner": "code_scan",
+      "rule_id": "pickle_loads",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 643,
+      "title": "pickle deserialization",
+      "description": "pickle.loads can execute arbitrary code for attacker-controlled input.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"return pickle.loads(raw)\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592497Z"
+    },
+    {
+      "finding_id": "9211ddb585f73fc8",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 671,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"exec(code, env)\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592528Z"
+    },
+    {
+      "finding_id": "23ab77b6f07068ca",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 685,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"- ✅ حظر `eval()`, `exec()`, `compile()`\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592550Z"
+    },
+    {
+      "finding_id": "5f5c5c1e1df9f4f0",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 699,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"- eval(), exec(), compile()\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592570Z"
+    },
+    {
+      "finding_id": "3bc64177fd17691a",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 713,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"- ✅ حظر `eval()`, `exec()`, `compile()`\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592590Z"
+    },
+    {
+      "finding_id": "22c26cc7e8a19fd5",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 727,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"const match = /^\\\\/api\\\\/(?:v1\\\\/)?(status|ai)\\\\/?$/.exec(pathname)\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592609Z"
+    },
+    {
+      "finding_id": "03de4702cdff86ad",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 741,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"const bracketed = /^\\\\[([^\\\\]]{3,45})\\\\](?::\\\\d{1,5})?$/.exec(trimmed)\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592629Z"
+    },
+    {
+      "finding_id": "523a7ae0b366159f",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 755,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"const withPort = /^(.{3,45}):\\\\d{1,5}$/.exec(trimmed)\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592651Z"
+    },
+    {
+      "finding_id": "5de98867be1b5911",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 769,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"const position = /position (\\\\d+)/i.exec(message)?.[1]\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592671Z"
+    },
+    {
+      "finding_id": "cd7f64aa84c9c315",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 783,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"const linePosition = /line (\\\\d+) column (\\\\d+)/i.exec(message)\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592691Z"
+    },
+    {
+      "finding_id": "c7e8f41fac69094a",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 797,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"const policy = /<meta http-equiv=\\\"Content-Security-Policy\\\" content=\\\"([^\\\"]+)\\\"/.exec(html)?.[1]\"",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592712Z"
+    },
+    {
+      "finding_id": "9e75511ae5c4bb77",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 811,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"const result = await analyzeCode({ code: 'const text = \\\"var x == y; debugger; eval(z)\\\"; // var fo",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592732Z"
+    },
+    {
+      "finding_id": "b5a42e81e8ef1bd6",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 825,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"const result = await analyzeCode({ code: 'debugger; eval(\\\"x\\\"); new Function(\\\"x\\\"); try {} catch(",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592753Z"
+    },
+    {
+      "finding_id": "b7353e03be871073",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 839,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"const stepMatch = /- name: Propose routine updates[\\\\s\\\\S]*?run: \\\\|\\\\n((?: {10}.*\\\\n?)+)/.exec(wor",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592774Z"
+    },
+    {
+      "finding_id": "db2fdcc7c0695aaf",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 867,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"const match = /^diff --git a\\\\/(\\\\S+) b\\\\/(\\\\S+)$/.exec(line);\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592804Z"
+    },
+    {
+      "finding_id": "9d93be5509adf771",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 881,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"const header = /^function\\\\s+([A-Za-z0-9_$]+)\\\\s*\\\\(/.exec(lines[i]);\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592827Z"
+    },
+    {
+      "finding_id": "27b550f97aee960a",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 895,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"const match = /^([01]\\\\d|2[0-3]):([0-5]\\\\d)$/.exec(String(value || ''));\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592847Z"
+    },
+    {
+      "finding_id": "98a15693a04ef381",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 909,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"const inlineRun = /^\\\\s*(?:-\\\\s+)?run:\\\\s*(?!\\\\||>)(.+)$/.exec(line);\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592872Z"
+    },
+    {
+      "finding_id": "7e44858b275c079d",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 923,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"const runMatch = /^(\\\\s*)(?:-\\\\s+)?run:\\\\s*(\\\\||>)?\\\\s*$/.exec(line);\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592893Z"
+    },
+    {
+      "finding_id": "1fd1ff69c2dea2a9",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 937,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"const match = /^permissions:\\\\s*\\\\n((?:\\\\s+[a-z-]+:\\\\s*\\\\w+\\\\s*\\\\n)+)/m.exec(text);\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592914Z"
+    },
+    {
+      "finding_id": "7c40387b8ec78e0f",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 951,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"const pair = /^\\\\s+([a-z-]+):\\\\s*(\\\\w+)/.exec(line);\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592934Z"
+    },
+    {
+      "finding_id": "011a4e18b29e153a",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 965,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"const match = /^([A-Z][A-Z0-9_]*)=(.*)$/.exec(line.trim());\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592953Z"
+    },
+    {
+      "finding_id": "5aa24b4a0c4bee09",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 979,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"const assembly = /Assemble static site[\\\\s\\\\S]*?find _site[^\\\\n]*/.exec(pages);\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592974Z"
+    },
+    {
+      "finding_id": "cb8d867a7f9f97de",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 993,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"const date = /^\\\\| تاريخ القياس \\\\| (\\\\d{4}-\\\\d{2}-\\\\d{2}) \\\\|$/.exec(line);\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.592996Z"
+    },
+    {
+      "finding_id": "a0112c9358b86f36",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1007,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"while ((match = pattern.re.exec(line)) !== null) {\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593015Z"
+    },
+    {
+      "finding_id": "9b28da933af267ce",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1021,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"const header = /^ {2}([a-z0-9-]+):\\\\s*$/.exec(line);\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593035Z"
+    },
+    {
+      "finding_id": "3dcb5562bd202ee8",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1035,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"const block = /^permissions:\\\\n((?: {2}[a-z-]+: \\\\w+\\\\n)+)/m.exec(triage);\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593055Z"
+    },
+    {
+      "finding_id": "fb8a41ae25d0de41",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1049,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"const step = /Assemble static site[\\\\s\\\\S]*?find _site[^\\\\n]*/.exec(workflow);\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593078Z"
+    },
+    {
+      "finding_id": "b7ec5e63a956ca4e",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1063,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"const shellBlock = /const SHELL = \\\\[([\\\\s\\\\S]*?)\\\\];/.exec(sw);\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593099Z"
+    },
+    {
+      "finding_id": "10b4b355c3b31dd2",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1077,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"await window.eval(`(async () => {\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593120Z"
+    },
+    {
+      "finding_id": "a41b8baebcb62cef",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1119,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"const m = SEMVER_PATTERN.exec(version);\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593159Z"
+    },
+    {
+      "finding_id": "9e6f7bd6f95ddd03",
+      "scanner": "code_scan",
+      "rule_id": "subprocess_shell_true",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1159,
+      "title": "subprocess with shell=True",
+      "description": "shell=True enables command injection when inputs are not constant.",
+      "redacted_excerpt": "\"title\": \"subprocess with shell=True\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593197Z"
+    },
+    {
+      "finding_id": "375b31d8e1f35d57",
+      "scanner": "code_scan",
+      "rule_id": "subprocess_shell_true",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1160,
+      "title": "subprocess with shell=True",
+      "description": "shell=True enables command injection when inputs are not constant.",
+      "redacted_excerpt": "\"description\": \"shell=True enables command injection when inputs are not constant.\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593211Z"
+    },
+    {
+      "finding_id": "6837f90e8c797d23",
+      "scanner": "code_scan",
+      "rule_id": "subprocess_shell_true",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1161,
+      "title": "subprocess with shell=True",
+      "description": "shell=True enables command injection when inputs are not constant.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"shell=True,\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593223Z"
+    },
+    {
+      "finding_id": "3c7adcf85360f988",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1175,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"model.eval()\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593243Z"
+    },
+    {
+      "finding_id": "d780ff17f59e088c",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1189,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"model.eval()\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593289Z"
+    },
+    {
+      "finding_id": "18bfddc1c84c3585",
+      "scanner": "code_scan",
+      "rule_id": "pickle_loads",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1203,
+      "title": "pickle deserialization",
+      "description": "pickle.loads can execute arbitrary code for attacker-controlled input.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"self.feedback = pickle.load(f)\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593318Z"
+    },
+    {
+      "finding_id": "b617adcc67ffb068",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1217,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"self.model.eval()\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593341Z"
+    },
+    {
+      "finding_id": "1a5b36ab99d444c8",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1231,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"model.eval()\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593363Z"
+    },
+    {
+      "finding_id": "04cab7c6ec243787",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1245,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"const lang = /language-(\\\\w+)/.exec(className || \\\"\\\")?.[1] ?? \\\"\\\";\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593384Z"
+    },
+    {
+      "finding_id": "fbb8a3b10380cfe2",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1273,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"name: Real-model eval (manual, secrets-injected)\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593414Z"
+    },
+    {
+      "finding_id": "b2b789e53c85bcbb",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1287,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"* **`exec()` في العملية:** مرفوض قطعًا — لا عزل إطلاقًا، و`RLIMIT` لا ينطبق على\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593434Z"
+    },
+    {
+      "finding_id": "3edab7d879423877",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1315,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"\\\"know\\\", help=\\\"document corpus: index, search, stats, reindex, eval (ADR-0016, ADR-0022)\\\"\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593464Z"
+    },
+    {
+      "finding_id": "6a340d178b1ae009",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1329,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"exec(compile(code, \\\"<sandbox>\\\", \\\"exec\\\"), {\\\"__name__\\\": \\\"__main__\\\"})\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593484Z"
+    },
+    {
+      "finding_id": "d690f41a2e6c66b5",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1343,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"[ -z \\\"$BAD\\\" ] && ok \\\"no raw exec()/shell interpolation\\\" || miss \\\"DANGER raw exec() found: $BAD",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593504Z"
+    },
+    {
+      "finding_id": "86b68951be0caca4",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1357,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"sqlite.exec(DDL);\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593527Z"
+    },
+    {
+      "finding_id": "8b5cfb6553ef2d80",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1371,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"21. **Defaults follow the measurement.** A component that loses on the eval (the lexical reranker)\"",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593548Z"
+    },
+    {
+      "finding_id": "8bf8b4bdd43cbfde",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1385,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"annotations (via safe ``ast.parse`` with zero ``eval()``) to produce both\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593570Z"
+    },
+    {
+      "finding_id": "8833d3ec2fbdeff1",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1399,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"\\\"\\\"\\\"Resolve a PEP 563 string annotation via ``ast.parse`` without ``eval()``.\\\"\\\"\\\"\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593591Z"
+    },
+    {
+      "finding_id": "609d82d2e74e2743",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1413,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"exec(compile(src, f\\\"colab_cell_{idx}.py\\\", \\\"exec\\\"), namespace)  # noqa: S102\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593611Z"
+    },
+    {
+      "finding_id": "21090347db9dc120",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1427,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"\\\"assert eval('1+1') == 2\\\",\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593631Z"
+    },
+    {
+      "finding_id": "ac8517315d8f52a4",
+      "scanner": "code_scan",
+      "rule_id": "subprocess_shell_true",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1481,
+      "title": "subprocess with shell=True",
+      "description": "shell=True enables command injection when inputs are not constant.",
+      "redacted_excerpt": "\"title\": \"subprocess with shell=True\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593677Z"
+    },
+    {
+      "finding_id": "97ed7f2401700875",
+      "scanner": "code_scan",
+      "rule_id": "subprocess_shell_true",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1482,
+      "title": "subprocess with shell=True",
+      "description": "shell=True enables command injection when inputs are not constant.",
+      "redacted_excerpt": "\"description\": \"shell=True enables command injection when inputs are not constant.\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593691Z"
+    },
+    {
+      "finding_id": "4f7f5e5dbbd04fe5",
+      "scanner": "code_scan",
+      "rule_id": "subprocess_shell_true",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1483,
+      "title": "subprocess with shell=True",
+      "description": "shell=True enables command injection when inputs are not constant.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"self.fail(\\\"subprocess with shell=True is forbidden\\\")\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593705Z"
+    },
+    {
+      "finding_id": "e7296677cc192040",
+      "scanner": "code_scan",
+      "rule_id": "subprocess_shell_true",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1495,
+      "title": "subprocess with shell=True",
+      "description": "shell=True enables command injection when inputs are not constant.",
+      "redacted_excerpt": "\"title\": \"subprocess with shell=True\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593723Z"
+    },
+    {
+      "finding_id": "ba27a2088c556247",
+      "scanner": "code_scan",
+      "rule_id": "subprocess_shell_true",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1496,
+      "title": "subprocess with shell=True",
+      "description": "shell=True enables command injection when inputs are not constant.",
+      "redacted_excerpt": "\"description\": \"shell=True enables command injection when inputs are not constant.\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593736Z"
+    },
+    {
+      "finding_id": "b729b036e4aa42bc",
+      "scanner": "code_scan",
+      "rule_id": "subprocess_shell_true",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1497,
+      "title": "subprocess with shell=True",
+      "description": "shell=True enables command injection when inputs are not constant.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"\\\"subprocess with shell=True\\\",\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593748Z"
+    },
+    {
+      "finding_id": "b84b5f7f121ff6d9",
+      "scanner": "code_scan",
+      "rule_id": "subprocess_shell_true",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1509,
+      "title": "subprocess with shell=True",
+      "description": "shell=True enables command injection when inputs are not constant.",
+      "redacted_excerpt": "\"title\": \"subprocess with shell=True\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593766Z"
+    },
+    {
+      "finding_id": "90eb46677f4c7f3b",
+      "scanner": "code_scan",
+      "rule_id": "subprocess_shell_true",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1510,
+      "title": "subprocess with shell=True",
+      "description": "shell=True enables command injection when inputs are not constant.",
+      "redacted_excerpt": "\"description\": \"shell=True enables command injection when inputs are not constant.\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593779Z"
+    },
+    {
+      "finding_id": "b76fe4854f7d69c1",
+      "scanner": "code_scan",
+      "rule_id": "subprocess_shell_true",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1511,
+      "title": "subprocess with shell=True",
+      "description": "shell=True enables command injection when inputs are not constant.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"\\\"shell=True enables command injection when inputs are not constant.\\\",\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593792Z"
+    },
+    {
+      "finding_id": "8748a742fcde6bff",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1525,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"\\\"result = eval(user_input)\\\\n\\\"\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593811Z"
+    },
+    {
+      "finding_id": "8f1d734e86eed93e",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1539,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"(root / \\\"src\\\" / \\\"m.py\\\").write_text(\\\"x = eval('2+2')\\\\n\\\", encoding=\\\"utf-8\\\")\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593832Z"
+    },
+    {
+      "finding_id": "2de063f63b1abdd3",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1553,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"await db.exec(`\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593852Z"
+    },
+    {
+      "finding_id": "ebafd44fe77d953a",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1567,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"await db.exec(await Deno.readTextFile(new URL(file, import.meta.url)));\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593872Z"
+    },
+    {
+      "finding_id": "a9ebd1fa1108cbdb",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1581,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"await db.exec(`\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593891Z"
+    },
+    {
+      "finding_id": "cbea72e8f6cdf2c5",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1595,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"await db.exec(\\\"begin\\\");\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593911Z"
+    },
+    {
+      "finding_id": "535b0ccb7394421f",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1609,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"await db.exec(\\\"rollback\\\");\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593930Z"
+    },
+    {
+      "finding_id": "f0e835df0a596d61",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1623,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"await db.exec(\\\"begin\\\");\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593949Z"
+    },
+    {
+      "finding_id": "4d865a7152cc7d68",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1637,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"await db.exec(`set local role ${role}; select public.celia_memory_apply('[]'::jsonb, '{}'::integer[",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593969Z"
+    },
+    {
+      "finding_id": "26f3662e6df50440",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1651,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"await db.exec(\\\"rollback\\\");\",",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.593988Z"
+    },
+    {
+      "finding_id": "f4a0bc8e4fa31dd2",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+      "line": 1665,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "\"redacted_excerpt\": \"await db.exec(\\\"begin; set local role service_role; select public.celia_memory_apply('[]'::jsonb, '",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.594008Z"
+    },
+    {
+      "finding_id": "4b3b442c192b0350",
+      "scanner": "code_scan",
+      "rule_id": "eval_or_exec",
+      "severity": 3,
+      "path": "docs/security-intel/dashboard.html",
+      "line": 34,
+      "title": "eval/exec usage",
+      "description": "Dynamic evaluation construct found; verify input provenance independently.",
+      "redacted_excerpt": "<tr><td>CANDIDATE</td><td>5</td><td>secret_scan</td><td>jwt</td><td><code>projects/easy-ai/tests/test_redact.py:37</code",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.596734Z"
+    },
+    {
+      "finding_id": "c43a757fdefa9e26",
+      "scanner": "code_scan",
+      "rule_id": "pickle_loads",
+      "severity": 3,
+      "path": "docs/security-intel/dashboard.html",
+      "line": 34,
+      "title": "pickle deserialization",
+      "description": "pickle.loads can execute arbitrary code for attacker-controlled input.",
+      "redacted_excerpt": "<tr><td>CANDIDATE</td><td>5</td><td>secret_scan</td><td>jwt</td><td><code>projects/easy-ai/tests/test_redact.py:37</code",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.596779Z"
+    },
+    {
+      "finding_id": "63dc92192b9a8841",
+      "scanner": "code_scan",
+      "rule_id": "subprocess_shell_true",
+      "severity": 3,
+      "path": "docs/security-intel/dashboard.html",
+      "line": 34,
+      "title": "subprocess with shell=True",
+      "description": "shell=True enables command injection when inputs are not constant.",
+      "redacted_excerpt": "<tr><td>CANDIDATE</td><td>5</td><td>secret_scan</td><td>jwt</td><td><code>projects/easy-ai/tests/test_redact.py:37</code",
+      "status": "CANDIDATE",
+      "verification_ref": null,
+      "created_at": "2026-12-02T21:53:19.596810Z"
     },
     {
       "finding_id": "5e089e63d4b0c894",
@@ -405,7 +2365,7 @@
       "redacted_excerpt": "exec(spec, namespace)  # noqa: S102 - executing the CLI under test",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.645450Z"
+      "created_at": "2026-12-02T21:53:19.617846Z"
     },
     {
       "finding_id": "e79bca43604a7f38",
@@ -419,7 +2379,7 @@
       "redacted_excerpt": "res = eval(self.predicate, {\"__builtins__\": {}}, dict(ctx))  # noqa: S307",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.654963Z"
+      "created_at": "2026-12-02T21:53:19.627267Z"
     },
     {
       "finding_id": "75b5a3bb16c53afb",
@@ -433,7 +2393,7 @@
       "redacted_excerpt": "\"    exec(compile(src,'<code_exec>','exec'),{'__name__':'__main__'})\\n\"",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.699192Z"
+      "created_at": "2026-12-02T21:53:19.670492Z"
     },
     {
       "finding_id": "d052233ae1fb8c75",
@@ -447,7 +2407,7 @@
       "redacted_excerpt": "\"    exec(compile(src,'<code_exec>','exec'),{'__name__':'__main__'})\\n\"",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.699508Z"
+      "created_at": "2026-12-02T21:53:19.670824Z"
     },
     {
       "finding_id": "8c5717b7680b6864",
@@ -461,7 +2421,7 @@
       "redacted_excerpt": "this.#db.exec('PRAGMA busy_timeout = 5000');",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.754795Z"
+      "created_at": "2026-12-02T21:53:19.723642Z"
     },
     {
       "finding_id": "abbb41bdfafaa570",
@@ -475,7 +2435,7 @@
       "redacted_excerpt": "this.#db.exec('BEGIN IMMEDIATE');",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.754875Z"
+      "created_at": "2026-12-02T21:53:19.723703Z"
     },
     {
       "finding_id": "05007ff60914c835",
@@ -489,7 +2449,7 @@
       "redacted_excerpt": "this.#db.exec('CREATE TABLE notes (id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL); PRAGMA user_version = 1');",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.754903Z"
+      "created_at": "2026-12-02T21:53:19.723730Z"
     },
     {
       "finding_id": "e01a92fda6834d0a",
@@ -503,7 +2463,7 @@
       "redacted_excerpt": "this.#db.exec('COMMIT');",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.754925Z"
+      "created_at": "2026-12-02T21:53:19.723749Z"
     },
     {
       "finding_id": "0da31d142612a0a0",
@@ -517,7 +2477,7 @@
       "redacted_excerpt": "this.#db.exec('ROLLBACK');",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.754941Z"
+      "created_at": "2026-12-02T21:53:19.723764Z"
     },
     {
       "finding_id": "84b012a6869f2ac1",
@@ -531,7 +2491,7 @@
       "redacted_excerpt": "this.#db.exec('BEGIN IMMEDIATE');",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.754960Z"
+      "created_at": "2026-12-02T21:53:19.723783Z"
     },
     {
       "finding_id": "62f69c4e4c941945",
@@ -545,7 +2505,7 @@
       "redacted_excerpt": "this.#db.exec('COMMIT');",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.754977Z"
+      "created_at": "2026-12-02T21:53:19.723800Z"
     },
     {
       "finding_id": "8f638f5746527e23",
@@ -559,7 +2519,7 @@
       "redacted_excerpt": "this.#db.exec('ROLLBACK');",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.754992Z"
+      "created_at": "2026-12-02T21:53:19.723813Z"
     },
     {
       "finding_id": "ec812955e8c75502",
@@ -573,7 +2533,7 @@
       "redacted_excerpt": "this.#db.exec('BEGIN IMMEDIATE');",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.755026Z"
+      "created_at": "2026-12-02T21:53:19.723845Z"
     },
     {
       "finding_id": "d428ecdd57be1c7f",
@@ -587,7 +2547,7 @@
       "redacted_excerpt": "this.#db.exec('COMMIT');",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.755046Z"
+      "created_at": "2026-12-02T21:53:19.723862Z"
     },
     {
       "finding_id": "8c1435ecc41ad022",
@@ -601,7 +2561,7 @@
       "redacted_excerpt": "this.#db.exec('ROLLBACK');",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.755110Z"
+      "created_at": "2026-12-02T21:53:19.723875Z"
     },
     {
       "finding_id": "ac2e281f16b94e3a",
@@ -615,7 +2575,7 @@
       "redacted_excerpt": "forbidden = ['eval(', 'exec(', '__import__', 'os.system', 'subprocess']",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.767706Z"
+      "created_at": "2026-12-02T21:53:19.735817Z"
     },
     {
       "finding_id": "ca146d59a172365a",
@@ -629,7 +2589,7 @@
       "redacted_excerpt": "The model contract is data-only. The module never calls `eval()` or `exec()`, never executes user/model-generated code, ",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.780068Z"
+      "created_at": "2026-12-02T21:53:19.747682Z"
     },
     {
       "finding_id": "fe7cc676af4ed4e9",
@@ -643,7 +2603,7 @@
       "redacted_excerpt": "return pickle.loads(raw)",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.850409Z"
+      "created_at": "2026-12-02T21:53:19.811816Z"
     },
     {
       "finding_id": "fac62cbf921549fe",
@@ -657,7 +2617,7 @@
       "redacted_excerpt": "test-k…(41 chars)",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:54.250406Z"
+      "created_at": "2026-12-02T21:53:17.083496Z"
     },
     {
       "finding_id": "e9f0de4df89f5a21",
@@ -671,7 +2631,7 @@
       "redacted_excerpt": "exec(code, env)",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.917208Z"
+      "created_at": "2026-12-02T21:53:19.875676Z"
     },
     {
       "finding_id": "17bc905a5da28b0a",
@@ -685,7 +2645,7 @@
       "redacted_excerpt": "- ✅ حظر `eval()`, `exec()`, `compile()`",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.927640Z"
+      "created_at": "2026-12-02T21:53:19.885652Z"
     },
     {
       "finding_id": "b1c9611248c50150",
@@ -699,7 +2659,7 @@
       "redacted_excerpt": "- eval(), exec(), compile()",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.928468Z"
+      "created_at": "2026-12-02T21:53:19.886460Z"
     },
     {
       "finding_id": "deda28b20dc93e18",
@@ -713,7 +2673,7 @@
       "redacted_excerpt": "- ✅ حظر `eval()`, `exec()`, `compile()`",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.929504Z"
+      "created_at": "2026-12-02T21:53:19.887532Z"
     },
     {
       "finding_id": "f1f8b36ec0d8de7c",
@@ -727,7 +2687,7 @@
       "redacted_excerpt": "const match = /^\\/api\\/(?:v1\\/)?(status|ai)\\/?$/.exec(pathname)",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.938603Z"
+      "created_at": "2026-12-02T21:53:19.896316Z"
     },
     {
       "finding_id": "b6786a31e72dc760",
@@ -741,7 +2701,7 @@
       "redacted_excerpt": "const bracketed = /^\\[([^\\]]{3,45})\\](?::\\d{1,5})?$/.exec(trimmed)",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.938914Z"
+      "created_at": "2026-12-02T21:53:19.896607Z"
     },
     {
       "finding_id": "86613a1053e7a00e",
@@ -755,7 +2715,7 @@
       "redacted_excerpt": "const withPort = /^(.{3,45}):\\d{1,5}$/.exec(trimmed)",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.938942Z"
+      "created_at": "2026-12-02T21:53:19.896633Z"
     },
     {
       "finding_id": "acff42282e7f9d22",
@@ -769,7 +2729,7 @@
       "redacted_excerpt": "const position = /position (\\d+)/i.exec(message)?.[1]",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.940741Z"
+      "created_at": "2026-12-02T21:53:19.898345Z"
     },
     {
       "finding_id": "98fd0a3d75731d90",
@@ -783,7 +2743,7 @@
       "redacted_excerpt": "const linePosition = /line (\\d+) column (\\d+)/i.exec(message)",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.940774Z"
+      "created_at": "2026-12-02T21:53:19.898376Z"
     },
     {
       "finding_id": "744c421f5ebf2a20",
@@ -797,7 +2757,7 @@
       "redacted_excerpt": "const policy = /<meta http-equiv=\"Content-Security-Policy\" content=\"([^\"]+)\"/.exec(html)?.[1]",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.946940Z"
+      "created_at": "2026-12-02T21:53:19.904154Z"
     },
     {
       "finding_id": "989aa7aa9c3af73f",
@@ -811,7 +2771,7 @@
       "redacted_excerpt": "const result = await analyzeCode({ code: 'const text = \"var x == y; debugger; eval(z)\"; // var foo == bar', language: 'j",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.947148Z"
+      "created_at": "2026-12-02T21:53:19.904362Z"
     },
     {
       "finding_id": "f94cf287268844e3",
@@ -825,7 +2785,7 @@
       "redacted_excerpt": "const result = await analyzeCode({ code: 'debugger; eval(\"x\"); new Function(\"x\"); try {} catch(e) {}', language: 'javasc",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.947173Z"
+      "created_at": "2026-12-02T21:53:19.904394Z"
     },
     {
       "finding_id": "97b39ce09c934e4e",
@@ -839,7 +2799,7 @@
       "redacted_excerpt": "const stepMatch = /- name: Propose routine updates[\\s\\S]*?run: \\|\\n((?: {10}.*\\n?)+)/.exec(workflowYaml)",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.947690Z"
+      "created_at": "2026-12-02T21:53:19.904863Z"
     },
     {
       "finding_id": "6e8f86860d1a6c72",
@@ -853,7 +2813,7 @@
       "redacted_excerpt": "gsk_te…(34 chars)",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:54.657246Z"
+      "created_at": "2026-12-02T21:53:17.505547Z"
     },
     {
       "finding_id": "24b63ff1e1705ee4",
@@ -867,7 +2827,7 @@
       "redacted_excerpt": "const match = /^diff --git a\\/(\\S+) b\\/(\\S+)$/.exec(line);",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.979333Z"
+      "created_at": "2026-12-02T21:53:19.936778Z"
     },
     {
       "finding_id": "a0954e8f524468f3",
@@ -881,7 +2841,7 @@
       "redacted_excerpt": "const header = /^function\\s+([A-Za-z0-9_$]+)\\s*\\(/.exec(lines[i]);",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.981945Z"
+      "created_at": "2026-12-02T21:53:19.939841Z"
     },
     {
       "finding_id": "3040460a0c4e9306",
@@ -895,7 +2855,7 @@
       "redacted_excerpt": "const match = /^([01]\\d|2[0-3]):([0-5]\\d)$/.exec(String(value || ''));",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.982477Z"
+      "created_at": "2026-12-02T21:53:19.940563Z"
     },
     {
       "finding_id": "082a07499e015084",
@@ -909,7 +2869,7 @@
       "redacted_excerpt": "const inlineRun = /^\\s*(?:-\\s+)?run:\\s*(?!\\||>)(.+)$/.exec(line);",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.983785Z"
+      "created_at": "2026-12-02T21:53:19.941822Z"
     },
     {
       "finding_id": "63c1f5b4c7b349cd",
@@ -923,7 +2883,7 @@
       "redacted_excerpt": "const runMatch = /^(\\s*)(?:-\\s+)?run:\\s*(\\||>)?\\s*$/.exec(line);",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.983822Z"
+      "created_at": "2026-12-02T21:53:19.941869Z"
     },
     {
       "finding_id": "8f3891432637d0d9",
@@ -937,7 +2897,7 @@
       "redacted_excerpt": "const match = /^permissions:\\s*\\n((?:\\s+[a-z-]+:\\s*\\w+\\s*\\n)+)/m.exec(text);",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.983873Z"
+      "created_at": "2026-12-02T21:53:19.941919Z"
     },
     {
       "finding_id": "e3db4653676dd6b3",
@@ -951,7 +2911,7 @@
       "redacted_excerpt": "const pair = /^\\s+([a-z-]+):\\s*(\\w+)/.exec(line);",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.983892Z"
+      "created_at": "2026-12-02T21:53:19.941937Z"
     },
     {
       "finding_id": "32883d2b75c0cf1f",
@@ -965,7 +2925,7 @@
       "redacted_excerpt": "const match = /^([A-Z][A-Z0-9_]*)=(.*)$/.exec(line.trim());",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.984001Z"
+      "created_at": "2026-12-02T21:53:19.942043Z"
     },
     {
       "finding_id": "80393b9787d5416b",
@@ -979,7 +2939,7 @@
       "redacted_excerpt": "const assembly = /Assemble static site[\\s\\S]*?find _site[^\\n]*/.exec(pages);",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.984177Z"
+      "created_at": "2026-12-02T21:53:19.942218Z"
     },
     {
       "finding_id": "9b964c5394fc317e",
@@ -993,7 +2953,7 @@
       "redacted_excerpt": "const date = /^\\| تاريخ القياس \\| (\\d{4}-\\d{2}-\\d{2}) \\|$/.exec(line);",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.988952Z"
+      "created_at": "2026-12-02T21:53:19.946916Z"
     },
     {
       "finding_id": "4c6987aff61c3570",
@@ -1007,7 +2967,7 @@
       "redacted_excerpt": "while ((match = pattern.re.exec(line)) !== null) {",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.989589Z"
+      "created_at": "2026-12-02T21:53:19.947561Z"
     },
     {
       "finding_id": "1faa9aa4ca581414",
@@ -1021,7 +2981,7 @@
       "redacted_excerpt": "const header = /^ {2}([a-z0-9-]+):\\s*$/.exec(line);",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.990121Z"
+      "created_at": "2026-12-02T21:53:19.948073Z"
     },
     {
       "finding_id": "733709c8067d327d",
@@ -1035,7 +2995,7 @@
       "redacted_excerpt": "const block = /^permissions:\\n((?: {2}[a-z-]+: \\w+\\n)+)/m.exec(triage);",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.990287Z"
+      "created_at": "2026-12-02T21:53:19.948233Z"
     },
     {
       "finding_id": "db78bf84066cf22c",
@@ -1049,7 +3009,7 @@
       "redacted_excerpt": "const step = /Assemble static site[\\s\\S]*?find _site[^\\n]*/.exec(workflow);",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.995515Z"
+      "created_at": "2026-12-02T21:53:19.953387Z"
     },
     {
       "finding_id": "f51d71d01e7be473",
@@ -1063,7 +3023,7 @@
       "redacted_excerpt": "const shellBlock = /const SHELL = \\[([\\s\\S]*?)\\];/.exec(sw);",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.995988Z"
+      "created_at": "2026-12-02T21:53:19.953813Z"
     },
     {
       "finding_id": "36e0f7bb733f6bc9",
@@ -1077,7 +3037,7 @@
       "redacted_excerpt": "await window.eval(`(async () => {",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.997537Z"
+      "created_at": "2026-12-02T21:53:19.955396Z"
     },
     {
       "finding_id": "393c7bf7ccc68160",
@@ -1091,7 +3051,7 @@
       "redacted_excerpt": "export class SQLiteApprovalStore implements ApprovalStore{private db:Database.Database;constructor(path=':memory:'){this",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.007053Z"
+      "created_at": "2026-12-02T21:53:19.964484Z"
     },
     {
       "finding_id": "5417dd141a26e2d2",
@@ -1105,7 +3065,7 @@
       "redacted_excerpt": "ci-onl…(35 chars)",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:54.921006Z"
+      "created_at": "2026-12-02T21:53:17.799469Z"
     },
     {
       "finding_id": "d3f361c17d438d43",
@@ -1119,7 +3079,7 @@
       "redacted_excerpt": "const m = SEMVER_PATTERN.exec(version);",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.025074Z"
+      "created_at": "2026-12-02T21:53:19.981965Z"
     },
     {
       "finding_id": "6b46960d656a3754",
@@ -1133,7 +3093,7 @@
       "redacted_excerpt": "fixtur…(29 chars)",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:55.013106Z"
+      "created_at": "2026-12-02T21:53:17.897639Z"
     },
     {
       "finding_id": "485c2f4696c31fe7",
@@ -1147,7 +3107,7 @@
       "redacted_excerpt": "fixtur…(29 chars)",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:55.013192Z"
+      "created_at": "2026-12-02T21:53:17.897737Z"
     },
     {
       "finding_id": "60bc5e2e2e885b50",
@@ -1161,7 +3121,7 @@
       "redacted_excerpt": "shell=True,",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.068482Z"
+      "created_at": "2026-12-02T21:53:20.024738Z"
     },
     {
       "finding_id": "6af30ac91b5dd88d",
@@ -1175,7 +3135,7 @@
       "redacted_excerpt": "model.eval()",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.069818Z"
+      "created_at": "2026-12-02T21:53:20.026612Z"
     },
     {
       "finding_id": "5963e82e10d18a28",
@@ -1189,7 +3149,7 @@
       "redacted_excerpt": "model.eval()",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.071902Z"
+      "created_at": "2026-12-02T21:53:20.029782Z"
     },
     {
       "finding_id": "bf2f10d77d6d85ea",
@@ -1203,7 +3163,7 @@
       "redacted_excerpt": "self.feedback = pickle.load(f)",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.077696Z"
+      "created_at": "2026-12-02T21:53:20.035481Z"
     },
     {
       "finding_id": "198cba01f49315a4",
@@ -1217,7 +3177,7 @@
       "redacted_excerpt": "self.model.eval()",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.079507Z"
+      "created_at": "2026-12-02T21:53:20.037172Z"
     },
     {
       "finding_id": "d30dfc1d55c68577",
@@ -1231,7 +3191,7 @@
       "redacted_excerpt": "model.eval()",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.080937Z"
+      "created_at": "2026-12-02T21:53:20.038590Z"
     },
     {
       "finding_id": "f3040a7ec077fa94",
@@ -1245,7 +3205,7 @@
       "redacted_excerpt": "const lang = /language-(\\w+)/.exec(className || \"\")?.[1] ?? \"\";",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.088421Z"
+      "created_at": "2026-12-02T21:53:20.045719Z"
     },
     {
       "finding_id": "b7b367c24100af58",
@@ -1259,7 +3219,7 @@
       "redacted_excerpt": "sk-SEC…(25 chars)",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:55.298760Z"
+      "created_at": "2026-12-02T21:53:18.195890Z"
     },
     {
       "finding_id": "ff35cbde39dcf4e1",
@@ -1273,7 +3233,7 @@
       "redacted_excerpt": "name: Real-model eval (manual, secrets-injected)",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.105771Z"
+      "created_at": "2026-12-02T21:53:20.062137Z"
     },
     {
       "finding_id": "716ed47e5aa0db13",
@@ -1287,7 +3247,7 @@
       "redacted_excerpt": "* **`exec()` في العملية:** مرفوض قطعًا — لا عزل إطلاقًا، و`RLIMIT` لا ينطبق على",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.108250Z"
+      "created_at": "2026-12-02T21:53:20.064532Z"
     },
     {
       "finding_id": "0ea15066ef25da4f",
@@ -1301,7 +3261,7 @@
       "redacted_excerpt": "my_sec…(29 chars)",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:55.346053Z"
+      "created_at": "2026-12-02T21:53:18.243800Z"
     },
     {
       "finding_id": "6a079f13e5ffa16e",
@@ -1315,7 +3275,7 @@
       "redacted_excerpt": "\"know\", help=\"document corpus: index, search, stats, reindex, eval (ADR-0016, ADR-0022)\"",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.149199Z"
+      "created_at": "2026-12-02T21:53:20.103921Z"
     },
     {
       "finding_id": "1430dcb0ede35135",
@@ -1329,7 +3289,7 @@
       "redacted_excerpt": "exec(compile(code, \"<sandbox>\", \"exec\"), {\"__name__\": \"__main__\"})",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.157284Z"
+      "created_at": "2026-12-02T21:53:20.111765Z"
     },
     {
       "finding_id": "a0762a91db9ac6e6",
@@ -1343,7 +3303,7 @@
       "redacted_excerpt": "[ -z \"$BAD\" ] && ok \"no raw exec()/shell interpolation\" || miss \"DANGER raw exec() found: $BAD\"",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.203345Z"
+      "created_at": "2026-12-02T21:53:20.156105Z"
     },
     {
       "finding_id": "43491134b7174b94",
@@ -1357,7 +3317,7 @@
       "redacted_excerpt": "sqlite.exec(DDL);",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.205865Z"
+      "created_at": "2026-12-02T21:53:20.158472Z"
     },
     {
       "finding_id": "c60f482c650478ab",
@@ -1371,7 +3331,7 @@
       "redacted_excerpt": "21. **Defaults follow the measurement.** A component that loses on the eval (the lexical reranker)",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.227975Z"
+      "created_at": "2026-12-02T21:53:20.179397Z"
     },
     {
       "finding_id": "5f7005edd72e8e88",
@@ -1385,7 +3345,7 @@
       "redacted_excerpt": "annotations (via safe ``ast.parse`` with zero ``eval()``) to produce both",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.269403Z"
+      "created_at": "2026-12-02T21:53:20.219155Z"
     },
     {
       "finding_id": "b6c60cf098068029",
@@ -1399,7 +3359,7 @@
       "redacted_excerpt": "\"\"\"Resolve a PEP 563 string annotation via ``ast.parse`` without ``eval()``.\"\"\"",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.269534Z"
+      "created_at": "2026-12-02T21:53:20.219309Z"
     },
     {
       "finding_id": "9460b6d7b891de19",
@@ -1413,7 +3373,7 @@
       "redacted_excerpt": "exec(compile(src, f\"colab_cell_{idx}.py\", \"exec\"), namespace)  # noqa: S102",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.281482Z"
+      "created_at": "2026-12-02T21:53:20.231137Z"
     },
     {
       "finding_id": "c3df056c9ee7fec1",
@@ -1427,7 +3387,7 @@
       "redacted_excerpt": "\"assert eval('1+1') == 2\",",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.292216Z"
+      "created_at": "2026-12-02T21:53:20.242695Z"
     },
     {
       "finding_id": "8c414724a9eeffb7",
@@ -1441,7 +3401,7 @@
       "redacted_excerpt": "CANARY…(27 chars)",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.317020Z"
+      "created_at": "2026-12-02T21:53:19.283904Z"
     },
     {
       "finding_id": "78ca0ec0e1aac5fc",
@@ -1455,7 +3415,7 @@
       "redacted_excerpt": "CANARY…(31 chars)",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.317124Z"
+      "created_at": "2026-12-02T21:53:19.284014Z"
     },
     {
       "finding_id": "b81f4b34f3e0069d",
@@ -1469,7 +3429,7 @@
       "redacted_excerpt": "rnd_CA…(30 chars)",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:56.317144Z"
+      "created_at": "2026-12-02T21:53:19.284035Z"
     },
     {
       "finding_id": "f1f6d90b7c33de70",
@@ -1483,7 +3443,7 @@
       "redacted_excerpt": "self.fail(\"subprocess with shell=True is forbidden\")",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.331693Z"
+      "created_at": "2026-12-02T21:53:20.283348Z"
     },
     {
       "finding_id": "f28a7182328ca27b",
@@ -1497,7 +3457,7 @@
       "redacted_excerpt": "\"subprocess with shell=True\",",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.337003Z"
+      "created_at": "2026-12-02T21:53:20.288813Z"
     },
     {
       "finding_id": "bf8435bf759fd5d9",
@@ -1511,7 +3471,7 @@
       "redacted_excerpt": "\"shell=True enables command injection when inputs are not constant.\",",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.337047Z"
+      "created_at": "2026-12-02T21:53:20.288865Z"
     },
     {
       "finding_id": "f4c2ad70097e7280",
@@ -1525,7 +3485,7 @@
       "redacted_excerpt": "\"result = eval(user_input)\\n\"",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.337303Z"
+      "created_at": "2026-12-02T21:53:20.289119Z"
     },
     {
       "finding_id": "419446d173c8d6d7",
@@ -1539,7 +3499,7 @@
       "redacted_excerpt": "(root / \"src\" / \"m.py\").write_text(\"x = eval('2+2')\\n\", encoding=\"utf-8\")",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.337398Z"
+      "created_at": "2026-12-02T21:53:20.289217Z"
     },
     {
       "finding_id": "f9dcf410989a24c9",
@@ -1553,7 +3513,7 @@
       "redacted_excerpt": "await db.exec(`",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.342714Z"
+      "created_at": "2026-12-02T21:53:20.294603Z"
     },
     {
       "finding_id": "ddb33b8f82897f66",
@@ -1567,7 +3527,7 @@
       "redacted_excerpt": "await db.exec(await Deno.readTextFile(new URL(file, import.meta.url)));",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.342770Z"
+      "created_at": "2026-12-02T21:53:20.294668Z"
     },
     {
       "finding_id": "9ae3d55bf82b539d",
@@ -1581,7 +3541,7 @@
       "redacted_excerpt": "await db.exec(`",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.342793Z"
+      "created_at": "2026-12-02T21:53:20.294693Z"
     },
     {
       "finding_id": "0cf34a31188421ec",
@@ -1595,7 +3555,7 @@
       "redacted_excerpt": "await db.exec(\"begin\");",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.342830Z"
+      "created_at": "2026-12-02T21:53:20.294730Z"
     },
     {
       "finding_id": "6358bbc0bc21ddd6",
@@ -1609,7 +3569,7 @@
       "redacted_excerpt": "await db.exec(\"rollback\");",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.342850Z"
+      "created_at": "2026-12-02T21:53:20.294752Z"
     },
     {
       "finding_id": "e2b8a896f00c621e",
@@ -1623,7 +3583,7 @@
       "redacted_excerpt": "await db.exec(\"begin\");",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.342881Z"
+      "created_at": "2026-12-02T21:53:20.294786Z"
     },
     {
       "finding_id": "7cc0a7fdaeb528e2",
@@ -1637,7 +3597,7 @@
       "redacted_excerpt": "await db.exec(`set local role ${role}; select public.celia_memory_apply('[]'::jsonb, '{}'::integer[]);`);",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.342894Z"
+      "created_at": "2026-12-02T21:53:20.294800Z"
     },
     {
       "finding_id": "6e5c7233f148c279",
@@ -1651,7 +3611,7 @@
       "redacted_excerpt": "await db.exec(\"rollback\");",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.342908Z"
+      "created_at": "2026-12-02T21:53:20.294815Z"
     },
     {
       "finding_id": "6087a42af9e09d50",
@@ -1665,13 +3625,13 @@
       "redacted_excerpt": "await db.exec(\"begin; set local role service_role; select public.celia_memory_apply('[]'::jsonb, '{}'::integer[]); commi",
       "status": "CANDIDATE",
       "verification_ref": null,
-      "created_at": "2026-12-02T21:47:57.342923Z"
+      "created_at": "2026-12-02T21:53:20.294829Z"
     }
   ],
   "count_by_status": {
-    "CANDIDATE": 119
+    "CANDIDATE": 259
   },
-  "bundle_sha256": "9f45efe2788814017f92c9b125fa0622dc28ab43fa2580592141b7ad84380fe7",
+  "bundle_sha256": "2d3546fd4f1a3d9e995a915d3085cb88839385cceac9703b43dad5c6ea4baba5",
   "scan_context": {
     "mode": "P0 read-only heuristic scan",
     "cost_usd": 0.0,

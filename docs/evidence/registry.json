@@ -1409,6 +1409,60 @@
       "limitations": [
         "47 of the 48 archived projects are NOT live executed services in this repository; 23 lack upstream LICENSE files; audit.py --fast skips subprocess probe for agi-system (use full audit.py --skip-egress for 1 PROVEN)."
       ]
+    },
+    {
+      "id": "CAP-SEC-INTEL-001",
+      "name": "Security Intelligence P0 — read-only heuristic scan with honest candidate lifecycle",
+      "subsystem": "security_intel",
+      "summary": "Zero-dependency read-only scanners (secret shapes via the authoritative scripts/secret_scan.py engine, dangerous constructs, workflow permission blocks) with a CANDIDATE-only lifecycle, digest-sealed bundles, zero-cost routing, and approval-gated remediation reusing PermissionGateway.",
+      "implementation_status": "IMPLEMENTED",
+      "proof_level": "RUNTIME",
+      "claim_status": "PROVEN",
+      "source": {
+        "branch": "main",
+        "paths": [
+          "security_intel/findings.py",
+          "security_intel/scanners.py",
+          "security_intel/model_routing.py",
+          "security_intel/hermes_adapter.py",
+          "security_intel/remediation.py",
+          "security_intel/dashboard.py",
+          "security_intel/test_security_intel.py",
+          ".github/workflows/security-intel.yml"
+        ],
+        "watched_paths": [
+          "security_intel"
+        ],
+        "pull_request": 250
+      },
+      "verification": {
+        "verification_check_id": "CHK-SEC-INTEL-2027",
+        "verified_commit_sha": "9f8cec6769173d1bb67afb9a7e8d412dc6a8e779",
+        "workflow_run_id": "46978973732",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46978973732",
+        "run_head_sha": "9f8cec6769173d1bb67afb9a7e8d412dc6a8e779",
+        "result": "passed",
+        "test_count": 11,
+        "verified_at": "2026-12-02",
+        "evidence_artifact_path": "docs/evidence/reports/security-intel/2026-12-02-p0-evidence.json",
+        "evidence_artifact_sha256": "4178e79f2484b6ae1b6b3e70cb6fe08309b006e592153850f7ca6eeeefda316b"
+      },
+      "test_environment": {
+        "surface": "github_actions_ubuntu_plus_local_sandbox",
+        "bind_address": "127.0.0.1",
+        "runtime": "python-3.11",
+        "network_scope": "loopback_only"
+      },
+      "freshness_policy": {
+        "mode": "RUNTIME_COUPLED",
+        "max_age_days": 14,
+        "requires_zero_code_drift": true
+      },
+      "limitations": [
+        "All findings are CANDIDATE heuristics; independent verification is required before any CONFIRMED claim.",
+        "Remediation apply() is inert without a digest-bound human OperatorGrant; no auto-apply path exists.",
+        "Secret-pattern coverage is owned by scripts/secret_scan.py; this package adds no patterns of its own."
+      ]
     }
   ]
 }
