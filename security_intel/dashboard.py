@@ -1,8 +1,10 @@
 """Arabic-first truthful dashboard rendering for a FindingsBundle.
 
-The dashboard states clearly that every item is a CANDIDATE heuristic until an
-independent verification reference exists. It never renders finding excerpts
-that could contain secret-shaped content beyond the redacted form.
+The dashboard states clearly that every item is a CANDIDATE heuristic until a
+structured verification record exists. It renders only what the Finding model
+holds: secret findings carry the engine's masked form, dangerous-construct
+findings carry no source excerpt at all. Known test fixtures are shown as a
+separate tag (exact line fingerprint), never as rejections.
 """
 
 from __future__ import annotations
@@ -27,7 +29,8 @@ def render_dashboard(bundle: FindingsBundle, *, generated_note: str = "") -> str
             f"<td>{escape(f.rule_id)}</td>"
             f'<td><code>{escape(f.path)}:{f.line}</code></td>'
             f"<td>{escape(f.title)}</td>"
-            f"<td>{escape(f.redacted_excerpt)}</td>"
+            f"<td>{escape(f.redacted_excerpt) or '—'}</td>"
+            f"<td>{'تجهيز اختبار معروف ' + escape(f.fixture_id) if f.fixture_id else ''}</td>"
             "</tr>"
         )
     sev_summary = " · ".join(f"L{sev}×{n}" for sev, n in sorted(by_severity.items(), reverse=True))
@@ -55,8 +58,9 @@ def render_dashboard(bundle: FindingsBundle, *, generated_note: str = "") -> str
 <body>
 <h1>AI-2027 Security Intelligence — لوحة الفحص الأمني</h1>
 <p>كل نتائج هذه اللوحة <strong>مرشّحة استدلالية (CANDIDATE)</strong> ولا تُعد ثغرة مثبتة
-إلا بعد تحقق مستقل مرجعي (اختبار أو مراجعة بشرية موثقة). لا تحتوي اللوحة على أي قيمة سر؛
-المطابقات الشبيهة بالأسرار تُعرض مُطمَعة فقط.</p>
+إلا بسجل تحقق منظَّم يشير إلى دليل قابل للفحص (اختبار في المستودع، أو تشغيل CI، أو مراجعة PR، أو التزام).
+لا تحتوي اللوحة على أي قيمة سر: المطابقات الشبيهة بالأسرار تُعرض مُقنَّعة من المحرك المعتمد، ونتائج الأنماط الخطرة
+لا تتضمن أي مقتطف من الشيفرة.</p>
 {note}
 <div class="summary">
   <div class="card"><strong>الإجمالي:</strong> {total}</div>
@@ -64,16 +68,17 @@ def render_dashboard(bundle: FindingsBundle, *, generated_note: str = "") -> str
   <div class="card"><strong>مؤكدة:</strong> {counts.get("CONFIRMED", 0)}</div>
   <div class="card"><strong>مرفوضة (بعد تحقق):</strong> {counts.get("REJECTED", 0)}</div>
   <div class="card"><strong>مُعالجة:</strong> {counts.get("REMEDIATED", 0)}</div>
+  <div class="card"><strong>تجهيزات اختبار معروفة (ما زالت مرشّحة):</strong> {bundle.known_fixture_count()}</div>
   <div class="card"><strong>حسب الخطورة:</strong> {escape(sev_summary)}</div>
 </div>
 <table>
-<thead><tr><th>الحالة</th><th>الخطورة</th><th>الفاحص</th><th>القاعدة</th><th>الموقع</th><th>العنوان</th><th>مقتطف مطمَع</th></tr></thead>
+<thead><tr><th>الحالة</th><th>الخطورة</th><th>الفاحص</th><th>القاعدة</th><th>الموقع</th><th>العنوان</th><th>قيمة مُقنَّعة</th><th>وسم</th></tr></thead>
 <tbody>
 {"".join(rows)}
 </tbody>
 </table>
-<p>التكلفة: $0 — فاحصات محلية بدون شبكة، وبيئة التنفيذ والموافقات من البنية القائمة
-(<code>celia_runtime.PermissionGateway</code> وسجل الأدلة) دون أي ازدواجية.</p>
+<p>التكلفة: $0 — فاحصات محلية استدلالية بدون شبكة وبدون أي نموذج ذكاء اصطناعي. المنسّق محلي
+(ليس تكاملًا مع Hermes)، والتوجيه جدول محلي للفاحصات (ليس توجيهًا بين نماذج).</p>
 </body>
 </html>
 """

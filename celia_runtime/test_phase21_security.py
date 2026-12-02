@@ -29,11 +29,13 @@ import tempfile
 import threading
 from typing import Any
 import unittest
+from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from celia_runtime.permissions import _LEDGER_GENESIS, _ledger_record  # noqa: E402
 from celia_runtime import (  # noqa: E402
     AstSafetyGate,
     AutonomousScout,
@@ -710,7 +712,10 @@ class Phase21AdversarialSecurityTests(unittest.TestCase):
             )
             custom_denial = gw_custom.evaluate(task_id="t1", step=downgraded_custom)
             self.assertFalse(custom_denial.approved)
-            self.assertIn("digest mismatch", custom_denial.note)
+            # An operation outside the reviewed policy table is denied outright
+            # (fail-closed) — before any grant or digest is even considered.
+            self.assertIn("unknown operation", custom_denial.note)
+            self.assertFalse(gw_custom.evaluate(task_id="t1", step=s_custom).approved)
 
             # Attack J: trusted floors. A plan author cannot sneak a known
             # sensitive operation through an auto-allow tier by declaring a low
@@ -876,7 +881,7 @@ class Phase21AdversarialSecurityTests(unittest.TestCase):
 
             # (b) A pre-existing loose (0644) ledger is hardened on first write.
             loose = tmp_dir / "loose.log"
-            loose.write_text("preexisting-consumed-key\n", encoding="utf-8")
+            loose.write_bytes(_ledger_record("celia_runtime.l4:preexisting", _LEDGER_GENESIS)[1])
             loose.chmod(0o644)
             gw_loose = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=loose)
             gw_loose.register_privileged_grant(
@@ -900,17 +905,20 @@ class Phase21AdversarialSecurityTests(unittest.TestCase):
             self.assertTrue(gw_loose.evaluate(task_id="t1", step=s2).approved)
             self.assertEqual(stat.S_IMODE(loose.stat().st_mode) & 0o077, 0)
 
-            # (c) Malformed lines are fail-safe: they only ever block MORE keys.
+            # (c) Malformed / legacy / tampered content is NOT trusted: the
+            # ledger is marked unvalidated and Level 4 is disabled (fail-closed).
             malformed = tmp_dir / "malformed.log"
             malformed.write_text("not-a-real-key\n\n<<<tampered>>>\n", encoding="utf-8")
             gw_mal = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=malformed)
-            self.assertIn("<<<tampered>>>", gw_mal._consumed_effect_keys)  # noqa: SLF001
+            self.assertFalse(gw_mal.replay_ledger_status()["integrity_ok"])
+            self.assertEqual(gw_mal.replay_ledger_status()["consumed_entries_loaded"], 0)
 
-            # (d) Truncated tail only unblocks what was lost; surviving lines still block.
+            # (d) A truncated final record (no trailing newline) disables L4.
             trunc = tmp_dir / "truncated.log"
-            trunc.write_text("kept-key\n", encoding="utf-8")
+            full = _ledger_record("celia_runtime.l4:kept", _LEDGER_GENESIS)[1]
+            trunc.write_bytes(full[:-7])
             gw_trunc = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=trunc)
-            self.assertIn("kept-key", gw_trunc._consumed_effect_keys)  # noqa: SLF001
+            self.assertFalse(gw_trunc.replay_ledger_status()["integrity_ok"])
 
             # (e) Fail-closed construction: silent in-memory mode is an explicit
             # opt-out only; the default refuses to run unprotected.
@@ -920,6 +928,237 @@ class Phase21AdversarialSecurityTests(unittest.TestCase):
                 auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=None, durable_required=False
             )
             self.assertIsNone(gw_mem.replay_ledger_path)
+
+
+
+class L4LedgerCrashConsistencyTests(unittest.TestCase):
+    """Injected-failure + tamper proofs for the hash-chained L4 replay ledger.
+
+    Invariants under test:
+      * a key is never consumed in memory unless its full record is durable;
+      * any append failure disables L4 for the rest of the process;
+      * a truncated / malformed / tampered / externally-modified ledger
+        disables L4 (fail-closed) instead of being partially trusted;
+      * unknown operations are denied regardless of declared level or grants.
+    """
+
+    def _step(self, step_id: str = "s_l4") -> TaskStep:
+        return TaskStep(
+            step_id, EnvironmentKind.LINUX, "install_pkg",
+            required_level=PermissionLevel.PRIVILEGED_OPS,
+            params={"package": "requests", "version": "2.31.0"},
+        )
+
+    def _gateway(self, ledger: Path, step: TaskStep, nonce: str = "nonce-crash-0001") -> PermissionGateway:
+        gw = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=ledger)
+        gw.register_privileged_grant(
+            PrivilegedGrant(
+                task_id="t1", step_id=step.step_id, environment=step.environment,
+                operation=step.operation, approver="sayed", reason="crash-consistency probe",
+                nonce=nonce, request_digest=compute_request_digest("t1", step),
+            )
+        )
+        return gw
+
+    def _assert_unavailable(self, decision: Any) -> None:
+        self.assertFalse(decision.approved)
+        self.assertIn("ledger unavailable or failed validation", decision.note)
+
+    def test_01_directory_creation_failure_consumes_nothing(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="celia-l4-mkdir-") as tmp:
+            ledger = Path(tmp) / "nested" / "ledger.log"
+            step = self._step()
+            gw = self._gateway(ledger, step)
+            with patch.object(Path, "mkdir", side_effect=OSError("injected mkdir failure")):
+                self._assert_unavailable(gw.evaluate(task_id="t1", step=step))
+            self.assertEqual(gw.replay_ledger_status()["consumed_entries_loaded"], 0)
+            self.assertFalse(gw.replay_ledger_status()["integrity_ok"])
+            # Fail-closed for the rest of the process, even once mkdir works again.
+            self._assert_unavailable(gw.evaluate(task_id="t1", step=step))
+            # Restart: nothing was recorded and nothing executed, so the
+            # untouched approval is usable exactly once.
+            gw2 = self._gateway(ledger, step)
+            self.assertTrue(gw2.evaluate(task_id="t1", step=step).approved)
+            self.assertFalse(self._gateway(ledger, step).evaluate(task_id="t1", step=step).approved)
+
+    def test_02_open_failure_consumes_nothing(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="celia-l4-open-") as tmp:
+            ledger = Path(tmp) / "ledger.log"
+            step = self._step()
+            gw = self._gateway(ledger, step)
+            real_open = os.open
+
+            def failing_open(path: Any, *args: Any, **kwargs: Any) -> int:
+                if Path(path) == ledger:
+                    raise PermissionError("injected open failure")
+                return real_open(path, *args, **kwargs)
+
+            with patch("celia_runtime.permissions.os.open", side_effect=failing_open):
+                self._assert_unavailable(gw.evaluate(task_id="t1", step=step))
+            self.assertEqual(gw.replay_ledger_status()["consumed_entries_loaded"], 0)
+            self.assertFalse(ledger.exists())
+
+    def test_03_short_writes_are_retried_to_a_complete_record(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="celia-l4-shortok-") as tmp:
+            ledger = Path(tmp) / "ledger.log"
+            step = self._step()
+            gw = self._gateway(ledger, step)
+            real_write = os.write
+            calls: list[int] = []
+
+            def dribble(fd: int, data: Any) -> int:
+                calls.append(len(data))
+                return real_write(fd, bytes(data[:7]))  # at most 7 bytes per call
+
+            with patch("celia_runtime.permissions.os.write", side_effect=dribble):
+                self.assertTrue(gw.evaluate(task_id="t1", step=step).approved)
+            self.assertGreater(len(calls), 3, msg="short writes must be retried")
+            restarted = self._gateway(ledger, step)
+            self.assertTrue(restarted.replay_ledger_status()["integrity_ok"])
+            replay = restarted.evaluate(task_id="t1", step=step)
+            self.assertFalse(replay.approved)
+            self.assertIn("replay blocked", replay.note)
+
+    def test_04_short_write_then_crash_leaves_detectable_partial_record(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="celia-l4-short-") as tmp:
+            ledger = Path(tmp) / "ledger.log"
+            step = self._step()
+            gw = self._gateway(ledger, step)
+            real_write = os.write
+            state = {"n": 0}
+
+            def partial_then_fail(fd: int, data: Any) -> int:
+                state["n"] += 1
+                if state["n"] == 1:
+                    return real_write(fd, bytes(data[:20]))
+                raise OSError("injected failure after partial write")
+
+            with patch("celia_runtime.permissions.os.write", side_effect=partial_then_fail):
+                self._assert_unavailable(gw.evaluate(task_id="t1", step=step))
+            self.assertEqual(gw.replay_ledger_status()["consumed_entries_loaded"], 0)
+            self.assertEqual(len(ledger.read_bytes()), 20)
+            # Restart: the incomplete final record is detected; L4 stays closed.
+            restarted = self._gateway(ledger, step)
+            self.assertFalse(restarted.replay_ledger_status()["integrity_ok"])
+            self._assert_unavailable(restarted.evaluate(task_id="t1", step=step))
+
+    def test_05_fsync_failure_is_not_consumption_and_disables_l4(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="celia-l4-fsync-") as tmp:
+            ledger = Path(tmp) / "ledger.log"
+            step = self._step()
+            gw = self._gateway(ledger, step)
+            with patch("celia_runtime.permissions.os.fsync", side_effect=OSError("injected fsync failure")):
+                self._assert_unavailable(gw.evaluate(task_id="t1", step=step))
+            self.assertEqual(gw.replay_ledger_status()["consumed_entries_loaded"], 0)
+            self._assert_unavailable(gw.evaluate(task_id="t1", step=step))
+            # The bytes may still have reached the file. On restart a complete
+            # record is honoured conservatively (approval burnt, never executed).
+            restarted = self._gateway(ledger, step)
+            self.assertTrue(restarted.replay_ledger_status()["integrity_ok"])
+            self.assertFalse(restarted.evaluate(task_id="t1", step=step).approved)
+
+    def test_06_real_process_crash_mid_append_fails_closed_after_restart(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="celia-l4-crash-") as tmp:
+            tmp_dir = Path(tmp)
+            ledger = tmp_dir / "ledger.log"
+            # Seed one valid consumed record first so the crash hits record #2.
+            first = self._step("s_first")
+            self.assertTrue(self._gateway(ledger, first).evaluate(task_id="t1", step=first).approved)
+            child = tmp_dir / "crash_child.py"
+            child.write_text(
+                "\n".join([
+                    "import os, sys",
+                    "from pathlib import Path",
+                    "sys.path.insert(0, sys.argv[2])",
+                    "from celia_runtime import (EnvironmentKind, PermissionGateway, PermissionLevel,",
+                    "    PrivilegedGrant, TaskStep, compute_request_digest)",
+                    "import celia_runtime.permissions as perms",
+                    "step = TaskStep('s_crash', EnvironmentKind.LINUX, 'install_pkg',",
+                    "    required_level=PermissionLevel.PRIVILEGED_OPS, params={'package': 'x'})",
+                    "gw = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=Path(sys.argv[1]))",
+                    "gw.register_privileged_grant(PrivilegedGrant(task_id='t1', step_id='s_crash',",
+                    "    environment=step.environment, operation=step.operation, approver='sayed',",
+                    "    reason='crash probe', nonce='nonce-crash-0002',",
+                    "    request_digest=compute_request_digest('t1', step)))",
+                    "real_write = os.write",
+                    "def crash_write(fd, data):",
+                    "    real_write(fd, bytes(data[:33]))",
+                    "    os._exit(17)  # simulated power loss / SIGKILL mid-append",
+                    "perms.os.write = crash_write",
+                    "gw.evaluate(task_id='t1', step=step)",
+                    "print('unreachable')",
+                ]),
+                encoding="utf-8",
+            )
+            env = dict(os.environ)
+            env.pop("PYTHONPATH", None)
+            proc = subprocess.run(
+                [sys.executable, str(child), str(ledger), str(REPO_ROOT)],
+                capture_output=True, encoding="utf-8", errors="replace", env=env, timeout=120,
+            )
+            self.assertEqual(proc.returncode, 17, msg=proc.stdout + proc.stderr)
+            self.assertNotIn("unreachable", proc.stdout)
+            self.assertFalse(ledger.read_bytes().endswith(b"\n"))
+            restarted = self._gateway(ledger, self._step("s_other"), nonce="nonce-crash-0003")
+            self.assertFalse(restarted.replay_ledger_status()["integrity_ok"])
+            self._assert_unavailable(restarted.evaluate(task_id="t1", step=self._step("s_other")))
+
+    def test_07_tampered_ledgers_are_detected(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="celia-l4-tamper-") as tmp:
+            tmp_dir = Path(tmp)
+            ledger = tmp_dir / "ledger.log"
+            for i in range(3):
+                step = self._step(f"s_t{i}")
+                self.assertTrue(
+                    self._gateway(ledger, step, nonce=f"nonce-tamper-{i:04d}").evaluate(task_id="t1", step=step).approved
+                )
+            lines = ledger.read_bytes().splitlines(keepends=True)
+            self.assertEqual(len(lines), 3)
+            variants = {
+                "deleted_middle": lines[0] + lines[2],
+                "reordered": lines[1] + lines[0] + lines[2],
+                "edited_key": lines[0] + lines[1].replace(b"celia_runtime.l4:", b"celia_runtime.l4:0", 1) + lines[2],
+                "legacy_bare_key": b"celia_runtime.l4:deadbeef\n",
+                "blank_line": lines[0] + b"\n" + lines[1],
+                "invalid_utf8": lines[0] + b"\xff\xfe\n",
+            }
+            for name, payload in variants.items():
+                with self.subTest(variant=name):
+                    target = tmp_dir / f"{name}.log"
+                    target.write_bytes(payload)
+                    gw = self._gateway(target, self._step("s_new"))
+                    self.assertFalse(gw.replay_ledger_status()["integrity_ok"])
+                    self._assert_unavailable(gw.evaluate(task_id="t1", step=self._step("s_new")))
+            # Intact ledger still validates.
+            self.assertTrue(self._gateway(ledger, self._step("s_new")).replay_ledger_status()["integrity_ok"])
+
+    def test_08_external_modification_after_load_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="celia-l4-ext-") as tmp:
+            ledger = Path(tmp) / "ledger.log"
+            step = self._step()
+            gw = self._gateway(ledger, step)
+            # Another writer (e.g. a second process) appends after validation.
+            other = self._step("s_other")
+            self.assertTrue(self._gateway(ledger, other, nonce="nonce-ext-0001").evaluate(task_id="t1", step=other).approved)
+            self._assert_unavailable(gw.evaluate(task_id="t1", step=step))
+            self.assertEqual(len(ledger.read_bytes().splitlines()), 1)
+
+    def test_09_unknown_operations_fail_closed(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="celia-unknown-op-") as tmp:
+            gw = PermissionGateway(auto_ceiling=PermissionLevel.SANDBOX_EXEC, replay_ledger_path=Path(tmp) / "l.log")
+            unknown = TaskStep("s_u", EnvironmentKind.LINUX, "drop_database",
+                               required_level=PermissionLevel.READ_ONLY, params={})
+            gw.register_operator_grant(OperatorGrant(
+                task_id="t1", step_id="s_u", operation="drop_database", approver="sayed",
+                granted=True, request_digest=compute_request_digest("t1", unknown),
+            ))
+            denial = gw.evaluate(task_id="t1", step=unknown)
+            self.assertFalse(denial.approved)
+            self.assertIn("unknown operation", denial.note)
+            self.assertNotIn("drop_database", denial.note)
+            # Known READ_ONLY operations still auto-allow under the ceiling.
+            known = TaskStep("s_k", EnvironmentKind.LINUX, "inspect")
+            self.assertTrue(gw.evaluate(task_id="t1", step=known).approved)
 
 
 if __name__ == "__main__":

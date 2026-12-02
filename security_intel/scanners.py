@@ -6,6 +6,14 @@ Honesty rules enforced here:
     engine (``scripts/secret_scan.py``): one pattern bank, one allowlist, one
     masking policy — no duplication. Its masked output is mapped into the
     unified Finding model; full values never surface.
+  * The dangerous-construct scanner stores NO source excerpt at all. A matched
+    line can carry a credential on the same line as a dynamic-evaluation call
+    or a disabled-TLS-verification flag; persisting even a truncated copy would publish it in the
+    JSON bundle, the HTML dashboard and the CI artifact. Location (path:line),
+    rule id and description are enough to triage.
+  * Known test fixtures are identified by an exact per-line fingerprint
+    (:mod:`security_intel.known_fixtures`), computed in memory only; they keep
+    CANDIDATE status and are merely tagged.
   * Filesystem access is read-only, size-capped, and skips VCS/dependency and
     binary directories.
 """
@@ -21,6 +29,7 @@ from typing import Any, Iterator
 
 from . import _kernel_path as _bootstrap_kernel  # noqa: F401
 from .findings import FindingsBundle, Finding, Severity
+from .known_fixtures import match_fixture
 
 SKIP_DIRS = {
     ".git", "node_modules", ".venv", "venv", "__pycache__", ".mypy_cache",
@@ -128,7 +137,10 @@ class SecretPatternScanner:
             except OSError:
                 continue
             rel = path.relative_to(root).as_posix()
+            lines = text.splitlines()
             for engine_finding in engine.scan_text(text, rel):
+                line_no = max(engine_finding.line, 1)
+                line_text = lines[line_no - 1] if line_no <= len(lines) else ""
                 bundle.add(
                     Finding(
                         scanner=self.scanner_id,
@@ -137,7 +149,7 @@ class SecretPatternScanner:
                             engine_finding.severity, Severity.MEDIUM
                         ),
                         path=rel,
-                        line=max(engine_finding.line, 1),
+                        line=line_no,
                         title=f"Secret-shape candidate: {engine_finding.rule}",
                         description=(
                             "Matched by the repository's authoritative secret-scan "
@@ -145,6 +157,7 @@ class SecretPatternScanner:
                             "before treating as a real exposure."
                         ),
                         redacted_excerpt=engine_finding.masked,
+                        fixture_id=match_fixture(engine_finding.rule, rel, line_text),
                     )
                 )
         return bundle
@@ -176,7 +189,10 @@ class DangerousPatternScanner:
                             line=line_no,
                             title=rule.title,
                             description=rule.description,
-                            redacted_excerpt=line.strip()[:120],
+                            # Deliberately empty: raw source lines are never
+                            # persisted (they may hold a secret on the same line).
+                            redacted_excerpt="",
+                            fixture_id=match_fixture(rule.rule_id, rel, line),
                         )
                     )
         return bundle

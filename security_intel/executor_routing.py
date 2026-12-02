@@ -1,10 +1,14 @@
-"""Zero-cost model routing for security tasks (P0/P1).
+"""Local task -> executor routing for security tasks (P0/P1).
 
-P0/P1 run on LOCAL heuristic scanners only — no network calls, no provider
-spend. The router exists so later phases can plug CELIA's existing
-``ZeroCostProviderSpec``/``ZeroCostSynthesizerRouter`` (free-host verified,
-budget-enforced) WITHOUT changing callers, and so any attempt to introduce a
-paid or network route fails loudly.
+What this is: a static table that maps a security task type to the LOCAL
+in-repo executor (a heuristic scanner class, or a marker) that handles it.
+
+What this is NOT: it is not LLM / AI model routing. No model is selected, no
+provider is called, no network is used, and nothing is spent. If a future
+phase adds model-backed analysis it must plug into CELIA's existing
+``ZeroCostProviderSpec`` / ``ZeroCostSynthesizerRouter`` (free-host verified,
+budget-enforced); until then any attempt to declare a paid or network route
+fails loudly here.
 """
 
 from __future__ import annotations
@@ -43,15 +47,18 @@ class RouteDecision:
             )
 
 
-class ZeroCostModelRouter:
-    """Routes security task types to local executors; refuses paid/network routes."""
+class LocalExecutorRouter:
+    """Maps security task types to local in-repo executors; refuses paid/network routes.
+
+    Not an LLM/model router — see the module docstring.
+    """
 
     LOCAL_EXECUTORS = {
         SecurityTaskType.SECRET_SCAN: "security_intel.scanners.SecretPatternScanner",
         SecurityTaskType.CODE_SCAN: "security_intel.scanners.DangerousPatternScanner",
         SecurityTaskType.WORKFLOW_SCAN: "security_intel.scanners.WorkflowPermissionScanner",
-        SecurityTaskType.VERIFY_FINDING: "independent_verification_required",
-        SecurityTaskType.DRAFT_REMEDIATION: "security_intel.remediation.RemediationGate",
+        SecurityTaskType.VERIFY_FINDING: "manual:independent_verification_required",
+        SecurityTaskType.DRAFT_REMEDIATION: "security_intel.remediation.RemediationGate (passkey-signed approval required)",
     }
 
     def route(self, task_type: SecurityTaskType, *, environ: dict[str, str] | None = None) -> RouteDecision:

@@ -2,9 +2,11 @@
 #
 # Runs the zero-dependency security_intel package (which delegates secret
 # scanning to the existing scripts/secret_scan.py engine) on every PR touching
-# it, uploads the findings bundle as an artifact, and runs its hermetic unit
-# suite. This workflow is NEW: it does not modify any existing workflow, so it
-# cannot break existing checks. It never publishes findings content beyond the
+# it, runs its hermetic unit suite, guards the generated artifacts with the same
+# secret engine, and only then uploads the findings bundle as an artifact.
+# All findings are heuristic CANDIDATES, not verified vulnerabilities. This
+# workflow is additive: it does not modify any existing workflow, so it cannot
+# break existing checks. It never publishes findings content beyond the
 # masked/redacted form and never runs anything networked or paid.
 
 name: Security Intelligence P0 Scanner
@@ -15,12 +17,18 @@ on:
     paths:
       - "security_intel/**"
       - "scripts/secret_scan.py"
+      - "celia_runtime/permissions.py"
+      - "src/executors/**"
+      - "kernel-2027/**"
       - ".github/workflows/security-intel.yml"
   pull_request:
     branches: [main]
     paths:
       - "security_intel/**"
       - "scripts/secret_scan.py"
+      - "celia_runtime/permissions.py"
+      - "src/executors/**"
+      - "kernel-2027/**"
       - ".github/workflows/security-intel.yml"
   workflow_dispatch:
 
@@ -67,13 +75,25 @@ jobs:
               "cost_usd": 0,
               "network": False,
           }, indent=2))
-          # Fail the job if any finding ever claims to be CONFIRMED without a
-          # verification reference — the model itself forbids it, this is a
-          # belt-and-braces artifact-level check.
+          # Belt-and-braces artifact-level checks (the model already forbids these):
+          #  * a non-CANDIDATE finding must carry a structured verification record;
+          #  * a CANDIDATE must carry none (no auto-rejections);
+          #  * dangerous-construct findings carry no source excerpt at all.
           for f in payload["findings"]:
-              if f["status"] in ("CONFIRMED", "REJECTED", "REMEDIATED"):
-                  assert f.get("verification_ref"), f
+              if f["status"] == "CANDIDATE":
+                  assert f.get("verification") is None, f["finding_id"]
+              else:
+                  v = f.get("verification") or {}
+                  assert v.get("kind") and v.get("reference"), f["finding_id"]
+              if f["scanner"] == "code_scan":
+                  assert f["redacted_excerpt"] == "", f["finding_id"]
+          assert payload["scan_context"]["auto_rejections_applied"] == 0
           PY
+
+      - name: Guard artifacts against secret-shaped content before upload
+        run: |
+          python3 -m security_intel guard-artifacts \
+            security-intel-p0-bundle.json security-intel-dashboard.html
 
       - name: Upload P0 findings bundle (masked only)
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6

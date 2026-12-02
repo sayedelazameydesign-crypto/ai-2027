@@ -420,7 +420,8 @@ def _cmd_authority(ledger_path: str | None, as_json: bool) -> int:
     # from that dict is treated as sensitive data by CodeQL
     # (py/clear-text-logging-of-sensitive-data) and must never reach stdout.
     operation_floor_summary_view = {
-        "summary_by_level": {"PRIVILEGED_OPS": 2, "APPROVED_WRITE": 1, "SANDBOX_EXEC": 3},
+        "summary_by_level": {"PRIVILEGED_OPS": 2, "APPROVED_WRITE": 2, "SANDBOX_EXEC": 4, "READ_ONLY": 3},
+        "unknown_operations": "مرفوضة تلقائيًا حتى تُسجَّل لها سياسة دنيا مراجَعة (fail-closed)",
         "names_source": "celia_runtime/permissions.py (الجدول الثابت لحدود العمليات الدنيا)",
         "names_note": "أسماء العمليات المفلترة لا تُطبع لأن بعضها يحوي أسماء تشبه معرفات الأسرار",
     }

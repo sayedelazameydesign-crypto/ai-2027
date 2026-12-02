@@ -2,79 +2,170 @@
 """Hermetic tests for AI-2027 Security Intelligence P0/P1 ($0, offline).
 
 Gates:
-  1. Finding lifecycle honesty (no CONFIRMED/REJECTED without verification_ref)
-  2. Bundle digest determinism + tamper evidence + dedupe
-  3. Secret scanner redaction (full matched values NEVER leave the scanner)
-  4. Dangerous-pattern scanner candidate production
-  5. Workflow permissions scanner
-  6. Zero-cost routing (paid/network routes refused; budget enforced)
-  7. Hermes adapter: read-only plan executes; writes refused without a grant
-  8. RemediationGate: apply requires a digest-bound human grant (fail-closed)
-  9. Digest binding: post-approval content change voids the approval
- 10. Dashboard truthfulness (Arabic-first, no secret values, counts correct)
+  A. Finding lifecycle: free text is refused; only structured, checkable
+     evidence (repo test node / CI run / PR review / commit URL) can move a
+     finding; illegal transitions are refused; test evidence must exist.
+  B. Scanner redaction, adversarial: a fake secret on the SAME line as eval()
+     / verify=False / shell=True never reaches the findings JSON, the rendered
+     dashboard, CLI stdout, or the workflow artifact guard.
+  C. Known fixtures: exact per-line fingerprints; a real secret next to a
+     canary (same file, same rule) stays an untagged CANDIDATE; nothing is
+     auto-rejected; registry entries are not stale.
+  D. Local executor routing is zero-cost and is not model routing.
+  E. Local coordinator: read-only plan; writes refused without approval.
+  F. RemediationGate: writes only with a valid ADR-0006 passkey-signed
+     assertion bound to the exact fix; single-use across restart; every
+     outcome audited in a hash-chained log; tampered audit -> no write.
+  G. Dashboard truthfulness.
 """
 
 from __future__ import annotations
 
+import base64
+import contextlib
+import hashlib
+import io
 import json
 import sys
 import tempfile
-from pathlib import Path
 import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from celia_runtime import (  # noqa: E402
-    PermissionGateway,
-    PermissionLevel,
-)
+from celia_runtime import PermissionGateway, PermissionLevel  # noqa: E402
 from security_intel import (  # noqa: E402
+    REMEDIATION_ACTION,
     DangerousPatternScanner,
     Finding,
     FindingStatus,
     FindingsBundle,
-    HermesSecurityAdapter,
+    LocalExecutorRouter,
+    LocalSecurityCoordinator,
     ProposedFix,
+    RemediationDenied,
     RemediationGate,
     RouteDecision,
     SecurityTaskType,
     SecretPatternScanner,
     Severity,
+    VerificationKind,
+    VerificationRecord,
     WorkflowPermissionScanner,
     render_dashboard,
     run_full_scan,
 )
-from security_intel.model_routing import ZeroCostModelRouter  # noqa: E402
+from security_intel.__main__ import main as cli_main  # noqa: E402
+from security_intel.artifact_guard import find_secret_shapes  # noqa: E402
+from security_intel import known_fixtures  # noqa: E402
+from security_intel.known_fixtures import KNOWN_FIXTURES, fixture_fingerprint  # noqa: E402
+from security_intel.remediation import _governed_executor  # noqa: E402
+
+REPO = "sayedelazameydesign-crypto/ai-2027"
+# Fake credentials are assembled at runtime so this file never contains a
+# literal credential shape (the pre-commit secret gate scans it).
+FAKE_GH_TOKEN = "gh" + "p_" + "Qx7Lm2Pz9Rt4Vb8Nc3Kw6Hy1Jd5Fg0Ts2Ae4Uo"
+FAKE_PASSWORD = "Tr0ub4dor" + "-plainpw"  # NOT engine-detectable: proves excerpts are gone
+
+
+def _finding(**overrides: object) -> Finding:
+    base: dict[str, object] = dict(
+        scanner="secret_scan", rule_id="aws_access_key", severity=Severity.CRITICAL,
+        path="docs/x.md", line=3, title="AWS key shape", description="candidate",
+        redacted_excerpt="AKIAIO…(20 chars)",
+    )
+    base.update(overrides)
+    return Finding(**base)  # type: ignore[arg-type]
+
+
+def _review(ref: str = f"https://github.com/{REPO}/pull/250#pullrequestreview-123456") -> VerificationRecord:
+    return VerificationRecord(kind=VerificationKind.REVIEW, reference=ref, verified_by="sayedelazamey")
 
 
 class FindingLifecycleTests(unittest.TestCase):
-    def test_01_confirmation_requires_independent_verification_ref(self) -> None:
-        finding = Finding(
-            scanner="secret_scan", rule_id="aws_access_key_id", severity=Severity.CRITICAL,
-            path="docs/x.md", line=3, title="AWS key shape",
-            description="candidate", redacted_excerpt="AKIA…[REDACTED len=20]",
-        )
+    def test_01_free_text_and_unverifiable_references_are_refused(self) -> None:
+        finding = _finding()
         self.assertEqual(finding.status, FindingStatus.CANDIDATE)
+        # The exact string the previous model accepted is now refused.
         with self.assertRaises(ValueError):
-            finding.with_status(FindingStatus.CONFIRMED, "   ")
-        confirmed = finding.with_status(FindingStatus.CONFIRMED, "manual review by sayed")
-        self.assertEqual(confirmed.status, FindingStatus.CONFIRMED)
+            finding.with_status(FindingStatus.CONFIRMED, "manual review by sayed")  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            Finding(**{**_finding().__dict__, "status": FindingStatus.CONFIRMED, "verification": None,
+                       "finding_id": ""})
+        bad_refs = [
+            (VerificationKind.REVIEW, "manual review by sayed"),
+            (VerificationKind.REVIEW, "https://github.com/someone-else/repo/pull/1#pullrequestreview-9"),
+            (VerificationKind.REVIEW, f"http://github.com/{REPO}/pull/1#pullrequestreview-9"),
+            (VerificationKind.CI_RUN, f"https://github.com/{REPO}/actions/runs/12"),
+            (VerificationKind.CI_RUN, f"https://github.com/{REPO}/actions/runs/46979301284?x=1"),
+            (VerificationKind.COMMIT, f"https://github.com/{REPO}/commit/abc123"),
+            (VerificationKind.TEST, "tests pass"),
+            (VerificationKind.TEST, "../outside/test_x.py::test_a"),
+        ]
+        for kind, ref in bad_refs:
+            with self.subTest(kind=kind, ref=ref), self.assertRaises(ValueError):
+                VerificationRecord(kind=kind, reference=ref, verified_by="sayedelazamey")
+        with self.assertRaises(ValueError):
+            VerificationRecord(kind=VerificationKind.REVIEW,
+                               reference=f"https://github.com/{REPO}/pull/1#issuecomment-5",
+                               verified_by="manual review by sayed")
 
-    def test_02_bundle_digest_tamper_evident_and_deduped(self) -> None:
-        f1 = Finding(scanner="code_scan", rule_id="eval_or_exec", severity=Severity.MEDIUM,
-                     path="a/b.py", line=10, title="eval", description="d")
-        f2 = Finding(scanner="code_scan", rule_id="eval_or_exec", severity=Severity.MEDIUM,
-                     path="a/b.py", line=10, title="eval", description="d")
+    def test_02_structured_evidence_and_transition_rules(self) -> None:
+        finding = _finding()
+        confirmed = finding.with_status(FindingStatus.CONFIRMED, _review())
+        self.assertEqual(confirmed.status, FindingStatus.CONFIRMED)
+        self.assertEqual(confirmed.to_dict()["verification"]["kind"], "review")
+        commit = VerificationRecord(
+            kind=VerificationKind.COMMIT,
+            reference=f"https://github.com/{REPO}/commit/" + "a" * 40,
+            verified_by="sayedelazamey",
+        )
+        # Commit evidence can remediate a CONFIRMED finding but cannot confirm one.
+        self.assertEqual(confirmed.with_status(FindingStatus.REMEDIATED, commit).status, FindingStatus.REMEDIATED)
+        with self.assertRaises(ValueError):
+            finding.with_status(FindingStatus.CONFIRMED, commit)
+        # Illegal transitions.
+        with self.assertRaises(ValueError):
+            finding.with_status(FindingStatus.REMEDIATED, commit)
+        rejected = finding.with_status(FindingStatus.REJECTED, _review())
+        with self.assertRaises(ValueError):
+            rejected.with_status(FindingStatus.CONFIRMED, _review())
+
+    def test_03_test_evidence_must_exist_in_the_checkout(self) -> None:
+        good = VerificationRecord(
+            kind=VerificationKind.TEST,
+            reference="security_intel/test_security_intel.py::FindingLifecycleTests::test_03_test_evidence_must_exist_in_the_checkout",
+            verified_by="sayedelazamey",
+        )
+        with self.assertRaises(ValueError):  # must be checked against a checkout
+            _finding().with_status(FindingStatus.REJECTED, good)
+        self.assertEqual(
+            _finding().with_status(FindingStatus.REJECTED, good, repo_root=REPO_ROOT).status,
+            FindingStatus.REJECTED,
+        )
+        missing = VerificationRecord(
+            kind=VerificationKind.TEST,
+            reference="security_intel/test_security_intel.py::FindingLifecycleTests::test_does_not_exist",
+            verified_by="sayedelazamey",
+        )
+        with self.assertRaises(ValueError):
+            _finding().with_status(FindingStatus.REJECTED, missing, repo_root=REPO_ROOT)
+
+    def test_04_bundle_digest_tamper_evident_and_deduped(self) -> None:
+        f1 = _finding(scanner="code_scan", rule_id="eval_or_exec", path="a/b.py", line=10, redacted_excerpt="")
+        f2 = _finding(scanner="code_scan", rule_id="eval_or_exec", path="a/b.py", line=10, redacted_excerpt="")
         bundle = FindingsBundle([f1, f2])
         self.assertEqual(len(bundle.findings), 1)
         digest = bundle.digest()
         self.assertEqual(bundle.digest(), digest)
-        bundle.apply_verification(f1.finding_id, FindingStatus.REJECTED, "fixture check #1")
+        bundle.apply_verification(f1.finding_id, FindingStatus.REJECTED, _review())
         self.assertNotEqual(bundle.digest(), digest)
         with self.assertRaises(ValueError):
-            bundle.apply_verification(f1.finding_id, FindingStatus.CANDIDATE, "nope")
+            bundle.apply_verification(f1.finding_id, FindingStatus.CANDIDATE, _review())
 
 
 class ScannerTests(unittest.TestCase):
@@ -98,158 +189,301 @@ class ScannerTests(unittest.TestCase):
         )
         return root
 
-    def test_03_secret_values_are_redacted_and_never_persisted(self) -> None:
+    def test_05_secret_values_are_masked_by_the_engine(self) -> None:
         with tempfile.TemporaryDirectory(prefix="secintel-redact-") as tmp:
             root = self._fixture_root(Path(tmp))
             bundle = SecretPatternScanner().scan(root)
-            github_pat_rule_hits = [
-                f for f in bundle.findings if f.rule_id == "github_token"
-            ]
-            self.assertEqual(len(github_pat_rule_hits), 1)
-            hit = github_pat_rule_hits[0]
-            self.assertEqual(hit.status, FindingStatus.CANDIDATE)
-            # Engine-style masking: prefix hint + length, never the value.
-            self.assertIn("…(40 chars)", hit.redacted_excerpt)
-            self.assertTrue(hit.redacted_excerpt.startswith("ghp_aa"))
-            # The full fake token value must not exist anywhere in the bundle.
-            full_token = "ghp_" + "a" * 36
-            self.assertNotIn(full_token, json.dumps(bundle.to_dict()))
+            hits = [f for f in bundle.findings if f.rule_id == "github_token"]
+            self.assertEqual(len(hits), 1)
+            self.assertEqual(hits[0].status, FindingStatus.CANDIDATE)
+            self.assertIn("…(40 chars)", hits[0].redacted_excerpt)
+            self.assertNotIn("ghp_" + "a" * 36, json.dumps(bundle.to_dict()))
 
-    def test_04_dangerous_and_workflow_scanners_produce_candidates(self) -> None:
+    def test_06_adversarial_secret_on_same_line_as_dangerous_construct_never_leaks(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="secintel-adversarial-") as tmp:
+            root = Path(tmp) / "repo"
+            (root / "svc").mkdir(parents=True)
+            (root / "svc" / "leaky.py").write_text(
+                f"cfg = eval('{{\"token\": \"{FAKE_GH_TOKEN}\"}}')\n"
+                f"r = requests.get(u, headers={{'Authorization': '{FAKE_GH_TOKEN}'}}, verify=False)\n"
+                f"subprocess.run('login --password {FAKE_PASSWORD}', shell=True)\n"
+                f"obj = pickle.loads(fetch('{FAKE_PASSWORD}'))\n",
+                encoding="utf-8",
+            )
+            out = Path(tmp) / "bundle.json"
+            dash = Path(tmp) / "dashboard.html"
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                rc = cli_main(["scan", "--root", str(root), "--out", str(out), "--dashboard", str(dash)])
+            self.assertEqual(rc, 0)
+            payload = json.loads(out.read_text(encoding="utf-8"))
+            code_rules = {f["rule_id"] for f in payload["findings"] if f["scanner"] == "code_scan"}
+            # The dangerous constructs ARE detected on those lines...
+            self.assertTrue({"eval_or_exec", "tls_verify_disabled", "subprocess_shell_true", "pickle_loads"} <= code_rules)
+            self.assertTrue(all(f["redacted_excerpt"] == "" for f in payload["findings"] if f["scanner"] == "code_scan"))
+            # ...but no raw value survives anywhere that gets published.
+            published = {
+                "findings JSON": out.read_text(encoding="utf-8"),
+                "dashboard HTML": dash.read_text(encoding="utf-8"),
+                "CLI stdout": stdout.getvalue(),
+            }
+            for label, text in published.items():
+                for raw in (FAKE_GH_TOKEN, FAKE_PASSWORD, FAKE_GH_TOKEN[4:20]):
+                    with self.subTest(surface=label, value_prefix=raw[:3]):
+                        self.assertNotIn(raw, text)
+            # The workflow's artifact guard (same engine) finds nothing to block.
+            self.assertEqual(find_secret_shapes([out, dash]), [])
+            # And the guard DOES block if a raw value ever reaches an artifact.
+            leaked = Path(tmp) / "leaked.json"
+            leaked.write_text(json.dumps({"redacted_excerpt": FAKE_GH_TOKEN}), encoding="utf-8")
+            hits = find_secret_shapes([leaked])
+            self.assertEqual(len(hits), 1)
+            self.assertNotIn(FAKE_GH_TOKEN, hits[0])
+            with contextlib.redirect_stdout(io.StringIO()) as guard_out:
+                self.assertEqual(cli_main(["guard-artifacts", str(leaked)]), 1)
+            self.assertNotIn(FAKE_GH_TOKEN, guard_out.getvalue())
+
+    def test_07_dangerous_and_workflow_scanners_produce_candidates(self) -> None:
         with tempfile.TemporaryDirectory(prefix="secintel-code-") as tmp:
             root = self._fixture_root(Path(tmp))
             code_bundle = DangerousPatternScanner().scan(root)
             rule_ids = {f.rule_id for f in code_bundle.findings}
             self.assertIn("eval_or_exec", rule_ids)
             self.assertIn("tls_verify_disabled", rule_ids)
+            self.assertTrue(all(f.redacted_excerpt == "" for f in code_bundle.findings))
             wf_bundle = WorkflowPermissionScanner().scan(root)
             self.assertEqual(len(wf_bundle.findings), 1)
             self.assertEqual(wf_bundle.findings[0].path, ".github/workflows/loose.yml")
 
-    def test_05_full_scan_merges_and_skips_dependency_dirs(self) -> None:
+    def test_08_full_scan_merges_and_skips_dependency_dirs(self) -> None:
         with tempfile.TemporaryDirectory(prefix="secintel-full-") as tmp:
             root = self._fixture_root(Path(tmp))
             (root / "venv").mkdir(parents=True, exist_ok=True)
-            venv_file = root / "venv" / "leak.py"
-            venv_file.write_text("token = 'ghp_" + "b" * 36 + "'\n", encoding="utf-8")
+            (root / "venv" / "leak.py").write_text("token = 'ghp_" + "b" * 36 + "'\n", encoding="utf-8")
             bundle = run_full_scan(root)
             self.assertFalse(any(f.path.startswith("venv/") for f in bundle.findings))
-            scanners = {f.scanner for f in bundle.findings}
-            self.assertEqual(scanners, {"secret_scan", "code_scan", "workflow_scan"})
+            self.assertEqual({f.scanner for f in bundle.findings}, {"secret_scan", "code_scan", "workflow_scan"})
 
 
-class ZeroCostRoutingTests(unittest.TestCase):
-    def test_06_router_refuses_paid_or_network_and_enforces_budget(self) -> None:
-        router = ZeroCostModelRouter()
-        decision = router.route(
-            SecurityTaskType.SECRET_SCAN, environ={"AI2027_MAX_SPEND_USD": "0"}
-        )
+class KnownFixtureTests(unittest.TestCase):
+    def test_09_real_secret_next_to_known_canary_is_not_suppressed(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="secintel-fixture-") as tmp:
+            root = Path(tmp) / "repo"
+            (root / "tests").mkdir(parents=True)
+            canary_line = "token = 'ghp_" + "c" * 36 + "'"
+            real_line = f"token = '{FAKE_GH_TOKEN}'"
+            target = root / "tests" / "test_x.py"
+            target.write_text(canary_line + "\n" + real_line + "\n", encoding="utf-8")
+            fp = fixture_fingerprint("github_token", "tests/test_x.py", canary_line)
+            registry = {fp: ("github_token", "tests/test_x.py", "deliberate canary")}
+            with patch.dict(known_fixtures.KNOWN_FIXTURES, registry, clear=True):
+                bundle = SecretPatternScanner().scan(root)
+                by_line = {f.line: f for f in bundle.findings if f.rule_id == "github_token"}
+                self.assertEqual(set(by_line), {1, 2})
+                self.assertEqual(by_line[1].fixture_id, fp[:16])
+                self.assertIsNone(by_line[2].fixture_id, "a real secret next to a canary must stay untagged")
+                # Nothing is auto-rejected: both remain CANDIDATE.
+                self.assertTrue(all(f.status == FindingStatus.CANDIDATE for f in bundle.findings))
+                # Same rule + same path but the canary line was edited -> no match.
+                target.write_text(canary_line.replace("c" * 36, "d" * 36) + "\n", encoding="utf-8")
+                edited = SecretPatternScanner().scan(root)
+                self.assertTrue(all(f.fixture_id is None for f in edited.findings))
+                # Non-matching findings never carry a fingerprint in the report.
+                serialized = json.dumps(bundle.to_dict())
+                self.assertNotIn(fixture_fingerprint("github_token", "tests/test_x.py", real_line)[:16], serialized)
+
+    def test_10_registered_fixtures_are_not_stale(self) -> None:
+        self.assertTrue(KNOWN_FIXTURES)
+        files = {path for (_, path, _) in KNOWN_FIXTURES.values()}
+        with tempfile.TemporaryDirectory(prefix="secintel-registry-") as tmp:
+            root = Path(tmp)
+            for rel in files:
+                (root / rel).parent.mkdir(parents=True, exist_ok=True)
+                (root / rel).write_bytes((REPO_ROOT / rel).read_bytes())
+            bundle = run_full_scan(root)
+        tagged = [f for f in bundle.findings if f.fixture_id]
+        for fp, (rule_id, path, _why) in KNOWN_FIXTURES.items():
+            matches = [f for f in tagged if f.fixture_id == fp[:16]]
+            with self.subTest(fixture=fp[:16]):
+                self.assertEqual(len(matches), 1, "each registered fixture must match exactly one line")
+                self.assertEqual((matches[0].rule_id, matches[0].path), (rule_id, path))
+                self.assertEqual(matches[0].status, FindingStatus.CANDIDATE)
+
+
+class LocalRoutingAndCoordinatorTests(unittest.TestCase):
+    def test_11_local_router_is_zero_cost_and_not_model_routing(self) -> None:
+        router = LocalExecutorRouter()
+        decision = router.route(SecurityTaskType.SECRET_SCAN, environ={"AI2027_MAX_SPEND_USD": "0"})
         self.assertEqual(decision.cost_usd, 0.0)
         self.assertFalse(decision.network)
+        self.assertTrue(decision.executor.startswith("security_intel.scanners."))
         with self.assertRaises(ValueError):
-            RouteDecision(
-                task_type=SecurityTaskType.SECRET_SCAN,
-                executor="paid_api", cost_usd=0.01, network=True,
-            )
+            RouteDecision(task_type=SecurityTaskType.SECRET_SCAN, executor="paid_api", cost_usd=0.01, network=True)
+        import security_intel.executor_routing as routing_module
+        self.assertIn("it is not LLM / AI model routing", routing_module.__doc__ or "")
+        import security_intel.local_coordinator as coordinator_module
+        self.assertIn("not a Hermes integration", coordinator_module.__doc__ or "")
 
-
-class HermesAdapterTests(unittest.TestCase):
-    def test_07_plan_is_read_only_and_scan_executes_through_gateway(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="secintel-hermes-") as tmp:
-            adapter = HermesSecurityAdapter()
-            plan = adapter.plan_p0()
-            self.assertTrue(plan)
-            self.assertTrue(
-                all(t.permission_level == PermissionLevel.READ_ONLY for t in plan)
-            )
+    def test_12_plan_is_read_only_and_writes_need_approval(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="secintel-coord-") as tmp:
+            gateway = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY,
+                                        replay_ledger_path=Path(tmp) / "l.log")
+            coordinator = LocalSecurityCoordinator(gateway)
+            plan = coordinator.plan_p0()
+            self.assertTrue(plan and all(t.permission_level == PermissionLevel.READ_ONLY for t in plan))
             root = Path(tmp) / "repo"
             (root / "src").mkdir(parents=True)
             (root / "src" / "m.py").write_text("x = eval('2+2')\n", encoding="utf-8")
-            bundle = adapter.execute_scan(root)
-            self.assertGreaterEqual(len(bundle.findings), 1)
-
-    def test_08_remediation_step_requires_gateway_grant_fail_closed(self) -> None:
-        adapter = HermesSecurityAdapter()
-        step = adapter.request_remediation_step(
-            task_id="fix-1", path="docs/a.md", description="rotate pattern"
-        )
-        self.assertEqual(step.required_level, PermissionLevel.APPROVED_WRITE)
-        with self.assertRaises(PermissionError):
-            adapter.gateway.enforce(task_id="fix-1", step=step)
+            self.assertGreaterEqual(len(coordinator.execute_scan(root).findings), 1)
+            step = coordinator.request_remediation_step(task_id="fix-1", path="docs/a.md", description="d")
+            self.assertEqual(step.required_level, PermissionLevel.APPROVED_WRITE)
+            with self.assertRaises(PermissionError):
+                gateway.enforce(task_id="fix-1", step=step)
 
 
 class RemediationGateTests(unittest.TestCase):
-    def _fix(self, finding: Finding) -> ProposedFix:
-        return ProposedFix(
-            finding=finding,
-            path="app/notes.txt",
-            new_content="fixed content\n",
-            diff_summary="replace vulnerable line",
+    # Deterministic TEST-ONLY key (derived from a public label, not a secret).
+    SEED = hashlib.sha256(b"security-intel-unit-test-approval-key").digest()
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory(prefix="secintel-remediate-")
+        self.tmp = Path(self._tmp.name)
+        self.root = self.tmp / "repo"
+        (self.root / "app").mkdir(parents=True)
+        self.ledger = self.tmp / "state" / "ledger.log"
+        self.audit = self.tmp / "state" / "remediation-audit.jsonl"
+        self.ed = _governed_executor().ed25519
+        self.pub_hex = self.ed.secret_public_key(self.SEED).hex()
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def _gate(self, pub_hex: str | None = "default") -> RemediationGate:
+        gw = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=self.ledger)
+        key = self.pub_hex if pub_hex == "default" else pub_hex
+        with patch.dict("os.environ", {}, clear=False) as env:
+            env.pop("PA_APPROVAL_SIGNING_PUBKEY", None)
+            return RemediationGate(self.root, gw, audit_log_path=self.audit, verification_public_key=key)
+
+    def _fix(self, content: str = "fixed content\n", path: str = "app/notes.txt") -> ProposedFix:
+        finding = _finding(scanner="code_scan", rule_id="eval_or_exec", path="app/notes.txt",
+                           line=1, title="eval", redacted_excerpt="")
+        return ProposedFix(finding=finding, path=path, new_content=content, diff_summary="replace line")
+
+    def _assertion(self, fix: ProposedFix, task_id: str, *, approval_id: str = "appr-0001-remediation",
+                   decision: str = "grant", action: str = REMEDIATION_ACTION, minutes: int = 10,
+                   seed: bytes | None = None, payload_hash: str | None = None) -> dict[str, str]:
+        exp = (datetime.now(timezone.utc) + timedelta(minutes=minutes)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        ph = payload_hash or fix.approval_payload_hash(task_id)
+        msg = _governed_executor().canonical_assertion_message(approval_id, action, ph, decision, exp)
+        sig = self.ed.sign(msg, seed or self.SEED)
+        return {"approval_id": approval_id, "action": action, "payload_hash": ph,
+                "decision": decision, "exp": exp, "signature": base64.b64encode(sig).decode()}
+
+    def _audit_kinds(self) -> list[tuple[str, str | None]]:
+        rows = [json.loads(line) for line in self.audit.read_text(encoding="utf-8").splitlines()]
+        out = []
+        for row in rows:
+            body = json.loads(row["payload_json"])
+            out.append((body["kind"], body["payload"].get("reason")))
+        return out
+
+    def test_13_no_programmatic_or_free_text_approval_path_exists(self) -> None:
+        gate = self._gate()
+        self.assertFalse(hasattr(gate, "register_human_approval"))
+        with self.assertRaises(TypeError):
+            gate.apply(self._fix(), task_id="fix-13", approver="sayed")  # type: ignore[call-arg]
+        with self.assertRaises(RemediationDenied):
+            gate.apply(self._fix(), task_id="fix-13", assertion={"approver": "sayed", "decision": "grant"})
+        self.assertFalse((self.root / "app" / "notes.txt").exists())
+
+    def test_14_no_configured_approval_key_denies_every_write(self) -> None:
+        gate = self._gate(pub_hex=None)
+        fix = self._fix()
+        with self.assertRaises(RemediationDenied) as ctx:
+            gate.apply(fix, task_id="fix-14", assertion=self._assertion(fix, "fix-14"))
+        self.assertEqual(ctx.exception.reason, "assertion_verification_key_missing")
+        self.assertFalse((self.root / "app" / "notes.txt").exists())
+        self.assertEqual(self._audit_kinds(), [("remediation.denied", "assertion_verification_key_missing")])
+
+    def test_15_signed_approval_writes_once_and_is_single_use_across_restart(self) -> None:
+        fix = self._fix()
+        assertion = self._assertion(fix, "fix-15")
+        written = self._gate().apply(fix, task_id="fix-15", assertion=assertion)
+        self.assertEqual(written.read_text(encoding="utf-8"), "fixed content\n")
+        with self.assertRaises(RemediationDenied) as ctx:
+            self._gate().apply(fix, task_id="fix-15", assertion=assertion)  # new gateway = restart
+        self.assertEqual(ctx.exception.reason, "approval_already_consumed")
+        self.assertEqual(
+            self._audit_kinds(),
+            [("remediation.applied", None), ("remediation.denied", "approval_already_consumed")],
         )
+        audit_text = self.audit.read_text(encoding="utf-8")
+        self.assertNotIn("fixed content", audit_text)
+        self.assertNotIn(self.pub_hex, audit_text)
 
-    def _finding(self) -> Finding:
-        return Finding(
-            scanner="code_scan", rule_id="eval_or_exec", severity=Severity.MEDIUM,
-            path="app/notes.txt", line=1, title="eval", description="d",
-        )
+    def test_16_tampered_or_invalid_assertions_are_refused(self) -> None:
+        fix = self._fix()
+        other_seed = hashlib.sha256(b"some-other-signer").digest()
+        tampered_fix = self._fix(content="MALICIOUS CONTENT\n")
+        cases = {
+            "content changed after approval": (tampered_fix, self._assertion(fix, "fix-16"),
+                                               "assertion_field_mismatch:payload_hash"),
+            "different task id": (fix, self._assertion(fix, "fix-OTHER"), "assertion_field_mismatch:payload_hash"),
+            "wrong signer": (fix, self._assertion(fix, "fix-16", seed=other_seed), "assertion_signature_invalid"),
+            "expired": (fix, self._assertion(fix, "fix-16", minutes=-1), "assertion_expired"),
+            "deny decision": (fix, self._assertion(fix, "fix-16", decision="deny"), "assertion_invalid_decision"),
+            "other action": (fix, self._assertion(fix, "fix-16", action="pa.send_email"),
+                             "assertion_field_mismatch:action"),
+            "bad approval id": (fix, self._assertion(fix, "fix-16", approval_id="x"), "assertion_malformed"),
+        }
+        forged = self._assertion(fix, "fix-16")
+        forged["payload_hash"] = tampered_fix.approval_payload_hash("fix-16")
+        cases["field edited after signing"] = (tampered_fix, forged, "assertion_signature_invalid")
+        for label, (candidate_fix, assertion, reason) in cases.items():
+            with self.subTest(case=label):
+                with self.assertRaises(RemediationDenied) as ctx:
+                    self._gate().apply(candidate_fix, task_id="fix-16", assertion=assertion)
+                self.assertEqual(ctx.exception.reason, reason)
+        self.assertFalse((self.root / "app" / "notes.txt").exists())
 
-    def test_09_apply_requires_bound_grant_and_binds_exact_digest(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="secintel-gate-") as tmp:
-            root = Path(tmp)
-            (root / "app").mkdir()
-            gateway = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY)
-            gate = RemediationGate(root, gateway)
-            fix = self._fix(self._finding())
-            # No grant yet -> fail-closed PermissionError, file untouched.
-            with self.assertRaises(PermissionError):
-                gate.apply(fix, task_id="fix-9", approver="sayed")
-            self.assertFalse((root / "app" / "notes.txt").exists())
+    def test_17_path_escape_and_git_writes_refused(self) -> None:
+        gate = self._gate()
+        for path in ("../outside.txt", ".git/hooks/pre-commit"):
+            fix = self._fix(path=path)
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                gate.apply(fix, task_id="fix-17", assertion=self._assertion(fix, "fix-17"))
 
-            # Human approves the EXACT fix -> digest-bound grant -> allowed.
-            gate.register_human_approval(task_id="fix-9", fix=fix, approver="sayed", note="approved")
-            written = gate.apply(fix, task_id="fix-9", approver="sayed")
-            self.assertTrue(written.is_file())
-            self.assertEqual(written.read_text(encoding="utf-8"), "fixed content\n")
+    def test_18_tampered_audit_log_blocks_writes(self) -> None:
+        fix = self._fix()
+        with self.assertRaises(RemediationDenied):
+            self._gate(pub_hex=None).apply(fix, task_id="fix-18", assertion=None)  # creates 1 audit row
+        rows = self.audit.read_text(encoding="utf-8").splitlines()
+        self.audit.write_text(rows[0].replace("remediation.denied", "remediation.applied") + "\n", encoding="utf-8")
+        with self.assertRaises(RemediationDenied) as ctx:
+            self._gate().apply(fix, task_id="fix-18", assertion=self._assertion(fix, "fix-18"))
+        self.assertEqual(ctx.exception.reason, "audit_log_chain_invalid")
+        self.assertFalse((self.root / "app" / "notes.txt").exists())
 
-    def test_10_post_approval_change_and_path_escape_are_refused(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="secintel-gate2-") as tmp:
-            root = Path(tmp)
-            (root / "app").mkdir()
-            gateway = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY)
-            gate = RemediationGate(root, gateway)
-            fix = self._fix(self._finding())
-            gate.register_human_approval(task_id="fix-10", fix=fix, approver="sayed")
-            # Tamper the content AFTER approval: the step digest changes -> denied.
-            tampered = ProposedFix(
-                finding=fix.finding, path=fix.path,
-                new_content="MALICIOUS CONTENT\n", diff_summary=fix.diff_summary,
-            )
-            with self.assertRaises(PermissionError):
-                gate.apply(tampered, task_id="fix-10", approver="sayed")
-            # Path escape outside the scan root -> refused before any I/O.
-            escape = ProposedFix(
-                finding=fix.finding, path="../outside.txt",
-                new_content="x\n", diff_summary="escape",
-            )
-            with self.assertRaises(ValueError):
-                gate.apply(escape, task_id="fix-10", approver="sayed")
+    def test_19_requires_durable_single_use_ledger(self) -> None:
+        mem = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=None,
+                                durable_required=False)
+        with self.assertRaises(ValueError):
+            RemediationGate(self.root, mem, audit_log_path=self.audit, verification_public_key=self.pub_hex)
 
 
 class DashboardTests(unittest.TestCase):
-    def test_11_dashboard_truthful_and_leak_free(self) -> None:
-        finding = Finding(
-            scanner="secret_scan", rule_id="aws_access_key_id", severity=Severity.CRITICAL,
-            path="docs/x.md", line=2, title="AWS key shape", description="d",
-            redacted_excerpt="AKIA…[REDACTED len=20]",
-        )
-        bundle = FindingsBundle([finding])
+    def test_20_dashboard_truthful_and_leak_free(self) -> None:
+        tagged = _finding(path="tests/t.py", line=4, fixture_id="0123456789abcdef")
+        bundle = FindingsBundle([_finding(), tagged])
         html = render_dashboard(bundle, generated_note="note")
         self.assertIn("لوحة الفحص الأمني", html)
         self.assertIn("CANDIDATE", html)
-        self.assertIn("مرشّحة", html)
-        self.assertIn("AKIA…[REDACTED len=20]", html)
+        self.assertIn("AKIAIO…(20 chars)", html)
+        self.assertIn("تجهيز اختبار معروف 0123456789abcdef", html)
+        self.assertIn("ليس تكاملًا مع Hermes", html)
+        self.assertIn("ليس توجيهًا بين نماذج", html)
         self.assertNotIn("$0.01", html)
-        self.assertIn("$0", html)
 
 
 if __name__ == "__main__":

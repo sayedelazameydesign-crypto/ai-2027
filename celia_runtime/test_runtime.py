@@ -502,7 +502,7 @@ class CeliaRuntimeTests(unittest.TestCase):
             self.assertEqual(gateway_view["auto_ceiling"], "READ_ONLY")
             self.assertEqual(
                 gateway_view["operation_floor_summary"]["summary_by_level"],
-                {"APPROVED_WRITE": 1, "PRIVILEGED_OPS": 2, "SANDBOX_EXEC": 3},
+                {"APPROVED_WRITE": 2, "PRIVILEGED_OPS": 2, "SANDBOX_EXEC": 4, "READ_ONLY": 3},
             )
             self.assertIn(
                 "celia_runtime/permissions.py",

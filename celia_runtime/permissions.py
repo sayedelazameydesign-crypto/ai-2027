@@ -19,20 +19,43 @@ Trust-boundary invariants enforced here:
     preferred_target, expected_artifacts, timeout_s or continue_on_unavailable
     invalidates the approval.
   * ``TaskStep.required_level`` is never the sole authority for an operation's
-    minimum tier: :data:`TRUSTED_OPERATION_MIN_LEVELS` floors known privileged
-    operations, and any step with a registered PrivilegedGrant intent is forced
-    through the Level 4 path even if its declared level was lowered.
-  * Single-use L4 consumption is durable by default (append-only 0o600 ledger,
-    fsync'd, reloaded on construction) and guarded by a lock; explicit
-    in-memory-only replay mode is an opt-out that must be declared
+    minimum tier: :data:`TRUSTED_OPERATION_MIN_LEVELS` is an explicit ALLOWLIST
+    of reviewed operations and their floors. An operation that is not in the
+    table is DENIED (fail-closed) — it never inherits its floor from the
+    plan-provided ``required_level``. Any step with a registered
+    PrivilegedGrant intent is forced through the Level 4 path even if its
+    declared level was lowered.
+  * Single-use L4 consumption is durable by default and crash-consistent:
+      - records are hash-chained (``v2|key|prev_sha256|record_sha256``) and
+        newline-terminated, so a truncated, malformed, reordered, edited or
+        mid-file-deleted record is DETECTED on load;
+      - an unvalidated ledger disables Level 4 entirely (fail-closed) while
+        L1-L3 evaluation keeps working;
+      - a key is added to the in-memory consumed set only AFTER the full
+        record has been written (short writes are retried) and fsync'd (and,
+        on first creation, the parent directory fsync'd on POSIX); any append
+        failure disables L4 for the rest of the process instead of leaving a
+        memory-only consumption that would be lost on restart.
+    Explicit in-memory-only replay mode is an opt-out that must be declared
     (``replay_ledger_path=None, durable_required=False``) — the gateway refuses
     to construct silently unprotected.
+
+Known limitation (documented, preserved): the consume lock is an in-process
+``threading.Lock``. CELIA runtime is single-process; two processes sharing one
+ledger are NOT coordinated. Cross-process appends are, however, detected — the
+size check before every append and the hash chain on every load both fail
+closed when the file changed outside this process. Tail truncation exactly at a
+record boundary by an attacker with write access to the ledger file cannot be
+detected without an external anchor; the ledger therefore lives in the user's
+0700-scoped state directory with 0600 permissions.
 """
 
 from __future__ import annotations
 
+import hashlib
 import hmac
 import os
+import re
 import threading
 from dataclasses import dataclass
 from pathlib import Path
@@ -98,19 +121,48 @@ def _is_sha256_hex(value: str) -> bool:
     return len(value) == 64 and all(c in "0123456789abcdef" for c in value)
 
 
-# Trusted minimum-tier policy for the CELIA operation vocabulary. This table
-# lives inside the permission boundary on purpose: a plan author cannot lower
-# ``TaskStep.required_level`` below these floors to sneak a sensitive operation
-# through an auto-allow tier. Unknown operations keep their declared level but
-# remain protected by full-spec digest binding and grant-intent forcing.
+# Reviewed operation policy (ALLOWLIST) for the CELIA operation vocabulary.
+# This table lives inside the permission boundary on purpose:
+#   * a plan author cannot lower ``TaskStep.required_level`` below these floors
+#     to sneak a sensitive operation through an auto-allow tier;
+#   * an operation that is NOT listed here is denied outright — a new operation
+#     must be added with a reviewed minimum level before any plan can run it.
+# The vocabulary mirrors the operations the environment adapters actually
+# implement (celia_runtime/adapters.py) plus the Level 4 operations that only
+# ever run under a PrivilegedGrant.
 TRUSTED_OPERATION_MIN_LEVELS: dict[str, PermissionLevel] = {
-    "write_artifact": PermissionLevel.APPROVED_WRITE,
-    "install_pkg": PermissionLevel.PRIVILEGED_OPS,
-    "rotate_secret": PermissionLevel.PRIVILEGED_OPS,
+    "inspect": PermissionLevel.READ_ONLY,
+    "inspect_url": PermissionLevel.READ_ONLY,
+    "list_workspace": PermissionLevel.READ_ONLY,
+    "interactive_dom": PermissionLevel.SANDBOX_EXEC,
     "run_code": PermissionLevel.SANDBOX_EXEC,
     "run_script": PermissionLevel.SANDBOX_EXEC,
     "run_command": PermissionLevel.SANDBOX_EXEC,
+    "write_artifact": PermissionLevel.APPROVED_WRITE,
+    "write_file": PermissionLevel.APPROVED_WRITE,
+    "install_pkg": PermissionLevel.PRIVILEGED_OPS,
+    "rotate_secret": PermissionLevel.PRIVILEGED_OPS,
 }
+
+# -- L4 replay-ledger record format ------------------------------------------
+_LEDGER_VERSION = "v2"
+_LEDGER_GENESIS = "0" * 64
+_LEDGER_KEY_RE = re.compile(r"^[A-Za-z0-9._:\-]{1,256}$")
+
+# Outcomes of a single-use consume attempt.
+CONSUME_OK = "consumed"
+CONSUME_REPLAY = "replay"
+CONSUME_LEDGER_UNAVAILABLE = "ledger_unavailable"
+
+
+def _ledger_record_hash(key: str, prev_hash: str) -> str:
+    return hashlib.sha256(f"{_LEDGER_VERSION}|{key}|{prev_hash}".encode("utf-8")).hexdigest()
+
+
+def _ledger_record(key: str, prev_hash: str) -> tuple[str, bytes]:
+    record_hash = _ledger_record_hash(key, prev_hash)
+    line = f"{_LEDGER_VERSION}|{key}|{prev_hash}|{record_hash}\n"
+    return record_hash, line.encode("utf-8")
 
 
 @dataclass(frozen=True)
@@ -213,66 +265,161 @@ class PermissionGateway:
         else:
             self._replay_path = Path(replay_ledger_path)
         self._consumed_effect_keys: set[str] = set()
+        # Ledger integrity state. ``_ledger_error`` is a short, content-free
+        # reason; when set, every Level 4 consume fails closed.
+        self._ledger_error: str | None = None
+        self._ledger_head: str = _LEDGER_GENESIS
+        self._ledger_size: int = 0
         if self._replay_path is not None:
             self._load_replay_ledger()
 
-    # -- durable, concurrency-safe single-use (L4) replay ledger ---------------
+    # -- durable, crash-consistent single-use (L4) replay ledger ---------------
     def _load_replay_ledger(self) -> None:
-        """Load previously consumed effect keys so replay stays blocked after restart.
+        """Load and VALIDATE previously consumed effect keys.
 
-        Every non-empty line is treated as consumed. A malformed or tampered
-        line therefore blocks a key nobody will present (fail-safe) — it can
-        never enable a replay that the log does not record.
+        Every record must be newline-terminated, parse as
+        ``v2|key|prev_sha256|record_sha256`` and continue the hash chain. A
+        truncated final record (no trailing newline), a malformed or edited
+        line, a reordered/deleted middle record, invalid UTF-8 or an unreadable
+        file all mark the ledger UNVALIDATED, which disables Level 4 for this
+        gateway (fail-closed). Nothing from an invalid ledger is trusted.
         """
         assert self._replay_path is not None
-        if not self._replay_path.is_file():
+        try:
+            if not self._replay_path.exists():
+                return
+            raw = self._replay_path.read_bytes()
+        except OSError as exc:
+            self._ledger_error = f"ledger unreadable ({type(exc).__name__})"
             return
-        for raw in self._replay_path.read_text(encoding="utf-8").splitlines():
-            line = raw.strip()
-            if line:
-                self._consumed_effect_keys.add(line)
+        if not raw:
+            return
+        if not raw.endswith(b"\n"):
+            self._ledger_error = "ledger has an incomplete (truncated) final record"
+            return
+        try:
+            text = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            self._ledger_error = "ledger is not valid UTF-8"
+            return
+        prev = _LEDGER_GENESIS
+        keys: set[str] = set()
+        for index, line in enumerate(text[:-1].split("\n"), start=1):
+            parts = line.split("|")
+            if len(parts) != 4 or parts[0] != _LEDGER_VERSION:
+                self._ledger_error = f"ledger record {index} is malformed"
+                return
+            _, key, rec_prev, rec_hash = parts
+            if not _LEDGER_KEY_RE.match(key) or not _is_sha256_hex(rec_hash):
+                self._ledger_error = f"ledger record {index} is malformed"
+                return
+            if rec_prev != prev:
+                self._ledger_error = f"ledger hash chain broken at record {index}"
+                return
+            if not hmac.compare_digest(rec_hash, _ledger_record_hash(key, rec_prev)):
+                self._ledger_error = f"ledger record {index} failed its integrity hash"
+                return
+            if key in keys:
+                self._ledger_error = f"ledger record {index} duplicates a consumed key"
+                return
+            keys.add(key)
+            prev = rec_hash
+        self._consumed_effect_keys = keys
+        self._ledger_head = prev
+        self._ledger_size = len(raw)
 
-    def _consume_effect_key(self, key: str) -> bool:
-        """Atomically mark ``key`` consumed. Returns True only on first use.
+    def _durable_append(self, data: bytes) -> None:
+        """Append ``data`` as one durable record or raise ``OSError``.
 
-        Guarded by an in-process lock (CELIA runtime is single-process) and,
-        unless explicitly opted out, appended to a durable append-only ledger
-        created with 0o600 permissions from the outset and fsync'd after every
-        append, so the single-use guarantee survives process restarts. A
-        pre-existing ledger with looser permissions is hardened in place;
-        permission-hardening failures raise rather than being ignored.
+        Order matters: permissions are hardened BEFORE any byte is written,
+        the expected file size is checked so out-of-process modification is
+        detected, short writes are retried until the full record is on disk,
+        the file is fsync'd, and on first creation the parent directory is
+        fsync'd (POSIX) so the directory entry itself is durable.
+        """
+        assert self._replay_path is not None
+        path = self._replay_path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        created = not path.exists()
+        # O_CREAT with 0o600: the restrictive mode applies at creation.
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+        try:
+            if os.name == "posix":
+                # POSIX: permission bits are the real access model, so a
+                # pre-existing loose ledger is hardened in place and hardening
+                # failures raise (never silently ignored).
+                mode = os.fstat(fd).st_mode
+                if mode & 0o077:
+                    os.fchmod(fd, 0o600)
+                    mode = os.fstat(fd).st_mode
+                if mode & 0o077:
+                    raise PermissionError(
+                        "replay ledger is group/other accessible and could not be hardened to 0600"
+                    )
+            # Windows: the emulated POSIX bits do not reflect the NTFS ACL
+            # access model, so bit-level hardening is not enforced here; the
+            # ledger lives under the user's profile-scoped state directory
+            # (documented limitation).
+            if os.fstat(fd).st_size != self._ledger_size:
+                raise OSError("replay ledger changed outside this gateway since it was validated")
+            view = memoryview(data)
+            while view:
+                written = os.write(fd, view)
+                if written <= 0:
+                    raise OSError("short write to replay ledger")
+                view = view[written:]
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        if created and os.name == "posix":
+            dir_fd = os.open(path.parent, os.O_RDONLY)
+            try:
+                os.fsync(dir_fd)
+            finally:
+                os.close(dir_fd)
+
+    def _consume_effect_key(self, key: str) -> str:
+        """Mark ``key`` consumed. Returns one of the ``CONSUME_*`` outcomes.
+
+        The key enters the in-memory consumed set only after the durable
+        append (full write + fsync) has succeeded. Any append failure marks
+        the ledger unavailable for the rest of this process — the on-disk
+        file may now hold a partial record, which the next load detects — so
+        no consumption ever exists only in memory.
         """
         with self._lock:
+            if self._ledger_error is not None:
+                return CONSUME_LEDGER_UNAVAILABLE
             if key in self._consumed_effect_keys:
-                return False
+                return CONSUME_REPLAY
+            if self._replay_path is None:
+                # Explicit in-memory opt-out (declared at construction).
+                self._consumed_effect_keys.add(key)
+                return CONSUME_OK
+            if not _LEDGER_KEY_RE.match(key):
+                return CONSUME_LEDGER_UNAVAILABLE
+            record_hash, data = _ledger_record(key, self._ledger_head)
+            try:
+                self._durable_append(data)
+            except OSError as exc:  # includes PermissionError
+                self._ledger_error = f"ledger append failed ({type(exc).__name__})"
+                return CONSUME_LEDGER_UNAVAILABLE
             self._consumed_effect_keys.add(key)
-            if self._replay_path is not None:
-                self._replay_path.parent.mkdir(parents=True, exist_ok=True)
-                # O_CREAT with 0o600: the restrictive mode applies at creation.
-                fd = os.open(self._replay_path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
-                try:
-                    os.write(fd, (key + "\n").encode("utf-8"))
-                    os.fsync(fd)
-                    if os.name == "posix":
-                        # POSIX: permission bits are the real access model, so a
-                        # pre-existing loose ledger is hardened in place and
-                        # hardening failures raise (never silently ignored).
-                        mode = os.fstat(fd).st_mode
-                        if mode & 0o077:
-                            os.fchmod(fd, 0o600)
-                            mode = os.fstat(fd).st_mode
-                        if mode & 0o077:
-                            raise PermissionError(
-                                f"replay ledger {self._replay_path} is group/other accessible "
-                                "and could not be hardened to 0600"
-                            )
-                    # Windows: the emulated POSIX bits do not reflect the NTFS
-                    # ACL access model, so bit-level hardening is not enforced
-                    # here; the ledger lives under the user's profile-scoped
-                    # state directory (documented limitation).
-                finally:
-                    os.close(fd)
-            return True
+            self._ledger_head = record_hash
+            self._ledger_size += len(data)
+            return CONSUME_OK
+
+    def consume_single_use(self, *, namespace: str, operation: str, scope: dict[str, Any]) -> str:
+        """Consume a single-use effect key in THIS gateway's durable ledger.
+
+        Lets other governed paths (e.g. Security Intelligence remediation)
+        reuse the same crash-consistent single-use store instead of creating
+        a parallel approval database. Requires a durable ledger.
+        """
+        if self._replay_path is None:
+            return CONSUME_LEDGER_UNAVAILABLE
+        key = str(effect_key(namespace=namespace, operation=operation, scope=scope))
+        return self._consume_effect_key(key)
 
     @property
     def auto_ceiling(self) -> PermissionLevel:
@@ -296,11 +443,16 @@ class PermissionGateway:
                 "configured": self._replay_path is not None,
                 "exists": bool(self._replay_path.is_file()) if self._replay_path is not None else False,
                 "consumed_entries_loaded": len(self._consumed_effect_keys),
+                "integrity_ok": self._ledger_error is None,
             }
 
     def register_operator_grant(self, grant: OperatorGrant) -> None:
         """Record an explicit operator decision bound to (task, step, operation)."""
         self._operator_grants[(grant.task_id, grant.step_id, grant.operation)] = grant
+
+    def revoke_operator_grant(self, task_id: str, step_id: str, operation: str) -> None:
+        """Remove an operator grant (used by callers whose grant is call-scoped)."""
+        self._operator_grants.pop((task_id, step_id, operation), None)
 
     def register_privileged_grant(self, grant: PrivilegedGrant) -> None:
         """Register a single-use human grant for a specific Level 4 step.
@@ -317,9 +469,21 @@ class PermissionGateway:
         """Evaluate ``step`` fail-closed without throwing; caller inspects or enforces."""
         require_safe_id(task_id, where="PermissionGateway.task_id")
 
+        # Reviewed operation policy (allowlist). An unknown operation never
+        # inherits its floor from the plan-provided ``required_level``: it is
+        # denied until a reviewed minimum level is registered. The note does
+        # not echo the operation label (labels can be secret-shaped).
+        floor = TRUSTED_OPERATION_MIN_LEVELS.get(step.operation)
+        if floor is None:
+            return ApprovalDecision(
+                state=ApprovalState.DENIED,
+                approved=False,
+                decided_by="celia_runtime:permission_gateway",
+                note="unknown operation: no reviewed minimum permission policy (fail-closed)",
+                decided_at=utc_now(),
+            )
         # Trusted floor: the declared level alone never authorises a downgrade
         # of a known sensitive operation.
-        floor = TRUSTED_OPERATION_MIN_LEVELS.get(step.operation, step.required_level)
         effective_level = (
             step.required_level if step.required_level >= floor else floor
         )
@@ -416,12 +580,24 @@ class PermissionGateway:
                     },
                 )
             )
-            if not self._consume_effect_key(key):
+            outcome = self._consume_effect_key(key)
+            if outcome == CONSUME_REPLAY:
                 return ApprovalDecision(
                     state=ApprovalState.DENIED,
                     approved=False,
                     decided_by="celia_runtime:permission_gateway",
                     note="PrivilegedGrant already consumed (replay blocked)",
+                    decided_at=utc_now(),
+                )
+            if outcome != CONSUME_OK:
+                return ApprovalDecision(
+                    state=ApprovalState.DENIED,
+                    approved=False,
+                    decided_by="celia_runtime:permission_gateway",
+                    note=(
+                        "L4 replay ledger unavailable or failed validation "
+                        "(fail-closed; Level 4 disabled until an operator repairs it)"
+                    ),
                     decided_at=utc_now(),
                 )
             return ApprovalDecision(

@@ -1,9 +1,14 @@
-"""Hermes external-adapter boundary for AI-2027 Security Intelligence.
+"""Local security-task coordinator for AI-2027 Security Intelligence.
 
-Hermes is a task COORDINATOR adapter only. It plans and sequences read-only
-security tasks and delegates EVERY authorisation decision to the existing
+What this is: an in-process coordinator that plans and sequences the read-only
+P0 scan tasks and delegates EVERY authorisation decision to the existing
 ``celia_runtime.PermissionGateway`` — it never implements its own approval
 policy and never bypasses the four-tier fail-closed model.
+
+What this is NOT: it is not a Hermes integration. No Hermes service, CLI or
+API is called. The class is shaped so that an external coordinator (e.g.
+Hermes) could later sit behind the same boundary, but that integration does
+not exist yet and must not be claimed until it is built and verified.
 """
 
 from __future__ import annotations
@@ -21,7 +26,7 @@ from celia_runtime import (
 )
 
 from .findings import FindingsBundle
-from .model_routing import SecurityTaskType, ZeroCostModelRouter
+from .executor_routing import LocalExecutorRouter, SecurityTaskType
 from .scanners import run_full_scan
 
 
@@ -35,11 +40,11 @@ class SecurityTask:
     description: str
 
 
-class HermesSecurityAdapter:
-    """Plans read-only P0 scans and gates every write through PermissionGateway."""
+class LocalSecurityCoordinator:
+    """Plans read-only P0 scans locally and gates every step through PermissionGateway."""
 
     def __init__(self, gateway: PermissionGateway | None = None) -> None:
-        self._router = ZeroCostModelRouter()
+        self._router = LocalExecutorRouter()
         # Read-only default gateway. Durable-by-default ledger wiring is
         # inherited from PermissionGateway's own constructor policy.
         self._gateway = gateway or PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY)
@@ -60,7 +65,7 @@ class HermesSecurityAdapter:
             start=1,
         ):
             decision = self._router.route(ttype)
-            del decision  # routing validated zero-cost; executor documented in router
+            del decision  # local executor table validated zero-cost
             plan.append(
                 SecurityTask(
                     task_id=f"{task_id}-t{i}",
@@ -89,8 +94,8 @@ class HermesSecurityAdapter:
     def request_remediation_step(self, *, task_id: str, path: str, description: str) -> TaskStep:
         """Build the L3 TaskStep a remediation would need (approval NOT included).
 
-        The caller must obtain a human OperatorGrant bound to
-        ``compute_request_digest(task_id, step)`` through the existing gateway.
+        Applying any fix goes through :class:`security_intel.remediation.RemediationGate`,
+        which requires a passkey-signed approval assertion (ADR-0006).
         """
         return TaskStep(
             task_id,
