@@ -28,6 +28,7 @@ import {
   ApiError,
   formatTimestamp,
   requestJson,
+  studioUrl,
   type ConnectionState,
   type HubCatalog,
   type HubConnector,
@@ -199,7 +200,7 @@ export function ConnectorsWorkspace({ lang, onConnectionChange }: ConnectorsWork
     setLoading(true);
     onConnectionChange('checking');
     try {
-      const payload = await requestJson<HubCatalog>('/studio-api/v1/studio/connectors/catalog');
+      const payload = await requestJson<HubCatalog>(studioUrl('/v1/studio/connectors/catalog'));
       setCatalog(payload);
       if (payload.available && payload.reason === 'connected') {
         setError(null);

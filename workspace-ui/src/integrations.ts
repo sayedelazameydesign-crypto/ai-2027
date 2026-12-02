@@ -161,6 +161,104 @@ export class ApiError extends Error {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Backend binding (frontend → backend connection)
+// ---------------------------------------------------------------------------
+// The UI talks to three backends plus the Studio auth surface:
+//   Agent Studio  (sessions, status, approvals, connectors catalog, auth)
+//   Live Agent    (kernel file workspace)
+//   Command HUD   (operations console)
+// In local development the Vite dev server proxies the relative prefixes
+// below to loopback services (see vite.config.ts). In production the same
+// relative prefixes are served by the Netlify edge proxy
+// (netlify/edge-functions/api-proxy.mjs), so the browser always stays
+// same-origin and no credential ever enters the bundle.
+// Operators may override each base at build time with VITE_* variables
+// (URLs only — never tokens or secrets) when the backends are reachable
+// directly. Defaults preserve the existing same-origin behaviour exactly.
+
+export interface ApiBases {
+  studio: string;
+  liveAgent: string;
+  ops: string;
+  auth: string;
+}
+
+const DEFAULT_API_BASES: ApiBases = {
+  studio: '/studio-api',
+  liveAgent: '/api',
+  ops: '/ops',
+  auth: '/auth',
+};
+
+/**
+ * Normalize one configured backend base. Accepts a same-origin path prefix
+ * ("/studio-api") or an absolute http(s) URL without credentials, query or
+ * fragment. Anything else fails closed with a descriptive error instead of
+ * silently calling the wrong origin.
+ */
+export function normalizeApiBase(raw: unknown, fallback: string, label: string): string {
+  if (raw === undefined || raw === null) return fallback;
+  if (typeof raw !== 'string') throw new Error(`${label} must be a string URL or path prefix`);
+  const value = raw.trim();
+  if (value === '') return fallback;
+  if (/\s/.test(value)) throw new Error(`${label} must not contain whitespace`);
+  if (value.startsWith('/')) {
+    if (value.startsWith('//')) throw new Error(`${label} must not be a protocol-relative URL`);
+    return value.replace(/\/+$/, '') || '/';
+  }
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error(`${label} must be an absolute http(s) URL or a path prefix starting with /`);
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new Error(`${label} must use http or https`);
+  }
+  if (url.username || url.password) throw new Error(`${label} must not contain credentials`);
+  if (url.search || url.hash) throw new Error(`${label} must not contain a query or fragment`);
+  const pathname = url.pathname === '/' ? '' : url.pathname.replace(/\/+$/, '');
+  return `${url.origin}${pathname}`;
+}
+
+/** Join a normalized base with an absolute path (must start with "/"). */
+export function joinApiUrl(base: string, path: string): string {
+  if (!path.startsWith('/')) throw new Error('API path must start with /');
+  const cleanBase = base === '/' ? '' : base.replace(/\/+$/, '');
+  return `${cleanBase}${path}`;
+}
+
+/** Read all backend bases from build-time environment values (pure, testable). */
+export function readApiBases(env: Record<string, unknown>): ApiBases {
+  return {
+    studio: normalizeApiBase(env.VITE_STUDIO_API_URL, DEFAULT_API_BASES.studio, 'VITE_STUDIO_API_URL'),
+    liveAgent: normalizeApiBase(env.VITE_LIVE_AGENT_API_URL, DEFAULT_API_BASES.liveAgent, 'VITE_LIVE_AGENT_API_URL'),
+    ops: normalizeApiBase(env.VITE_COMMAND_HUD_URL, DEFAULT_API_BASES.ops, 'VITE_COMMAND_HUD_URL'),
+    auth: normalizeApiBase(env.VITE_AUTH_API_URL, DEFAULT_API_BASES.auth, 'VITE_AUTH_API_URL'),
+  };
+}
+
+export const API_BASES: ApiBases = readApiBases(
+  (import.meta.env ?? {}) as Record<string, unknown>,
+);
+
+export function studioUrl(path: string): string {
+  return joinApiUrl(API_BASES.studio, path);
+}
+
+export function liveAgentUrl(path: string): string {
+  return joinApiUrl(API_BASES.liveAgent, path);
+}
+
+export function opsUrl(path: string): string {
+  return joinApiUrl(API_BASES.ops, path);
+}
+
+export function authUrl(path: string): string {
+  return joinApiUrl(API_BASES.auth, path);
+}
+
 // Only the signed CSRF cookie is readable; the opaque login cookie is HttpOnly.
 export function csrfHeaders(): Record<string, string> {
   const prefix = '__Host-ai2027-csrf=';
@@ -287,7 +385,7 @@ export function formatTimestamp(value: string | number | undefined, lang: Langua
 
 export function artifactEndpoint(sessionId: string, artifactPath: string): string {
   const encodedPath = artifactPath.split('/').map((part) => encodeURIComponent(part)).join('/');
-  return `/studio-api/v1/studio/sessions/${encodeURIComponent(sessionId)}/artifacts/${encodedPath}`;
+  return studioUrl(`/v1/studio/sessions/${encodeURIComponent(sessionId)}/artifacts/${encodedPath}`);
 }
 
 export function isPreviewableArtifact(path: string): boolean {

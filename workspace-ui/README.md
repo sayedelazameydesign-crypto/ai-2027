@@ -89,3 +89,23 @@ npm run build
 ```
 
 The React/TypeScript/Vite client is a view over existing services. It does not replace Agent Studio, Connectors Hub, the Python kernel, or the Live Agent service, and it adds no mock task, connector, provider, or evidence data.
+
+## Production backend binding (frontend → backend)
+
+All backend calls go through the binding helpers in `src/integrations.ts`
+(`studioUrl`, `liveAgentUrl`, `opsUrl`, `authUrl`). Each base can be
+overridden at build time with a `VITE_*` variable (URLs only — never tokens;
+see `.env.example`). Defaults are the same-origin prefixes `/studio-api`,
+`/api`, `/ops`, `/auth`, so local development is unchanged.
+
+In production (Netlify), `netlify/edge-functions/api-proxy.mjs` serves those
+same prefixes from the edge and forwards them to the real backends configured
+via server-side `STUDIO_API_URL`, `LIVE_AGENT_API_URL` and `COMMAND_HUD_URL`.
+The browser stays same-origin; responses (including SSE and session cookies)
+pass through untouched. Unconfigured backends answer an honest
+`503 backend_not_configured` — the UI shows offline, never fake success.
+
+Deploy the backends first (Render blueprint `render.yaml`, or the
+single-origin Docker/Caddy bundle in `deployment/studio/`), set the Netlify
+environment variables, and redeploy. Full topology, auth notes and
+verification steps: [`docs/FRONTEND-BACKEND-BINDING.md`](../docs/FRONTEND-BACKEND-BINDING.md).

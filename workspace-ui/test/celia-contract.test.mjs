@@ -3,7 +3,7 @@
 // contract is weakened or if the honesty matrix starts lying about capabilities.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -65,8 +65,11 @@ test('App.tsx exposes the six unified sections and CELIA.SH branding', () => {
   }
   assert.ok(app.includes('CELIA'), 'brand wordmark CELIA.SH must be present');
   assert.ok(app.includes('Celia'), 'assistant name Celia must be present');
-  // The local gateway / operations console link must remain reachable.
-  assert.ok(app.includes('/ops/'), 'operations console link (/ops/) must remain');
+  // The operations console link must go through the backend binding config
+  // (default base /ops) so the production proxy keeps working.
+  assert.ok(app.includes('opsUrl'), 'operations console link must use opsUrl from the binding config');
+  const integrations = read(path.join(workspaceUi, 'src', 'integrations.ts'));
+  assert.ok(integrations.includes("ops: '/ops'"), 'default ops base must remain /ops');
 });
 
 test('architecture doc exists and carries the honesty matrix marker', () => {
@@ -76,4 +79,16 @@ test('architecture doc exists and carries the honesty matrix marker', () => {
   assert.ok(doc.includes('implemented'), 'doc must describe the implemented tier');
   assert.ok(doc.includes('planned'), 'doc must describe the planned tier');
   assert.ok(doc.includes('celia-contract.test.mjs'), 'doc must reference the contract test');
+});
+
+test('workspace sources route backend calls through the binding config (no hardcoded prefixes)', () => {
+  const srcDir = path.join(workspaceUi, 'src');
+  const hardcoded = ["'/studio-api", '"/studio-api', "`/studio-api", "'/api/", '"/api/', "`/api/", "'/ops", '"/ops', "`/ops", "'/auth", '"/auth', "`/auth"];
+  for (const file of readdirSync(srcDir)) {
+    if (!file.endsWith('.tsx')) continue;
+    const content = read(path.join(srcDir, file));
+    for (const needle of hardcoded) {
+      assert.ok(!content.includes(needle), `${file} must not hardcode backend prefix ${needle}; use the *Url helpers from integrations.ts`);
+    }
+  }
 });
