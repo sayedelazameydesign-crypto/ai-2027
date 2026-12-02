@@ -1,51 +1,101 @@
 {
-  "report_id": "EVIDENCE-SEC-INTEL-P0-2026-12-02-REVIEW-CORRECTIONS",
-  "generated_at": "2026-12-02T23:10:00Z",
-  "repository": "sayedelazameydesign-crypto/ai-2027",
-  "purpose": "CI-proven run of AI-2027 Security Intelligence P0 after the PR #250 security-review corrections: read-only HEURISTIC scan (every result is a CANDIDATE, not a verified vulnerability), dangerous-construct findings carry no source excerpt, structured VerificationRecord lifecycle (no free text), exact-fingerprint fixture tagging (no auto-rejection), artifact secret guard before upload, and a remediation write gate that requires an ADR-0006 passkey-signed assertion. 20-test hermetic suite. Zero cost, no network.",
-  "github_actions_runs_on_refs": [
-    {
-      "workflow_name": "Security Intelligence P0 Scanner",
-      "workflow_file": ".github/workflows/security-intel.yml",
-      "run_id": "46988377583",
-      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46988377583",
-      "head_ref": "arena/e404f94c-ai-2027",
-      "event": "pull_request",
-      "pull_request": 251,
-      "head_sha": "560048075a1efc86a3e8befc156270751e462141",
-      "conclusion": "success",
-      "note": "pull_request run on the feature branch (not main). GITHUB_SHA for the scan was the PR merge ref 9933b7ac14b1cee281691d9aead1553ada89b308 (main 4048b3a + this head; main unchanged)."
-    }
-  ],
-  "ci_attested_scan": {
-    "source": "check-run annotation 'Security Intelligence bundle' emitted by the workflow itself",
-    "total_candidates": 475,
-    "count_by_status": {
-      "CANDIDATE": 475
-    },
-    "known_fixture_candidates": 3,
-    "auto_rejections_applied": 0,
-    "bundle_sha256": "815fe77b54fb360d5e5083002261bd189aa6758452684576082816148d26dc3c",
-    "artifact_json_file_sha256": "34f02358251a0559c4aa88d6863767137d3b49c1ccd0775af6d5d9dc89cb155a",
-    "artifact_name": "security-intel-p0-9933b7ac14b1cee281691d9aead1553ada89b308",
-    "artifact_zip_digest": "sha256:7f1c27b5bb84d06d7a73a7ee577c19df4635583bf0006e5e3e5ce66e4360d5aa",
-    "artifact_secret_guard": "passed (0 secret-shaped hits) — job would fail before upload otherwise"
-  },
-  "committed_baseline_scan": {
-    "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
-    "sha256": "433e8be45f08248d930e71997df3eaeee6082952261d0f79bb31294dea58ea51",
-    "count_by_status": {
-      "CANDIDATE": 475
-    },
-    "known_fixture_candidates": 3,
-    "note": "Local reproduction on the identical tree at head_sha (same counts as the CI annotation). Digests differ from the CI artifact only because each finding records its own created_at timestamp. Replaces the PR #250 baseline, which had been produced by the old scanner and contained 247 raw source excerpts."
-  },
-  "tests_at_head_sha": {
-    "security_intel/test_security_intel.py": 20
-  },
-  "cost_and_network": {
-    "cost_usd": 0,
-    "network": false,
-    "spend_cap": "AI2027_MAX_SPEND_USD=0"
+ "report_id": "EVIDENCE-SEC-INTEL-P0-2026-12-02-REVIEW-CORRECTIONS-2",
+ "generated_at": "2026-12-02T23:59:00Z",
+ "repository": "sayedelazameydesign-crypto/ai-2027",
+ "purpose": "CI-proven run of AI-2027 Security Intelligence P0 after the second review (PR #251 at 49a01e3): symlink-safe remediation write, evidence repository pinned in VerificationRecord, CodeQL alert 198 removed, two-phase remediation audit with interrupted-write reporting, labelled committed snapshot. Every scan result is a heuristic CANDIDATE, not a verified vulnerability. 25-test hermetic suite. Zero cost, no network.",
+ "supersedes": "EVIDENCE-SEC-INTEL-P0-2026-12-02-REVIEW-CORRECTIONS (head 5600480, 20 tests, 475 candidates)",
+ "github_actions_runs_on_refs": [
+  {
+   "workflow_name": "Security Intelligence P0 Scanner",
+   "workflow_file": ".github/workflows/security-intel.yml",
+   "run_id": "46992522268",
+   "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46992522268",
+   "head_ref": "arena/e404f94c-ai-2027",
+   "event": "pull_request",
+   "pull_request": 251,
+   "head_sha": "fd655bdff348bb1c4822f5d0e199e817df46d32a",
+   "conclusion": "success",
+   "note": "pull_request run on the feature branch (not main). GITHUB_SHA for the scan was the PR merge ref 760b2d46911fcca89903ebb5eb29345cd2ff8beb (main 4048b3a + this head; main unchanged)."
   }
+ ],
+ "codeql": {
+  "previous_head_49a01e3": "github-advanced-security 'CodeQL' check-run: failure — 1 new high alert (#198, py/clear-text-storage-sensitive-data, security_intel/test_security_intel.py, password-named test canary)",
+  "this_head": "github-advanced-security 'CodeQL' check-run on fd655bd: success — 'No new alerts in code changed by this pull request'; the alert-198 review comment is now outdated",
+  "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46992522310",
+  "limitation": "The code-scanning alerts API returns 403 to this integration; alert state is taken from the check-run summary and PR review comments, not from the alerts endpoint."
+ },
+ "ci_attested_scan": {
+  "source": "check-run annotation 'Security Intelligence bundle' emitted by the workflow itself",
+  "total_candidates": 407,
+  "count_by_status": {
+   "CANDIDATE": 407
+  },
+  "known_fixture_candidates": 3,
+  "auto_rejections_applied": 0,
+  "bundle_sha256": "9c44d0a78407e51e917caccdfd493309969515a688a0be4e6d324055c432e00c",
+  "artifact_json_file_sha256": "bfae657ec5bcf75ceb554f68257eaa55fbe65575d3a22a2fcc74b6e9095a07b3",
+  "artifact_name": "security-intel-p0-760b2d46911fcca89903ebb5eb29345cd2ff8beb",
+  "artifact_zip_digest": "sha256:8dc1983816682f8a3a73b35802a999d59c59912656c585727f6d488c60e966e9",
+  "artifact_secret_guard": "passed (0 secret-shaped hits) — job would fail before upload otherwise",
+  "self_reference_note": "About 281 candidates come from the committed baseline report itself (rule descriptions contain the patterns). Excluding generated reports from the scan root is a follow-up, not done here."
+ },
+ "committed_baseline_scan": {
+  "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+  "sha256": "68ec35fb58df6584fe2639923328799abbb1e4a9f7b21333a19bf68a7e7b3e1a",
+  "count_by_status": {
+   "CANDIDATE": 407
+  },
+  "known_fixture_candidates": 3,
+  "snapshot_label": "local snapshot of tree fd655bd (scanner code fd655bd), 2026-12-02 — NOT the live CI result",
+  "note": "Local reproduction on the identical tree at head_sha (same counts as the CI annotation). Digests differ from the CI artifact only because each finding records its own created_at timestamp. The dashboard docs/security-intel/dashboard.html carries the same snapshot label."
+ },
+ "adversarial_tests_added": {
+  "test_21_symlink_planted_at_temp_target_or_parent_never_escapes_root": "symlink pre-planted at the old predictable temp name -> outside file untouched, target replaced as a regular file; symlinked target refused (target_is_symlink); symlinked parent dir refused (parent_component_not_a_directory)",
+  "test_22_portable_fallback_write_path_resists_the_same_symlink_attacks": "same attacks against the no-dir_fd (Windows) code path, forced on Linux",
+  "test_23_write_intent_precedes_effect_and_interrupted_writes_are_reported": "intent append failure -> no write, approval stays consumed; outcome append failure -> interrupted_writes() reports the approval id",
+  "test_24_evidence_repository_is_pinned_not_caller_supplied": "repo= kwarg -> TypeError; other-repo review/ci_run/commit URLs refused; dataclasses.replace and smuggled attribute refused",
+  "test_25_committed_snapshot_is_labelled_with_its_source": "--snapshot-label is recorded in the bundle scan_context and the dashboard"
+ },
+ "mutation_checks": [
+  {
+   "mutation": "restore predictable temp-file write (write_text + os.replace)",
+   "failing_tests": [
+    "test_21",
+    "test_22"
+   ]
+  },
+  {
+   "mutation": "caller-supplied repo field and per-instance URL patterns",
+   "failing_tests": [
+    "test_24"
+   ]
+  },
+  {
+   "mutation": "drop write_intent before the effect",
+   "failing_tests": [
+    "test_15",
+    "test_23"
+   ]
+  },
+  {
+   "mutation": "remove symlink checks on target and parent",
+   "failing_tests": [
+    "test_21",
+    "test_22"
+   ]
+  }
+ ],
+ "tests_at_head_sha": {
+  "security_intel/test_security_intel.py": 25
+ },
+ "residual_limits": [
+  "Remediation audit chain and L4 ledger are unsigned SHA-256 hash chains: they detect partial/accidental edits but not a full rewrite with a recomputed chain, nor truncation at a record boundary, without an external anchor.",
+  "The no-dir_fd (Windows) write path narrows but does not eliminate a race with a local process concurrently modifying the target directory; the Security Intelligence workflow runs on Linux only, so that path is exercised there by forcing it.",
+  "Remediation stays inert until PA_APPROVAL_SIGNING_PUBKEY is configured."
+ ],
+ "cost_and_network": {
+  "cost_usd": 0,
+  "network": false,
+  "spend_cap": "AI2027_MAX_SPEND_USD=0"
+ }
 }

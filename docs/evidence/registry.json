@@ -1415,7 +1415,7 @@
       "id": "CAP-SEC-INTEL-001",
       "name": "Security Intelligence P0 — read-only heuristic scan with evidence-backed candidate lifecycle",
       "subsystem": "security_intel",
-      "summary": "Zero-dependency read-only heuristic scanners (secret shapes via the authoritative scripts/secret_scan.py engine, dangerous constructs with NO source excerpts, workflow permission blocks). Every result is a CANDIDATE; lifecycle changes need a structured VerificationRecord (repo test node / CI run / PR review / commit URL). Known fixtures are tagged by exact line fingerprint, never auto-rejected. Local coordinator (not a Hermes integration) and local task->scanner routing (not model routing). Remediation is a write gate that requires an ADR-0006 passkey-signed assertion and denies every write when no approval key is configured.",
+      "summary": "Zero-dependency read-only heuristic scanners (secret shapes via the authoritative scripts/secret_scan.py engine, dangerous constructs with NO source excerpts, workflow permission blocks). Every result is a CANDIDATE; lifecycle changes need a structured VerificationRecord (repo test node / CI run / PR review / commit URL). Known fixtures are tagged by exact line fingerprint, never auto-rejected. Local coordinator (not a Hermes integration) and local task->scanner routing (not model routing). Remediation is a write gate that requires an ADR-0006 passkey-signed assertion and denies every write when no approval key is configured; the write never follows a symlink below the root and is bracketed by a durable write-intent / outcome audit pair.",
       "implementation_status": "IMPLEMENTED",
       "proof_level": "RUNTIME",
       "claim_status": "PROVEN",
@@ -1440,15 +1440,15 @@
       },
       "verification": {
         "verification_check_id": "CHK-SEC-INTEL-2027",
-        "verified_commit_sha": "560048075a1efc86a3e8befc156270751e462141",
-        "workflow_run_id": "46988377583",
-        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46988377583",
-        "run_head_sha": "560048075a1efc86a3e8befc156270751e462141",
+        "verified_commit_sha": "fd655bdff348bb1c4822f5d0e199e817df46d32a",
+        "workflow_run_id": "46992522268",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46992522268",
+        "run_head_sha": "fd655bdff348bb1c4822f5d0e199e817df46d32a",
         "result": "passed",
-        "test_count": 20,
+        "test_count": 25,
         "verified_at": "2026-12-02",
         "evidence_artifact_path": "docs/evidence/reports/security-intel/2026-12-02-p0-evidence.json",
-        "evidence_artifact_sha256": "e7d9fde4f1af5c1275d715be644ad0c032e6443295d3ecf897ff23177f6d2333"
+        "evidence_artifact_sha256": "3b2b64cd8040deed599b5462cf61cf73908f880586db2953d4934e747c57f47f"
       },
       "test_environment": {
         "surface": "github_actions_ubuntu_plus_local_sandbox",
@@ -1467,7 +1467,9 @@
         "RemediationGate writes only with an ADR-0006 passkey-signed assertion; the approval Worker is not deployed from this repo, so with no PA_APPROVAL_SIGNING_PUBKEY configured every remediation write is denied. It is not a production remediation workflow.",
         "LocalSecurityCoordinator is an in-process coordinator, not a Hermes service/CLI integration; LocalExecutorRouter maps task types to local scanners and is not LLM/model routing.",
         "Workflow permission check is a text heuristic, not a YAML/semantic analysis.",
-        "Secret-pattern coverage is owned by scripts/secret_scan.py; this package adds no patterns of its own."
+        "Secret-pattern coverage is owned by scripts/secret_scan.py; this package adds no patterns of its own.",
+        "Remediation audit log and L4 ledger are unsigned SHA-256 hash chains: a full rewrite with a recomputed chain, or truncation at a record boundary, is not detectable without an external anchor.",
+        "About 281 of 407 candidates come from the committed baseline report itself; excluding generated reports from the scan root is a follow-up."
       ]
     }
   ]
