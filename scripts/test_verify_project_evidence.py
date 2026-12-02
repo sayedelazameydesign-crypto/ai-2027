@@ -382,7 +382,12 @@ class ProjectMemoryEvidenceTests(unittest.TestCase):
         for report_rel in report_rels:
             report_path = base / report_rel
             rep_obj = json.loads(report_path.read_text(encoding="utf-8"))
-            for r in rep_obj["github_actions_runs_on_main"]:
+            runs = rep_obj.get(
+                "github_actions_runs_on_refs",
+                rep_obj.get("github_actions_runs_on_main"),
+            )
+            self.assertIsInstance(runs, list, msg=report_rel)
+            for r in runs:
                 r["head_sha"] = c1
             report_path.write_text(json.dumps(rep_obj, indent=2), encoding="utf-8")
             digests[report_rel] = vpe.sha256_file(report_path)
