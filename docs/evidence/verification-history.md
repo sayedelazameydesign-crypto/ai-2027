@@ -4,6 +4,16 @@ Append-only ledger of major repository verification milestones. Older snapshots 
 
 ---
 
+## `2026-12-02` — Promote `CAP-SUBSTRATE-K8S-LIVE-001` & `CAP-PY27-OLLAMA-LIVE-001` (`DECLARED` → `PROVEN` `RUNTIME`, `26 PROVEN · 1 DECLARED · 0 STALE`)
+
+- **Report Artifact:** [`docs/evidence/reports/2026-12-02-kind-ollama-live-runtime-verification.json`](reports/2026-12-02-kind-ollama-live-runtime-verification.json)
+- **Context:** Following squash-merge of `PR #242` (`main @ 0ba27c83533dcbf45e356adc61529ca4ec70db83`), promoted both remaining live infrastructure capabilities — `CAP-SUBSTRATE-K8S-LIVE-001` and `CAP-PY27-OLLAMA-LIVE-001` — from `DECLARED` to `PROVEN` (`RUNTIME`, `RUNTIME_COUPLED`, `14`-day ceiling, `26 PROVEN · 1 DECLARED · 0 STALE · 1 SIMULATED · 1 FAILED`, leaving only the frozen 48-project mirror `CAP-ARCHIVE-48-001` as `DECLARED`) anchored to post-squash `main` runs [`46849753996`](https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46849753996) (`Agent Substrate kind live Kubernetes E2E ($0)`) and [`46849753876`](https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46849753876) (`Ollama live local inference & neural RAG E2E ($0)`), alongside `Project Memory & Evidence Verification` [`46849753883`](https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46849753883) and `CodeQL` [`46849753938`](https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46849753938) with zero code drift on all watched paths.
+- **Measured Highlights:**
+  - `CAP-SUBSTRATE-K8S-LIVE-001` (`46849753996`, `$0.0` spend): booted ephemeral loopback `kind` `v0.27.0` (`kindest/node:v1.32.2`), loaded locally built `agent-substrate-controller:e2e` + `agent-substrate-actor:e2e`, passed `4/4` unit tests (`scripts/test_substrate_kind_e2e_verify.py`) and `8/8` live Kubernetes API server transitions (`CRD Established`, `preflight.py --live` clean, controller `Deployment` ready, `active` `Deployment` + `PVC` bound, `suspend` scales replicas `0` while retaining `PVC`, `wake` restores ready pod `replicas=1`, and cleanup deletes workload + `PVC`).
+  - `CAP-PY27-OLLAMA-LIVE-001` (`46849753876`, `$0.0` spend): booted pinned SHA-256-verified loopback `Ollama` `v0.40.19` (`127.0.0.1:11434`), pulled `qwen3.5:0.8b` + `embeddinggemma`, and passed `4/4` unit tests (`scripts/test_ollama_live_ci_verify.py`) plus `8/8` live neural checks (`daemon_version`, `/api/tags`, structured JSON-schema generation, `/api/ps` footprint, bilingual Arabic+English cosine similarity separation, `verify_ollama_capabilities` `READY_4GB` across all 4 protocol probes including tool-calling `Policy Gate`, strict `CeliaMemoryStore(allow_lexical_fallback=False)` SQLite neural RAG persistence, and `stream_chat_deltas`).
+
+---
+
 ## `2026-12-01` — Re-anchor `CAP-PY27-STUDIO-API-001` (`STALE` → `PROVEN`, `24 PROVEN · 3 DECLARED · 0 STALE`) after `PR #240` (`L1–L5` Proofs & Epistemic Causal Memory)
 
 - **Report Artifact:** [`docs/evidence/reports/2026-12-01-studio-proofs-reanchor-verification.json`](reports/2026-12-01-studio-proofs-reanchor-verification.json)

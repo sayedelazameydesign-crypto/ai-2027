@@ -524,47 +524,51 @@
       "id": "CAP-PY27-OLLAMA-LIVE-001",
       "name": "Live Local Ollama Neural Inference & Embeddings",
       "subsystem": "python-2027",
-      "summary": "Loopback Ollama runtime client and Phase-0 hardware readiness verifier for local neural chat and embeddings.",
+      "summary": "Loopback Ollama v0.40.19 daemon runtime client, Phase-0 hardware readiness verifier, structured JSON/tool-calling Policy Gate, and strict CeliaMemoryStore SQLite neural RAG (qwen3.5:0.8b + embeddinggemma).",
       "implementation_status": "IMPLEMENTED",
-      "proof_level": "UNIT",
-      "claim_status": "DECLARED",
+      "proof_level": "RUNTIME",
+      "claim_status": "PROVEN",
       "source": {
         "branch": "main",
         "paths": [
           "python-2027/src/ai2027_protocol/ollama_layer.py",
-          "python-2027/src/ai2027_protocol/ollama_readiness.py"
+          "python-2027/src/ai2027_protocol/ollama_readiness.py",
+          "scripts/ollama_live_ci_verify.py",
+          ".github/workflows/ollama-live-smoke.yml"
         ],
         "watched_paths": [
           "python-2027/src/ai2027_protocol/ollama_layer.py",
-          "python-2027/src/ai2027_protocol/ollama_readiness.py"
+          "python-2027/src/ai2027_protocol/ollama_readiness.py",
+          "scripts/ollama_live_ci_verify.py",
+          ".github/workflows/ollama-live-smoke.yml"
         ],
-        "pull_request": 215
+        "pull_request": 242
       },
       "verification": {
         "verification_check_id": "CHK-PY27-OLLAMA-OFFLINE",
-        "verified_commit_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
-        "workflow_run_id": "46279200855",
-        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46279200855",
-        "run_head_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
-        "result": "not_run",
-        "test_count": 0,
-        "verified_at": "2026-11-29",
-        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
-        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+        "verified_commit_sha": "0ba27c83533dcbf45e356adc61529ca4ec70db83",
+        "workflow_run_id": "46849753876",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46849753876",
+        "run_head_sha": "0ba27c83533dcbf45e356adc61529ca4ec70db83",
+        "result": "passed",
+        "test_count": 12,
+        "verified_at": "2026-12-02",
+        "evidence_artifact_path": "docs/evidence/reports/2026-12-02-kind-ollama-live-runtime-verification.json",
+        "evidence_artifact_sha256": "25ce03e700ec077d87c4915b2c518793da4cfa9eac4fa1236ff20f315ead1d3c"
       },
       "test_environment": {
-        "surface": "hermetic_mock_only",
-        "bind_address": null,
-        "runtime": "python-3.11.2",
-        "network_scope": "none"
+        "surface": "github_actions_ubuntu_loopback_ollama_v0_40_19",
+        "bind_address": "127.0.0.1:11434",
+        "runtime": "ollama-0.40.19+python-3.13",
+        "network_scope": "loopback"
       },
       "freshness_policy": {
-        "mode": "CODE_COUPLED",
-        "max_age_days": 90,
+        "mode": "RUNTIME_COUPLED",
+        "max_age_days": 14,
         "requires_zero_code_drift": true
       },
       "limitations": [
-        "Client and readiness logic pass unit tests, but no live ollama daemon is installed on GitHub-hosted CI runners or this sandbox."
+        "Verified against an ephemeral loopback Ollama v0.40.19 CPU daemon (qwen3.5:0.8b + embeddinggemma) in GitHub Actions ($0); not an internet-exposed multi-tenant inference server."
       ]
     },
     {
@@ -787,41 +791,51 @@
       "id": "CAP-SUBSTRATE-K8S-LIVE-001",
       "name": "Agent Substrate Live Kubernetes Cluster Deployment",
       "subsystem": "agent-substrate",
-      "summary": "Live Kubernetes API server reconciliation and pod lifecycle execution.",
+      "summary": "Live Kubernetes API server CRD registration, RBAC/Deployment/PVC reconciliation, and AgentInstance active -> suspended -> waking -> active pod lifecycle execution on an ephemeral kind cluster ($0).",
       "implementation_status": "IMPLEMENTED",
-      "proof_level": "NONE",
-      "claim_status": "DECLARED",
+      "proof_level": "RUNTIME",
+      "claim_status": "PROVEN",
       "source": {
         "branch": "main",
-        "paths": ["agent-substrate/manifests", ".github/workflows/agent-substrate-deploy.yml"],
-        "watched_paths": ["agent-substrate/manifests", ".github/workflows/agent-substrate-deploy.yml"],
-        "pull_request": 214
+        "paths": [
+          "agent-substrate/manifests",
+          "scripts/substrate_kind_e2e_verify.py",
+          ".github/workflows/agent-substrate-kind-e2e.yml",
+          ".github/workflows/agent-substrate-deploy.yml"
+        ],
+        "watched_paths": [
+          "agent-substrate/manifests",
+          "scripts/substrate_kind_e2e_verify.py",
+          ".github/workflows/agent-substrate-kind-e2e.yml",
+          ".github/workflows/agent-substrate-deploy.yml"
+        ],
+        "pull_request": 242
       },
       "verification": {
         "verification_check_id": "CHK-AGENT-SUBSTRATE-LIVE-K8S",
-        "verified_commit_sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
-        "workflow_run_id": null,
-        "workflow_run_url": null,
-        "run_head_sha": null,
-        "result": "not_run",
-        "test_count": 0,
-        "verified_at": "2026-11-29",
-        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
-        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+        "verified_commit_sha": "0ba27c83533dcbf45e356adc61529ca4ec70db83",
+        "workflow_run_id": "46849753996",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46849753996",
+        "run_head_sha": "0ba27c83533dcbf45e356adc61529ca4ec70db83",
+        "result": "passed",
+        "test_count": 12,
+        "verified_at": "2026-12-02",
+        "evidence_artifact_path": "docs/evidence/reports/2026-12-02-kind-ollama-live-runtime-verification.json",
+        "evidence_artifact_sha256": "25ce03e700ec077d87c4915b2c518793da4cfa9eac4fa1236ff20f315ead1d3c"
       },
       "test_environment": {
-        "surface": "unconfigured_live_cluster",
-        "bind_address": null,
-        "runtime": "kubernetes",
-        "network_scope": "none"
+        "surface": "github_actions_ubuntu_ephemeral_kind_cluster",
+        "bind_address": "127.0.0.1",
+        "runtime": "kind-v0.27.0+kubernetes-v1.32.2+python-3.12",
+        "network_scope": "loopback"
       },
       "freshness_policy": {
-        "mode": "LIVE_STATE_COUPLED",
-        "max_age_days": 7,
+        "mode": "RUNTIME_COUPLED",
+        "max_age_days": 14,
         "requires_zero_code_drift": true
       },
       "limitations": [
-        "No live Kubernetes cluster kubeconfig is configured under zero-spend CI."
+        "Verified against an ephemeral single-node kind v0.27.0 (Kubernetes v1.32.2) cluster on GitHub Actions ($0); no persistent external cloud Kubernetes cluster (EKS/GKE/AKS) is attached under zero-spend policy."
       ]
     },
     {
