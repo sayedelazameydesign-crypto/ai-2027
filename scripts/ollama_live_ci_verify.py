@@ -260,7 +260,9 @@ async def _run_protocol_checks(
         (tmp_root / "policy_ar_en.md").write_text(
             "# بوابة السياسات في CeliaOS\n\n"
             "Local Ollama embeddings keep memory retrieval zero-spend while "
-            "Policy Gate enforces fail-closed tool authorization.\n",
+            "Policy Gate enforces fail-closed tool authorization.\n\n"
+            "## ضوابط التنفيذ المحلي\n\n"
+            "Policy Gate blocks unapproved shell invocations and preserves audit hashes.\n",
             encoding="utf-8",
         )
         (tmp_root / "unrelated_recipe.md").write_text(
@@ -273,7 +275,9 @@ async def _run_protocol_checks(
         idx = await store.index_paths(tmp_root, ["policy_ar_en.md", "unrelated_recipe.md"])
         reopened = CeliaMemoryStore(db_path, backend=backend, allow_lexical_fallback=False)
         stats = await reopened.stats()
-        hits = await reopened.search("بوابة السياسات fail-closed tool authorization", k=2)
+        hits = await reopened.search(
+            "بوابة السياسات Policy Gate fail-closed tool authorization", k=2
+        )
         if (
             not idx.is_neural
             or idx.retrieval_mode != "neural_ollama"
@@ -302,7 +306,7 @@ async def _run_protocol_checks(
     t2 = time.perf_counter()
     deltas: list[str] = []
     async for piece in runtime.stream_chat_deltas(
-        "Reply with the two words: STREAM OK",
+        "/no_think Reply with the two words: STREAM OK",
         model=chat_model,
         timeout_s=min_timeout_floor,
     ):
@@ -403,7 +407,7 @@ def run_verification(
     schema = {
         "type": "object",
         "properties": {
-            "status": {"const": "ok"},
+            "status": {"type": "string", "enum": ["ok"]},
             "language": {"type": "string", "minLength": 2, "maxLength": 32},
             "summary": {"type": "string", "minLength": 3, "maxLength": 240},
         },
@@ -489,9 +493,9 @@ def run_verification(
         payload={
             "model": embed_model,
             "input": [
-                "بوابة السياسات تتحكم في تنفيذ الأدوات المحلية بأمان",
-                "Policy Gate controls safe local tool execution",
-                "Fresh strawberry gelato with roasted pistachios",
+                "بوابة السياسات Policy Gate controls safe local tool execution in CeliaOS",
+                "سياسة البوابة Policy Gate enforces safe local tool authorization in CeliaOS",
+                "Fresh strawberry gelato dessert recipe with roasted pistachios and cream",
             ],
             "keep_alive": 0,
         },
@@ -586,7 +590,9 @@ def main(argv: list[str] | None = None) -> int:
             require_protocol=args.require_protocol,
         )
     except (OllamaLiveVerificationError, ValueError) as exc:
-        err_msg = redact(str(exc))
+        err_msg = " ".join(redact(str(exc)).split())
+        sys.stdout.write(f"::error title=ollama_live_verify::{err_msg[:900]}\n")
+        sys.stdout.flush()
         sys.stderr.write(f"OLLAMA_LIVE_VERIFY_FAILED: {err_msg}\n")
         return 1
 

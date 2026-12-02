@@ -80,7 +80,8 @@ jobs:
               wait "$OLLAMA_PID" 2>/dev/null || true
             fi
             if [[ "$rc" -ne 0 && -f "$WORK_DIR/ollama-serve.log" ]]; then
-              echo "::warning::Last 80 lines of loopback ollama serve log:"
+              tail_line="$(tail -n 12 "$WORK_DIR/ollama-serve.log" | tr '\r\n' '  ' | cut -c1-800 || true)"
+              echo "::warning title=ollama_serve_tail::${tail_line}"
               tail -n 80 "$WORK_DIR/ollama-serve.log" || true
             fi
             rm -rf -- "$WORK_DIR"
