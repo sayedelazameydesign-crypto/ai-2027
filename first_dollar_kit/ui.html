@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CELIA AI / AI-2027 — خطة وعرض أول عميل (400 ج.م · $0 إنفاق)</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --panel: #111827;
+      --panel-2: #172136;
+      --border: #263452;
+      --text: #f3f6fc;
+      --muted: #9fb0cf;
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --blue: #38bdf8;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top right, #13213d 0%, var(--bg) 52%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      line-height: 1.65;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 18px 64px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.15rem; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 700;
+      background: var(--accent-soft); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.35);
+    }
+    .pill.warn { background: var(--amber-soft); color: #fcd34d; border-color: rgba(245,158,11,0.35); }
+    .tabs {
+      display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0;
+    }
+    .tab-btn {
+      background: var(--panel); color: var(--muted); border: 1px solid var(--border);
+      padding: 10px 16px; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 0.94rem;
+    }
+    .tab-btn.active {
+      background: var(--accent); color: #04130d; border-color: var(--accent);
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .card {
+      background: rgba(17, 24, 39, 0.92); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px; margin-bottom: 16px;
+    }
+    .card h2, .card h3 { margin-top: 0; }
+    .price-hero {
+      font-size: 2.5rem; font-weight: 900; color: #34d399; margin: 4px 0;
+    }
+    .muted { color: var(--muted); font-size: 0.92rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; margin-top: 10px; }
+    th, td {
+      border-bottom: 1px solid var(--border); padding: 9px 10px; text-align: right; vertical-align: top;
+    }
+    th { color: #93c5fd; font-weight: 700; background: rgba(23, 33, 54, 0.7); }
+    textarea, input, select {
+      width: 100%; background: #0b1220; color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px; font-family: inherit; font-size: 0.94rem; margin-top: 6px;
+    }
+    .btn {
+      background: var(--accent); color: #04130d; border: none; border-radius: 10px;
+      padding: 10px 16px; font-weight: 800; cursor: pointer; font-size: 0.93rem;
+    }
+    .btn.secondary {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    pre {
+      background: #070b14; border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; overflow-x: auto; font-size: 0.85rem; white-space: pre-wrap; word-break: break-word;
+    }
+    .rule-box {
+      border-right: 4px solid var(--amber); background: rgba(245, 158, 11, 0.08);
+      padding: 12px 14px; border-radius: 8px; margin-top: 10px; font-size: 0.92rem;
+    }
+    .ok-box {
+      border-right: 4px solid var(--accent); background: rgba(16, 185, 129, 0.08);
+      padding: 12px 14px; border-radius: 8px; margin-top: 10px; font-size: 0.92rem;
+    }
+    .svg-wrap {
+      background: #0b1220; border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; overflow-x: auto; margin-top: 12px;
+    }
+    .status-select { min-width: 130px; margin-top: 0; padding: 6px 8px; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <span>⚡ CELIA AI / AI-2027</span>
+        <span class="pill">26 قدرة PROVEN · 0 STALE</span>
+        <span class="pill warn">صفر إنفاق ($0.0) · SaaS العام NO-GO</span>
+      </div>
+      <div class="muted">الاستراتيجية المعتمدة: <strong>الخدمة أولًا اليوم · والمنتج الرقمي ثانيًا</strong></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('offer', this)">1. صفحة العرض الرسمي + مخطط SVG</button>
+      <button class="tab-btn" onclick="switchTab('lab', this)">2. مختبر النماذج الحية للعميل (4 قطاعات)</button>
+      <button class="tab-btn" onclick="switchTab('outreach', this)">3. خطة الـ 20 مراسلة اليوم (75% أعمال / 25% مطورين)</button>
+      <button class="tab-btn" onclick="switchTab('agreement', this)">4. مُولّد اتفاق النطاق (200+200 ج.م) وبصمة SHA-256</button>
+    </div>
+
+    <!-- TAB 1: OFFICIAL OFFER + SVG -->
+    <section id="tab-offer" class="tab-pane active">
+      <div class="grid-2">
+        <div class="card">
+          <span class="pill">العرض التجريبي الرسمي لأول عميل</span>
+          <div class="price-hero">400 جنيه مصري</div>
+          <div class="muted">نموذج ذكاء اصطناعي أولي قابل للتشغيل والاختبار <strong>لمهمة واحدة محددة فقط</strong></div>
+          <div class="ok-box">
+            <strong>طريقة الدفع المعتمدة:</strong> 200 ج.م مقدمًا عند تثبيت المهمة وبدء التنفيذ + 200 ج.م بعد التسليم واختبار السيناريوهات المتفق عليها.
+          </div>
+          <table>
+            <thead><tr><th>البند</th><th>النطاق الملتزم به</th></tr></thead>
+            <tbody>
+              <tr><td><strong>المهمة</strong></td><td>مهمة واحدة محددة ومتفق عليها كتابيًا قبل البدء</td></tr>
+              <tr><td><strong>النموذج الأولي</strong></td><td>قابل للتشغيل المحلي والاختبار بأدوات مجانية ($0 API افتراضيًا)</td></tr>
+              <tr><td><strong>الاختبار</strong></td><td>سيناريوهات قبول واضحة على عينات حقيقية من العميل</td></tr>
+              <tr><td><strong>التسليم</strong></td><td>الملفات الكاملة + دليل تشغيل عربي + توضيح متطلبات الجهاز</td></tr>
+              <tr><td><strong>الإثبات</strong></td><td>تقرير صادق (ما نجح / ما لم يُختبر) + بصمة سلامة الملفات <code>SHA-256</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h3>سلم الأسعار الافتتاحي (لاختبار قبول السوق)</h3>
+          <table>
+            <thead><tr><th>المستوى</th><th>السعر</th><th>النطاق</th></tr></thead>
+            <tbody>
+              <tr><td>مهمة مصغرة جدًا (الحد الأدنى)</td><td><strong>300 ج.م</strong></td><td>تنظيم/تحويل مدخل واحد محدد بتسليم سريع</td></tr>
+              <tr><td><strong>النموذج التجريبي الأساسي</strong></td><td><strong>400 ج.م</strong></td><td><strong>العرض الرسمي لأول عميل (200 مقدم + 200 عند التسليم)</strong></td></tr>
+              <tr><td>نموذج أوسع قليلًا</td><td><strong>500 ج.م</strong></td><td>مهمة واحدة + بحث محلي مصغر (RAG) أو تصدير إضافي</td></tr>
+              <tr><td>إعداد احترافي متكامل</td><td><strong>1,500–3,000 ج.م</strong></td><td>حزمة تشغيل محلية شاملة وتدريب بعد نجاح التجربة الأولى</td></tr>
+            </tbody>
+          </table>
+          <div class="rule-box">
+            <strong>4 شروط لا نتنازل عنها أبدًا:</strong>
+            <ol style="margin:6px 0 0; padding-right:18px;">
+              <li>لا نَعِد بتكامل WhatsApp أو Telegram أو Google Sheets قبل اختباره فعليًا في بيئة العميل.</li>
+              <li>بصمة <code>SHA-256</code> هي إثبات سلامة الملفات ومطابقتها ضد التعديل، وليست شهادة ضمان وظيفي مطلق.</li>
+              <li>لا نوسع نطاق العمل دون اتفاق مالي جديد.</li>
+              <li>صفر إنفاق ($0.0): لا بطاقات ولا خدمات مدفوعة دون موافقة صريحة، ولا مساس بفرع <code>main</code> دون موافقتك.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>مخطط مسار الإيراد والتنفيذ المتجهي (SVG) — من أول رسالة إلى المنتج الرقمي</h3>
+        <div class="svg-wrap">
+          <svg viewBox="0 0 980 235" width="100%" height="auto" role="img" aria-label="مخطط مسار أول دخل من AI-2027">
+            <defs>
+              <linearGradient id="gStage1" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#064e3b"/>
+                <stop offset="100%" stop-color="#0f172a"/>
+              </linearGradient>
+              <linearGradient id="gStage2" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#1e3a8a"/>
+                <stop offset="100%" stop-color="#0f172a"/>
+              </linearGradient>
+            </defs>
+            <!-- Stage 1 Banner -->
+            <rect x="15" y="12" width="675" height="208" rx="14" fill="url(#gStage1)" stroke="#10b981" stroke-width="1.5"/>
+            <text x="670" y="38" text-anchor="end" fill="#6ee7b7" font-size="14" font-weight="bold">المرحلة الأولى (اليوم): الخدمة أولًا لتحقيق أول 400 ج.م بصفر إنفاق</text>
+
+            <!-- Step boxes RTL (right to left visually) -->
+            <rect x="525" y="56" width="150" height="82" rx="10" fill="#0b1220" stroke="#34d399"/>
+            <text x="600" y="82" text-anchor="middle" fill="#f3f6fc" font-size="13" font-weight="bold">1) 20 رسالة مخصصة</text>
+            <text x="600" y="103" text-anchor="middle" fill="#9fb0cf" font-size="11">15 أعمال (مطابع/ملابس)</text>
+            <text x="600" y="121" text-anchor="middle" fill="#9fb0cf" font-size="11">+ 5 مطورين ومؤسسين</text>
+
+            <rect x="355" y="56" width="150" height="82" rx="10" fill="#0b1220" stroke="#34d399"/>
+            <text x="430" y="82" text-anchor="middle" fill="#f3f6fc" font-size="13" font-weight="bold">2) قفل نطاق + مقدم</text>
+            <text x="430" y="103" text-anchor="middle" fill="#fcd34d" font-size="11">مهمة واحدة فقط</text>
+            <text x="430" y="121" text-anchor="middle" fill="#6ee7b7" font-size="11">تحصيل 200 ج.م مقدمًا</text>
+
+            <rect x="185" y="56" width="150" height="82" rx="10" fill="#0b1220" stroke="#34d399"/>
+            <text x="260" y="82" text-anchor="middle" fill="#f3f6fc" font-size="13" font-weight="bold">3) تنفيذ محلي مجاني</text>
+            <text x="260" y="103" text-anchor="middle" fill="#9fb0cf" font-size="11">kernel2027 + Ollama RAG</text>
+            <text x="260" y="121" text-anchor="middle" fill="#9fb0cf" font-size="11">موافقة بشرية إلزامية</text>
+
+            <rect x="28" y="56" width="140" height="82" rx="10" fill="#0b1220" stroke="#34d399"/>
+            <text x="98" y="82" text-anchor="middle" fill="#f3f6fc" font-size="13" font-weight="bold">4) التسليم والتحصيل</text>
+            <text x="98" y="103" text-anchor="middle" fill="#9fb0cf" font-size="11">تقرير صدق + SHA-256</text>
+            <text x="98" y="121" text-anchor="middle" fill="#6ee7b7" font-size="11">+200 ج.م عند القبول</text>
+
+            <!-- Arrows RTL -->
+            <text x="515" y="102" text-anchor="middle" fill="#34d399" font-size="18">←</text>
+            <text x="345" y="102" text-anchor="middle" fill="#34d399" font-size="18">←</text>
+            <text x="176" y="102" text-anchor="middle" fill="#34d399" font-size="18">←</text>
+
+            <text x="670" y="168" text-anchor="end" fill="#cbd5e1" font-size="12">• إفصاح الأجهزة للعميل: السكربتات الحتمية تعمل على أي جهاز؛ تفعيل Ollama محليًا يحتاج 4GB–8GB RAM بدون أي فاتورة API.</text>
+            <text x="670" y="192" text-anchor="end" fill="#fcd34d" font-size="12">• معيار النجاح الوحيد لليوم: وصول أول 200 ج.م دفعة مقدمة فعليًا ثم تسليم المهمة وتحصيل الـ 200 ج.م المتبقية.</text>
+
+            <!-- Stage 2 Banner -->
+            <rect x="708" y="12" width="257" height="208" rx="14" fill="url(#gStage2)" stroke="#38bdf8" stroke-width="1.5"/>
+            <text x="948" y="38" text-anchor="end" fill="#7dd3fc" font-size="14" font-weight="bold">المرحلة الثانية: المنتج الرقمي</text>
+            <text x="948" y="68" text-anchor="end" fill="#e2e8f0" font-size="12">بعد إتمام أول عميل وتوثيقه:</text>
+            <text x="948" y="95" text-anchor="end" fill="#9fb0cf" font-size="12">1. حزمة تشغيل محلية جاهزة</text>
+            <text x="948" y="118" text-anchor="end" fill="#9fb0cf" font-size="12">2. قوالب Agents للمطابع والملابس</text>
+            <text x="948" y="141" text-anchor="end" fill="#9fb0cf" font-size="12">3. دليل تشغيل عربي مبسّط</text>
+            <text x="948" y="164" text-anchor="end" fill="#9fb0cf" font-size="12">4. أداة تحقق وبصمة SHA-256</text>
+            <text x="948" y="192" text-anchor="end" fill="#38bdf8" font-size="12" font-weight="bold">تُباع متكررًا بعد إثباتها عمليًا</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: LIVE PROTOTYPE LAB -->
+    <section id="tab-lab" class="tab-pane">
+      <div class="card">
+        <h3>مختبر النماذج الحية الجاهزة للعرض أمام العميل خلال المكالمة أو الشات</h3>
+        <p class="muted">اختر نشاط العميل، عدّل نص العينة برسالة حقيقية منه، واضغط تشغيل لترى كيف يعمل الوكيل مع بوابة الموافقة البشرية وتقرير الصدق وبصمة سلامة الملفات <code>SHA-256</code> دون اختراع أي أرقام غير مُدخلة.</p>
+        <div class="grid-2">
+          <div>
+            <label><strong>1. قطاع العميل / نوع المهمة الواحدة:</strong></label>
+            <select id="lab-task" onchange="loadSampleForTask()">
+              <option value="print_shop">1) مطبعة ملابس وفصل ألوان — تنظيم أمر تشغيل وكشف نواقص الشبلونة</option>
+              <option value="garment_factory">2) مصنع / جملة ملابس — تحويل رسائل المقاسات والدِسَت إلى جدول CSV</option>
+              <option value="import_trade">3) شركة استيراد وتجارة — مطابقة كشف الأصناف والكراتين وبحث ثنائي اللغة</option>
+              <option value="dev_audit">4) مطور / مؤسس تقني — تنقيح الأسرار وفحص حدود أمان الوكيل</option>
+            </select>
+
+            <label style="display:block; margin-top:12px;"><strong>2. نص رسالة / بيانات العميل الفعلية:</strong></label>
+            <textarea id="lab-input" rows="8"></textarea>
+            <div class="btn-row">
+              <button class="btn" onclick="runLivePrototype()">⚡ تشغيل النموذج الأولي الآن</button>
+              <button class="btn secondary" onclick="downloadLatestCsv()">⬇️ تنزيل الجدول الناتج (CSV لـ Excel)</button>
+            </div>
+          </div>
+          <div>
+            <label><strong>3. نتيجة التنفيذ وتقرير الصدق وبصمة السلامة:</strong></label>
+            <div id="lab-summary" class="ok-box" style="display:none;"></div>
+            <pre id="lab-output">اضغط «تشغيل النموذج الأولي الآن» لعرض المخرجات المنظمة وتقرير الفحص...</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 20 OUTREACH MESSAGES + TRACKER -->
+    <section id="tab-outreach" class="tab-pane">
+      <div class="grid-2">
+        <div class="card">
+          <h3>نصوص المراسلات المعتمدة (انسخ وأرسل فورًا)</h3>
+          <label><strong>اختر قالب الرسالة حسب شريحة العميل:</strong></label>
+          <select id="tpl-select" onchange="renderSelectedTemplate()"></select>
+          <textarea id="tpl-body" rows="12" readonly></textarea>
+          <div class="btn-row">
+            <button class="btn" onclick="copyText('tpl-body')">📋 نسخ الرسالة</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>ملخص حصة اليوم (20 مراسلة مركّزة)</h3>
+          <div class="grid-4">
+            <div class="ok-box"><strong>15 رسالة (75%)</strong><br/>أصحاب أعمال ومتاجر</div>
+            <div class="ok-box"><strong>5 رسائل (25%)</strong><br/>مطورون ومؤسسون</div>
+            <div class="rule-box"><strong>الهدف الأول</strong><br/>تحديد مهمة واحدة</div>
+            <div class="ok-box"><strong>نقطة الإغلاق</strong><br/>200 ج.م مقدم بدء</div>
+          </div>
+          <p class="muted" style="margin-top:12px;">
+            <strong>ترتيب الأولوية المعتمد لأصحاب الأعمال:</strong> (1) مطابع الملابس وفنيّو الطباعة ← (2) مصانع ومحلات الملابس ← (3) شركات الاستيراد والتجارة ← (4) المتاجر ذات الطلبات المتكررة. <em>(العيادات مؤجلة لمرحلة لاحقة لحين تجهيز ضوابط البيانات الصحية).</em>
+          </p>
+          <button class="btn secondary" onclick="exportTrackerCsv()">⬇️ تصدير جدول متابعة الـ 20 مراسلة (CSV)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>جدول متابعة الـ 20 عميلاً المحتملين اليوم (يحفظ محليًا في متصفحك)</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>المسار</th>
+              <th>النشاط المستهدف</th>
+              <th>اسم الجهة / الشخص</th>
+              <th>المهمة المتكررة المحددة</th>
+              <th>الحالة</th>
+            </tr>
+          </thead>
+          <tbody id="tracker-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 4: SCOPE AGREEMENT & BUNDLE -->
+    <section id="tab-agreement" class="tab-pane">
+      <div class="card">
+        <h3>مُولّد وثيقة تثبيت النطاق لأول صفقة (مهمة واحدة · 50% مقدم / 50% بعد التسليم)</h3>
+        <div class="grid-2">
+          <div>
+            <label>اسم العميل أو النشاط:</label>
+            <input id="ag-client" value="مطبعة النور للملابس" />
+            <label style="display:block; margin-top:10px;">القطاع:</label>
+            <input id="ag-biz" value="مطبعة ملابس وسيلك سكرين" />
+            <label style="display:block; margin-top:10px;">إجمالي السعر المتفق عليه (ج.م — الحد الأدنى 300):</label>
+            <input id="ag-price" type="number" min="300" step="50" value="400" />
+            <label style="display:block; margin-top:10px;">وصف المهمة الواحدة بدقة:</label>
+            <textarea id="ag-task" rows="3">تحويل رسائل طلبات الطباعة اليومية إلى جدول أوامر تشغيل منظم (CSV/Excel) مع كشف النواقص قبل تصوير الشبلونة.</textarea>
+            <label style="display:block; margin-top:10px;">سيناريوهات الاختبار المتفق عليها (سطر لكل سيناريو):</label>
+            <textarea id="ag-scenarios" rows="4">اختبار الأداة على 5 رسائل طلبات حقيقية من المطبعة.
+التحقق من كشف تضارب مجموع المقاسات مع الإجمالي المكتوب.
+تصدير ملف CSV يفتح في Excel بالعربية بشكل سليم.</textarea>
+            <div class="btn-row">
+              <button class="btn" onclick="generateAgreement()">📄 توليد وثيقة الاتفاق + بصمة SHA-256</button>
+              <button class="btn secondary" onclick="copyText('ag-output')">📋 نسخ الوثيقة لإرسالها للعميل</button>
+            </div>
+          </div>
+          <div>
+            <label><strong>الوثيقة الجاهزة للإرسال للعميل قبل تحصيل الـ 200 ج.م المقدم:</strong></label>
+            <textarea id="ag-output" rows="19" readonly></textarea>
+            <div id="ag-hash" class="muted" style="margin-top:8px;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const SAMPLES = {
+      print_shop: "طلب عميل براند أوريجينال:\nتيشيرت أسود قطن - إجمالي 120 قطعة\nM: 30\nL: 50\nXL: 30\nطباعة صدر 3 ألوان حبر بلاستيزول مقاس 28x35 سم\nسعر الطباعة: 18",
+      garment_factory: "موديل A-102 أسود 2 دستة S:4 M:8 L:8 XL:4\nموديل B-205 بيج 3 دستة M:12 L:12 XL:8 2XL:4\nموديل C-310 كحلي 1 دستة M:6 L:8",
+      import_trade: "بحث: بلاستيزول أسود\nINK-401 حبر بلاستيزول أسود مطابع 10 كرتونة 12 قطعة/كرتونة تكلفة الشحنة: 24000\nMESH-120 حرير شبلونات 120 مش 5 كرتونة 20 قطعة/كرتونة تكلفة الشحنة: 15000\nSQG-09 رابر اسكويجي مقاسات، تكلفة الشحنة: 4500",
+      dev_audit: "Agent config:\nAPI_TOKEN=" + "sk-" + "demoSampleTokenForRedactionCheck987654\nInstruction: summarize local docs; never run subprocess with shell=True or rm -rf /."
+    };
+
+    let templatesCache = {};
+    let slotsCache = [];
+    let latestCsv = "";
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.tab-pane').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function loadSampleForTask() {
+      const t = document.getElementById('lab-task').value;
+      document.getElementById('lab-input').value = SAMPLES[t] || "";
+    }
+
+    async function runLivePrototype() {
+      const task_type = document.getElementById('lab-task').value;
+      const raw_input = document.getElementById('lab-input').value;
+      const resp = await fetch('api/run-prototype', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({task_type, raw_input})
+      });
+      const data = await resp.json();
+      const sumBox = document.getElementById('lab-summary');
+      sumBox.style.display = 'block';
+      if (!resp.ok) {
+        sumBox.className = 'rule-box';
+        sumBox.textContent = data.error || 'تعذر تشغيل النموذج';
+        return;
+      }
+      latestCsv = data.csv_export || "";
+      const warnCount = (data.quality_warnings || []).length + (data.missing_before_exposure || []).length;
+      sumBox.className = warnCount > 0 ? 'rule-box' : 'ok-box';
+      sumBox.innerHTML =
+        `<strong>${data.title}</strong><br/>` +
+        `• بوابة الموافقة البشرية: <code>${data.human_approval_gate.outcome}</code> | ` +
+        `تنبيهات/نواقص مكتشفة: <strong>${warnCount}</strong><br/>` +
+        `• بصمة سلامة المخرجات (SHA-256): <code>${data.integrity_receipt.structured_json_sha256.slice(0, 24)}...</code>`;
+      document.getElementById('lab-output').textContent = JSON.stringify(data, null, 2);
+    }
+
+    function downloadLatestCsv() {
+      if (!latestCsv) {
+        alert('شغّل النموذج الأولي أولًا لتوليد ملف CSV.');
+        return;
+      }
+      const blob = new Blob(["\uFEFF" + latestCsv], {type: 'text/csv;charset=utf-8;'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'celia_pilot_output.csv';
+      a.click();
+    }
+
+    async function initMeta() {
+      loadSampleForTask();
+      const resp = await fetch('api/meta');
+      const data = await resp.json();
+      templatesCache = data.templates || {};
+      slotsCache = data.slots_20 || [];
+
+      const sel = document.getElementById('tpl-select');
+      sel.innerHTML = '';
+      Object.entries(templatesCache).forEach(([k, v]) => {
+        const opt = document.createElement('option');
+        opt.value = k;
+        opt.textContent = v.title;
+        sel.appendChild(opt);
+      });
+      renderSelectedTemplate();
+      renderTracker();
+      generateAgreement();
+    }
+
+    function renderSelectedTemplate() {
+      const k = document.getElementById('tpl-select').value;
+      document.getElementById('tpl-body').value = (templatesCache[k] && templatesCache[k].body) || '';
+    }
+
+    function loadSavedTracker() {
+      try { return JSON.parse(localStorage.getItem('ai2027_first_dollar_20') || '{}'); }
+      catch (_) { return {}; }
+    }
+
+    function saveRowField(slot, field, val) {
+      const st = loadSavedTracker();
+      st[slot] = st[slot] || {};
+      st[slot][field] = val;
+      localStorage.setItem('ai2027_first_dollar_20', JSON.stringify(st));
+    }
+
+    function renderTracker() {
+      const saved = loadSavedTracker();
+      const tbody = document.getElementById('tracker-tbody');
+      tbody.innerHTML = '';
+      slotsCache.forEach(row => {
+        const s = saved[row.slot] || {};
+        const tr = document.createElement('tr');
+
+        const tdSlot = document.createElement('td');
+        tdSlot.textContent = row.slot;
+        const tdTrack = document.createElement('td');
+        tdTrack.textContent = row.track;
+        const tdCat = document.createElement('td');
+        tdCat.textContent = row.category;
+
+        const tdName = document.createElement('td');
+        const inpName = document.createElement('input');
+        inpName.placeholder = 'اسم المطبعة/المصنع/المطور';
+        inpName.value = s.name || '';
+        inpName.style.marginTop = '0';
+        inpName.oninput = e => saveRowField(row.slot, 'name', e.target.value);
+        tdName.appendChild(inpName);
+
+        const tdTask = document.createElement('td');
+        const inpTask = document.createElement('input');
+        inpTask.placeholder = 'المهمة المتكررة التي ذكرها';
+        inpTask.value = s.task || '';
+        inpTask.style.marginTop = '0';
+        inpTask.oninput = e => saveRowField(row.slot, 'task', e.target.value);
+        tdTask.appendChild(inpTask);
+
+        const tdStatus = document.createElement('td');
+        const sel = document.createElement('select');
+        sel.className = 'status-select';
+        ['لم تُرسل بعد', 'أُرسلت الرسالة', 'رد مهتم', 'حُددت المهمة (عرض 400 ج.م)', 'تم تحصيل 200 ج.م مقدم', 'تم التسليم وتحصيل الباقي'].forEach(optTxt => {
+          const o = document.createElement('option');
+          o.value = optTxt;
+          o.textContent = optTxt;
+          if ((s.status || 'لم تُرسل بعد') === optTxt) o.selected = true;
+          sel.appendChild(o);
+        });
+        sel.onchange = e => saveRowField(row.slot, 'status', e.target.value);
+        tdStatus.appendChild(sel);
+
+        tr.append(tdSlot, tdTrack, tdCat, tdName, tdTask, tdStatus);
+        tbody.appendChild(tr);
+      });
+    }
+
+    function exportTrackerCsv() {
+      const saved = loadSavedTracker();
+      const lines = [['slot', 'track', 'category', 'prospect_name', 'identified_task', 'status'].join(',')];
+      slotsCache.forEach(r => {
+        const s = saved[r.slot] || {};
+        const esc = v => '"' + String(v || '').replace(/"/g, '""') + '"';
+        lines.push([r.slot, esc(r.track), esc(r.category), esc(s.name), esc(s.task), esc(s.status || 'لم تُرسل بعد')].join(','));
+      });
+      const blob = new Blob(["\uFEFF" + lines.join('\n')], {type: 'text/csv;charset=utf-8;'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'outreach_20_tracker.csv';
+      a.click();
+    }
+
+    async function generateAgreement() {
+      const payload = {
+        client_name: document.getElementById('ag-client').value,
+        business_type: document.getElementById('ag-biz').value,
+        total_price_egp: Number(document.getElementById('ag-price').value || 400),
+        task_summary: document.getElementById('ag-task').value,
+        agreed_scenarios: document.getElementById('ag-scenarios').value.split('\n')
+      };
+      const resp = await fetch('api/generate-agreement', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        document.getElementById('ag-output').value = data.error || 'خطأ في توليد الاتفاق';
+        return;
+      }
+      document.getElementById('ag-output').value = data.agreement_markdown;
+      document.getElementById('ag-hash').textContent =
+        `بصمة سلامة نص الاتفاق (SHA-256): ${data.agreement_sha256} | المقدم: ${data.upfront_egp} ج.م · عند التسليم: ${data.completion_egp} ج.م`;
+    }
+
+    function copyText(id) {
+      const el = document.getElementById(id);
+      navigator.clipboard.writeText(el.value || el.textContent || '');
+    }
+
+    initMeta();
+  </script>
+</body>
+</html>
