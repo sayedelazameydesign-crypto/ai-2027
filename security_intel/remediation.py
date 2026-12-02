@@ -38,10 +38,20 @@ Checks, in order (each fails closed and is audited):
      existing target must be a regular file (a symlinked target is refused).
      Platforms without ``dir_fd`` support (Windows) use ``tempfile.mkstemp`` in
      the verified parent plus identity re-checks (see "Residual limits");
-  8. ``remediation.applied`` / ``remediation.write_failed`` closes the intent.
-     An intent with no closing record (crash or audit failure between 6 and 8)
-     is reported by :meth:`RemediationGate.interrupted_writes` — the file may
-     or may not have been replaced and must be checked by a human.
+  8. durability is confirmed (POSIX: fsync of the parent directory, and of any
+     directory created on the way; Windows: ``MoveFileExW`` with
+     ``MOVEFILE_WRITE_THROUGH``). If the target was replaced but durability
+     cannot be confirmed, the outcome is ``remediation.durability_uncertain``
+     and :class:`RemediationDurabilityUncertain` is raised — never ``applied``;
+  9. ``remediation.applied`` / ``remediation.write_failed`` closes the intent.
+     An intent with no closing record (crash or audit failure between 6 and 9)
+     or a durability-uncertain write is reported by
+     :meth:`RemediationGate.interrupted_writes` with its ``new_content_sha256``
+     so a human can check which version is on disk.
+
+The audit log itself gets the same protection: no symlink follow, regular
+single-link file only, canonical parent re-checked, parent fsync on creation,
+and an exclusive inter-process lock around read-verify-append.
 
 The audit log records outcomes only (ids, digests, reasons) — never content.
 
@@ -53,6 +63,12 @@ Residual limits (documented, not solved here):
   * On platforms without ``dir_fd`` (Windows) the containment re-checks narrow
     but do not eliminate a race against a local process that can modify the
     target directory concurrently.
+  * Windows: a directory created on the way to a new target cannot be fsynced,
+    so such a write is reported as durability_uncertain; and the parent fsync
+    of a newly created audit log is POSIX-only (NTFS journals that metadata).
+  * The inter-process lock is advisory on POSIX (flock): it coordinates every
+    writer that uses this class; it cannot stop an unrelated process that
+    writes the file directly (the hash chain then detects the edit).
 """
 
 from __future__ import annotations
@@ -161,55 +177,233 @@ class RemediationDenied(PermissionError):
         self.reason = reason
 
 
+class RemediationDurabilityUncertain(RuntimeError):
+    """The target WAS replaced, but its durability could not be confirmed.
+
+    Raised after a ``remediation.durability_uncertain`` audit record has been
+    written. The write is not reported as ``applied``; a human must confirm the
+    on-disk state (compare the target's SHA-256 with the record's
+    ``new_content_sha256``) — see :meth:`RemediationGate.interrupted_writes`.
+    """
+
+    def __init__(self, target: Path, reason: str) -> None:
+        super().__init__(f"remediation durability uncertain: {reason}")
+        self.target = target
+        self.reason = reason
+
+
+_O_BINARY = getattr(os, "O_BINARY", 0)
+_O_NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
+_O_CLOEXEC = getattr(os, "O_CLOEXEC", 0)
+#: Byte offset of the Windows inter-process lock region (far beyond any real
+#: log size, so the mandatory byte-range lock never overlaps log data).
+_WIN_LOCK_OFFSET = 1 << 40
+_WIN_LOCK_TIMEOUT_S = 60.0
+
+
+def _fsync_dir(path: Path) -> None:
+    """fsync a directory so a created/renamed entry in it is durable (POSIX).
+
+    Raises ``OSError`` on failure. On Windows directories cannot be opened for
+    fsync; callers must not rely on this there (see the Windows paths).
+    """
+    fd = os.open(path, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | _O_CLOEXEC)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def _lock_fd(fd: int) -> None:
+    """Exclusive inter-process lock on an open file (blocking)."""
+    if os.name == "nt":
+        import msvcrt
+        import time
+
+        deadline = time.monotonic() + _WIN_LOCK_TIMEOUT_S
+        while True:
+            os.lseek(fd, _WIN_LOCK_OFFSET, os.SEEK_SET)
+            try:
+                msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+                return
+            except OSError:
+                if time.monotonic() >= deadline:
+                    raise RemediationDenied("audit_log_lock_timeout") from None
+                time.sleep(0.01)
+    else:
+        import fcntl
+
+        fcntl.flock(fd, fcntl.LOCK_EX)
+
+
+def _unlock_fd(fd: int) -> None:
+    if os.name == "nt":
+        import msvcrt
+
+        os.lseek(fd, _WIN_LOCK_OFFSET, os.SEEK_SET)
+        msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+    else:
+        import fcntl
+
+        fcntl.flock(fd, fcntl.LOCK_UN)
+
+
+def _read_all(fd: int) -> bytes:
+    os.lseek(fd, 0, os.SEEK_SET)
+    chunks: list[bytes] = []
+    while True:
+        chunk = os.read(fd, 1 << 16)
+        if not chunk:
+            return b"".join(chunks)
+        chunks.append(chunk)
+
+
+def _write_all(fd: int, data: bytes, what: str = "remediation target") -> None:
+    view = memoryview(data)
+    while view:
+        written = os.write(fd, view)
+        if written <= 0:
+            raise OSError(f"short write to {what}")
+        view = view[written:]
+
+
 class _AuditLog:
-    """Append-only, hash-chained (kernel2027.audit) outcome log."""
+    """Append-only, hash-chained (kernel2027.audit) outcome log.
+
+    Hardened like the remediation write itself:
+      * the log is opened without following a symlink (``O_NOFOLLOW`` on
+        POSIX; lstat + identity re-check on Windows) and must be a regular file
+        with exactly one link (a planted symlink, hard link, or directory at the
+        log path is refused, so an append can never land in another file);
+      * the parent directory is canonicalised at construction and re-checked on
+        every open (a later swap for a symlink is refused);
+      * on first creation the parent directory is fsynced (POSIX); if that
+        fails the append fails, so nothing downstream proceeds without a
+        durable audit entry;
+      * read-verify-append runs under an exclusive inter-process lock
+        (``flock`` on POSIX, a ``msvcrt`` byte-range lock on Windows) plus an
+        in-process lock, so concurrent writers cannot fork the hash chain.
+    """
 
     def __init__(self, path: Path) -> None:
-        self._path = path
+        path = Path(path)
+        self._parent = path.parent.resolve()
+        self._path = self._parent / path.name
         self._lock = threading.Lock()
 
-    def _rows(self) -> list[dict[str, Any]]:
-        if not self._path.exists():
-            return []
-        raw = self._path.read_bytes()
+    def _check_parent(self) -> None:
+        if Path(os.path.realpath(self._parent)) != self._parent:
+            raise RemediationDenied("audit_log_parent_not_canonical")
+
+    def _open(self, *, create: bool) -> int | None:
+        """Open the log (no symlink follow); return ``None`` if absent and not creating."""
+        self._check_parent()
+        if os.name == "nt":
+            try:
+                pre = os.lstat(self._path)
+                if stat.S_ISLNK(pre.st_mode) or not stat.S_ISREG(pre.st_mode):
+                    raise RemediationDenied("audit_log_not_regular_file")
+            except FileNotFoundError:
+                pre = None
+        flags = os.O_RDWR | os.O_APPEND | _O_BINARY | _O_NOFOLLOW | _O_CLOEXEC
+        created = False
+        try:
+            if create:
+                self._parent.mkdir(parents=True, exist_ok=True)
+                try:
+                    fd = os.open(self._path, flags | os.O_CREAT | os.O_EXCL, 0o600)
+                    created = True
+                except FileExistsError:
+                    fd = os.open(self._path, flags)
+            else:
+                try:
+                    fd = os.open(self._path, flags)
+                except FileNotFoundError:
+                    return None
+        except RemediationDenied:
+            raise
+        except IsADirectoryError as exc:
+            raise RemediationDenied("audit_log_not_regular_file") from exc
+        except OSError as exc:  # ELOOP: a symlink at the log path (O_NOFOLLOW)
+            if os.path.islink(self._path):
+                raise RemediationDenied("audit_log_not_regular_file") from exc
+            raise
+        try:
+            st = os.fstat(fd)
+            if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
+                raise RemediationDenied("audit_log_not_regular_file")
+            if os.name == "nt":
+                post = os.lstat(self._path)
+                if stat.S_ISLNK(post.st_mode) or (post.st_dev, post.st_ino) != (st.st_dev, st.st_ino):
+                    raise RemediationDenied("audit_log_swapped")
+            if created and os.name != "nt":
+                try:
+                    _fsync_dir(self._parent)
+                except OSError as exc:
+                    raise RemediationDenied("audit_log_parent_sync_failed") from exc
+        except BaseException:
+            os.close(fd)
+            if created:
+                try:
+                    os.unlink(self._path)
+                except OSError:
+                    pass
+            raise
+        return fd
+
+    @staticmethod
+    def _parse(raw: bytes) -> list[dict[str, Any]]:
         if raw and not raw.endswith(b"\n"):
             raise RemediationDenied("audit_log_incomplete_record")
         try:
-            return [json.loads(line) for line in raw.decode("utf-8").splitlines()]
+            rows = [json.loads(line) for line in raw.decode("utf-8").splitlines()]
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise RemediationDenied("audit_log_malformed") from exc
+        ok, _, _problem = verify_chain(rows)
+        if not ok:
+            raise RemediationDenied("audit_log_chain_invalid")
+        return rows
+
+    def _verified_rows(self) -> list[dict[str, Any]]:
+        with self._lock:
+            fd = self._open(create=False)
+            if fd is None:
+                return []
+            try:
+                _lock_fd(fd)
+                try:
+                    return self._parse(_read_all(fd))
+                finally:
+                    _unlock_fd(fd)
+            finally:
+                os.close(fd)
 
     def records(self) -> list[dict[str, Any]]:
         """Verified, decoded audit payloads (raises when the chain is broken)."""
-        rows = self._rows()
-        ok, _, _problem = verify_chain(rows)
-        if not ok:
-            raise RemediationDenied("audit_log_chain_invalid")
-        return [json.loads(row["payload_json"]) for row in rows]
+        return [json.loads(row["payload_json"]) for row in self._verified_rows()]
 
     def verify(self) -> str:
-        rows = self._rows()
-        ok, _, _problem = verify_chain(rows)
-        if not ok:
-            raise RemediationDenied("audit_log_chain_invalid")
+        rows = self._verified_rows()
         return rows[-1]["sha256"] if rows else GENESIS
 
     def append(self, *, kind: str, task_id: str, payload: Mapping[str, Any]) -> None:
         with self._lock:
-            previous = self.verify()
-            body, digest = audit_link(previous_sha=previous, kind=kind, payload=payload, at=utc_now(), task_id=task_id)
-            line = json.dumps({"prev_sha": previous, "payload_json": body, "sha256": digest}, sort_keys=True) + "\n"
-            self._path.parent.mkdir(parents=True, exist_ok=True)
-            flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND | getattr(os, "O_BINARY", 0)
-            fd = os.open(self._path, flags, 0o600)
+            fd = self._open(create=True)
+            assert fd is not None
             try:
-                view = memoryview(line.encode("utf-8"))
-                while view:
-                    written = os.write(fd, view)
-                    if written <= 0:
-                        raise OSError("short write to remediation audit log")
-                    view = view[written:]
-                os.fsync(fd)
+                _lock_fd(fd)
+                try:
+                    rows = self._parse(_read_all(fd))
+                    previous = rows[-1]["sha256"] if rows else GENESIS
+                    body, digest = audit_link(
+                        previous_sha=previous, kind=kind, payload=payload, at=utc_now(), task_id=task_id
+                    )
+                    line = json.dumps({"prev_sha": previous, "payload_json": body, "sha256": digest},
+                                      sort_keys=True) + "\n"
+                    _write_all(fd, line.encode("utf-8"), "remediation audit log")
+                    os.fsync(fd)
+                finally:
+                    _unlock_fd(fd)
             finally:
                 os.close(fd)
 
@@ -226,15 +420,6 @@ _DIR_FD_WRITES = (
 )
 
 
-def _write_all(fd: int, data: bytes) -> None:
-    view = memoryview(data)
-    while view:
-        written = os.write(fd, view)
-        if written <= 0:
-            raise OSError("short write to remediation target")
-        view = view[written:]
-
-
 def _check_existing_target(st: os.stat_result | None) -> int | None:
     """Return the mode bits to preserve; refuse anything but a regular file."""
     if st is None:
@@ -246,19 +431,47 @@ def _check_existing_target(st: os.stat_result | None) -> int | None:
     return stat.S_IMODE(st.st_mode)
 
 
-def _write_contained_dirfd(root: Path, rel_parts: tuple[str, ...], data: bytes) -> None:
-    """POSIX: walk root -> parent with O_NOFOLLOW dir fds; never follows a symlink."""
-    dir_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+def _replace_durable_windows(src: Path, dst: Path) -> None:
+    """``MoveFileExW(REPLACE_EXISTING | WRITE_THROUGH)``: returns only once the
+    rename has been flushed to disk (the Windows analogue of rename + dir fsync)."""
+    import ctypes
+    from ctypes import wintypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    move = kernel32.MoveFileExW
+    move.argtypes = (wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD)
+    move.restype = wintypes.BOOL
+    movefile_replace_existing, movefile_write_through = 0x1, 0x8
+    if not move(str(src), str(dst), movefile_replace_existing | movefile_write_through):
+        err = ctypes.get_last_error()
+        raise OSError(err, ctypes.FormatError(err), str(dst))
+
+
+def _write_contained_dirfd(root: Path, rel_parts: tuple[str, ...], data: bytes) -> str | None:
+    """POSIX: walk root -> parent with O_NOFOLLOW dir fds; never follows a symlink.
+
+    Returns ``None`` when the replacement is confirmed durable, otherwise the
+    reason it is not (a directory fsync failed AFTER the target was replaced).
+    """
+    dir_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | _O_CLOEXEC
+    uncertain: list[str] = []
     dfd = os.open(root, dir_flags)
     try:
         for part in rel_parts[:-1]:
+            created = False
             try:
                 nfd = os.open(part, dir_flags, dir_fd=dfd)
             except FileNotFoundError:
                 os.mkdir(part, 0o755, dir_fd=dfd)
+                created = True
                 nfd = os.open(part, dir_flags, dir_fd=dfd)
             except OSError as exc:  # ELOOP / ENOTDIR: a symlink or file in the way
                 raise RemediationDenied("parent_component_not_a_directory") from exc
+            if created:
+                try:
+                    os.fsync(dfd)  # make the new directory entry durable
+                except OSError as exc:
+                    uncertain.append(f"new_directory_fsync_failed:{type(exc).__name__}")
             os.close(dfd)
             dfd = nfd
         name = rel_parts[-1]
@@ -268,7 +481,7 @@ def _write_contained_dirfd(root: Path, rel_parts: tuple[str, ...], data: bytes) 
             existing = None
         mode = _check_existing_target(existing)
         tmp_name = f".{name}.{secrets.token_hex(16)}.secintel-tmp"
-        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | _O_CLOEXEC
         fd = os.open(tmp_name, flags, 0o600, dir_fd=dfd)
         try:
             try:
@@ -285,16 +498,25 @@ def _write_contained_dirfd(root: Path, rel_parts: tuple[str, ...], data: bytes) 
             except OSError:
                 pass
             raise
+        # The target is replaced from here on; a failed directory fsync is NOT
+        # ignored — it makes the outcome "durability uncertain".
         try:
             os.fsync(dfd)
-        except OSError:
-            pass
+        except OSError as exc:
+            uncertain.append(f"parent_dir_fsync_failed:{type(exc).__name__}")
     finally:
         os.close(dfd)
+    return ";".join(uncertain) or None
 
 
-def _write_contained_portable(root: Path, rel_parts: tuple[str, ...], data: bytes) -> None:
-    """Fallback (no dir_fd, e.g. Windows): verified parent + mkstemp + re-checks."""
+def _write_contained_portable(root: Path, rel_parts: tuple[str, ...], data: bytes) -> str | None:
+    """Fallback (no dir_fd, e.g. Windows): verified parent + mkstemp + re-checks.
+
+    Durability: on Windows the final move uses ``MoveFileExW`` with
+    ``MOVEFILE_WRITE_THROUGH``; elsewhere ``os.replace`` + parent fsync.
+    Returns ``None`` when confirmed durable, otherwise the reason it is not.
+    """
+    uncertain: list[str] = []
     current = root
     for part in rel_parts[:-1]:
         current = current / part
@@ -303,6 +525,13 @@ def _write_contained_portable(root: Path, rel_parts: tuple[str, ...], data: byte
         except FileNotFoundError:
             os.mkdir(current, 0o755)
             st = os.lstat(current)
+            if os.name == "nt":
+                uncertain.append("new_directory_not_synced_on_windows")
+            else:
+                try:
+                    _fsync_dir(current.parent)
+                except OSError as exc:
+                    uncertain.append(f"new_directory_fsync_failed:{type(exc).__name__}")
         if stat.S_ISLNK(st.st_mode) or not stat.S_ISDIR(st.st_mode):
             raise RemediationDenied("parent_component_not_a_directory")
     parent = current
@@ -332,20 +561,35 @@ def _write_contained_portable(root: Path, rel_parts: tuple[str, ...], data: byte
             raise RemediationDenied("temp_file_swapped")
         if (os.lstat(parent).st_dev, os.lstat(parent).st_ino) != parent_id:
             raise RemediationDenied("parent_swapped")
-        os.replace(tmp, target)
+        if os.name == "nt":
+            try:
+                _replace_durable_windows(tmp, target)
+            except OSError as exc:
+                if os.path.lexists(tmp):
+                    raise  # not moved: a plain write failure
+                # Moved, but the write-through flush reported failure.
+                uncertain.append(f"write_through_move_reported_failure:{type(exc).__name__}")
+        else:
+            os.replace(tmp, target)
     except BaseException:
         try:
             os.unlink(tmp)
         except OSError:
             pass
         raise
+    if os.name != "nt":
+        try:
+            _fsync_dir(parent)
+        except OSError as exc:
+            uncertain.append(f"parent_dir_fsync_failed:{type(exc).__name__}")
+    return ";".join(uncertain) or None
 
 
-def _write_contained(root: Path, rel_parts: tuple[str, ...], data: bytes) -> None:
+def _write_contained(root: Path, rel_parts: tuple[str, ...], data: bytes) -> str | None:
+    """Write without following symlinks; ``None`` = durable, else the uncertainty reason."""
     if _DIR_FD_WRITES:
-        _write_contained_dirfd(root, rel_parts, data)
-    else:
-        _write_contained_portable(root, rel_parts, data)
+        return _write_contained_dirfd(root, rel_parts, data)
+    return _write_contained_portable(root, rel_parts, data)
 
 
 class RemediationGate:
@@ -445,21 +689,37 @@ class RemediationGate:
 
     # -- entry point -------------------------------------------------------------
     def interrupted_writes(self) -> list[dict[str, Any]]:
-        """Write intents with no closing ``applied`` / ``write_failed`` record.
+        """Writes whose outcome is NOT confirmed — each needs a human check.
 
-        Each entry is a write whose outcome is unknown (crash or audit failure
-        between the intent and its outcome): the target may or may not have
-        been replaced and must be checked by a human.
+        Every entry is the intent record plus a ``state``:
+
+        * ``"no_outcome_recorded"`` — an intent with no closing record (crash
+          or audit failure between the intent and its outcome): the target may
+          or may not have been replaced;
+        * ``"durability_uncertain"`` — the target was replaced but a directory
+          fsync failed (or could not be performed), so the replacement may not
+          survive a power loss.
+
+        To recover manually, compare the target's SHA-256 with the entry's
+        ``new_content_sha256``. Only ``applied`` and ``write_failed`` close an
+        entry; a later ``applied`` for the same approval id cannot occur
+        (approvals are single-use).
         """
-        open_intents: dict[str, dict[str, Any]] = {}
+        pending: dict[str, dict[str, Any]] = {}
         for rec in self._audit.records():
             body = rec.get("payload", {})
             approval_id = body.get("approval_id")
-            if rec.get("kind") == "remediation.write_intent" and approval_id:
-                open_intents[approval_id] = body
-            elif rec.get("kind") in ("remediation.applied", "remediation.write_failed") and approval_id:
-                open_intents.pop(approval_id, None)
-        return list(open_intents.values())
+            if not approval_id:
+                continue
+            kind = rec.get("kind")
+            if kind == "remediation.write_intent":
+                pending[approval_id] = {**body, "state": "no_outcome_recorded"}
+            elif kind == "remediation.durability_uncertain" and approval_id in pending:
+                pending[approval_id] = {**pending[approval_id], "state": "durability_uncertain",
+                                        "reason": body.get("reason")}
+            elif kind in ("remediation.applied", "remediation.write_failed"):
+                pending.pop(approval_id, None)
+        return list(pending.values())
 
     def apply(self, fix: ProposedFix, *, task_id: str, assertion: Mapping[str, Any] | None) -> Path:
         target, rel_parts = self._target(fix)
@@ -474,6 +734,8 @@ class RemediationGate:
             "path": fix.path,
             "signer_fingerprint": self.signer_fingerprint,
             "approval_id": None,
+            # Digest only (never content): lets a human tell old from new on disk.
+            "new_content_sha256": hashlib.sha256(fix.new_content.encode("utf-8")).hexdigest(),
         }
 
         def deny(reason: str) -> RemediationDenied:
@@ -518,7 +780,7 @@ class RemediationGate:
         # approval stays consumed and nothing is written (fail-closed).
         self._audit.append(kind="remediation.write_intent", task_id=task_id, payload=record)
         try:
-            _write_contained(self._root, rel_parts, fix.new_content.encode("utf-8"))
+            uncertain = _write_contained(self._root, rel_parts, fix.new_content.encode("utf-8"))
         except (OSError, RemediationDenied) as exc:
             reason = exc.reason if isinstance(exc, RemediationDenied) else type(exc).__name__
             self._audit.append(
@@ -526,6 +788,13 @@ class RemediationGate:
                 payload={**record, "reason": reason},
             )
             raise
+        if uncertain:
+            # Replaced, but durability not confirmed: never reported as applied.
+            self._audit.append(
+                kind="remediation.durability_uncertain", task_id=task_id,
+                payload={**record, "reason": uncertain},
+            )
+            raise RemediationDurabilityUncertain(target, uncertain)
         # Phase 2: close the intent. If this append fails, the intent stays
         # open and interrupted_writes() reports it.
         self._audit.append(kind="remediation.applied", task_id=task_id, payload=record)

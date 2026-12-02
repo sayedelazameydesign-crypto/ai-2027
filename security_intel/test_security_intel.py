@@ -28,8 +28,11 @@ import hashlib
 import io
 import json
 import os
+import stat
+import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -539,6 +542,8 @@ class RemediationGateTests(unittest.TestCase):
         try:
             os.symlink(dest, link, target_is_directory=dest.is_dir())
         except (OSError, NotImplementedError) as exc:  # e.g. Windows without symlink privilege
+            if os.environ.get("SECINTEL_REQUIRE_SYMLINKS") == "1":
+                raise  # CI on Windows must exercise the symlink attacks, not skip them
             self.skipTest(f"symlinks unavailable: {exc}")
 
     def _symlink_attacks(self) -> None:
@@ -622,6 +627,160 @@ class RemediationGateTests(unittest.TestCase):
         self.assertEqual([i["approval_id"] for i in interrupted], ["appr-23b-outcome"])
         self.assertEqual(interrupted[0]["payload_hash"], fix.approval_payload_hash("fix-23b"))
         self.assertNotIn("phase-two", self.audit.read_text(encoding="utf-8"))
+
+
+    # -- round 3: durability, audit-log hardening, concurrency, write failures ----
+    def _dir_fsync_fails(self):  # type: ignore[no-untyped-def]
+        real_fsync = os.fsync
+
+        def fsync(fd: int) -> None:
+            if stat.S_ISDIR(os.fstat(fd).st_mode):
+                raise OSError(5, "injected directory fsync failure")
+            real_fsync(fd)
+        return patch.object(remediation_module.os, "fsync", fsync)
+
+    def _assert_uncertain(self, fix: ProposedFix, task_id: str, approval_id: str, reason_prefix: str) -> None:
+        with self.assertRaises(remediation_module.RemediationDurabilityUncertain) as ctx:
+            self._gate_apply_with(fix, task_id, approval_id)
+        self.assertTrue(ctx.exception.reason.startswith(reason_prefix), ctx.exception.reason)
+        on_disk = (self.root / fix.path).read_bytes()
+        self.assertEqual(on_disk, fix.new_content.encode("utf-8"))  # replaced...
+        pending = {p["approval_id"]: p for p in self._gate().interrupted_writes()}
+        self.assertEqual(pending[approval_id]["state"], "durability_uncertain")  # ...but not "applied"
+        self.assertEqual(pending[approval_id]["new_content_sha256"], hashlib.sha256(on_disk).hexdigest())
+        kinds = [k for k, _ in self._audit_kinds()]
+        self.assertEqual(kinds[-2:], ["remediation.write_intent", "remediation.durability_uncertain"])
+
+    def _gate_apply_with(self, fix: ProposedFix, task_id: str, approval_id: str) -> Path:
+        return self._gate().apply(fix, task_id=task_id,
+                                  assertion=self._assertion(fix, task_id, approval_id=approval_id))
+
+    def test_27_failed_directory_fsync_is_durability_uncertain_never_applied(self) -> None:
+        # Create the audit log and the L4 ledger first: creating either one with a
+        # failing directory fsync is (correctly) refused before any write.
+        self._gate_apply_with(self._fix(content="prime\n", path="app/prime.txt"), "fix-27p", "appr-27p-prime")
+        if os.name == "nt":
+            # Real Windows: a directory created on the way cannot be fsynced...
+            self._assert_uncertain(self._fix(content="w1\n", path="newdir/a.txt"), "fix-27a",
+                                   "appr-27a-newdir", "new_directory_not_synced_on_windows")
+            # ...and a write-through move that reports failure after moving is uncertain.
+            real = remediation_module._replace_durable_windows
+
+            def moved_then_failed(src: Path, dst: Path) -> None:
+                real(src, dst)
+                raise OSError(5, "injected write-through failure")
+            with patch.object(remediation_module, "_replace_durable_windows", moved_then_failed):
+                self._assert_uncertain(self._fix(content="w2\n"), "fix-27b", "appr-27b-move",
+                                       "write_through_move_reported_failure")
+            return
+        for label, dirfd in (("dir-fd path", True), ("portable path", False)):
+            with self.subTest(path=label), patch.object(remediation_module, "_DIR_FD_WRITES", dirfd), \
+                    self._dir_fsync_fails():
+                self._assert_uncertain(self._fix(content=f"{label}\n"), f"fix-27-{dirfd}",
+                                       f"appr-27-{int(dirfd)}-dirsync", "parent_dir_fsync_failed")
+        with self._dir_fsync_fails():
+            self._assert_uncertain(self._fix(content="nd\n", path="brand/new/a.txt"), "fix-27c",
+                                   "appr-27c-newdir", "new_directory_fsync_failed")
+
+    def test_28_audit_log_path_symlink_hardlink_directory_and_parent_swap_refused(self) -> None:
+        outside = self.tmp / "outside-audit.jsonl"
+        outside.write_text("UNTOUCHED\n", encoding="utf-8")
+        fix = self._fix()
+        self.audit.parent.mkdir(parents=True, exist_ok=True)
+
+        def expect_refused(reason: str) -> None:
+            gate = self._gate()
+            with self.assertRaises(RemediationDenied) as ctx:
+                gate.apply(fix, task_id="fix-28", assertion=self._assertion(fix, "fix-28"))
+            self.assertEqual(ctx.exception.reason, reason)
+            with self.assertRaises(RemediationDenied):
+                gate.interrupted_writes()
+            self.assertFalse((self.root / "app" / "notes.txt").exists())
+            self.assertEqual(outside.read_text(encoding="utf-8"), "UNTOUCHED\n")
+
+        self._plant_symlink(self.audit, outside)                       # symlink at the log path
+        expect_refused("audit_log_not_regular_file")
+        self.audit.unlink()
+        os.link(outside, self.audit)                                   # hard link to another file
+        expect_refused("audit_log_not_regular_file")
+        self.audit.unlink()
+        self.audit.mkdir()                                             # directory at the log path
+        expect_refused("audit_log_not_regular_file")
+        self.audit.rmdir()
+        gate = self._gate()                                            # parent swapped after construction
+        state = self.audit.parent
+        state.rename(self.tmp / "state-real")
+        elsewhere = self.tmp / "elsewhere"
+        elsewhere.mkdir()
+        self._plant_symlink(state, elsewhere)
+        with self.assertRaises(RemediationDenied) as ctx:
+            gate.apply(fix, task_id="fix-28", assertion=self._assertion(fix, "fix-28"))
+        self.assertEqual(ctx.exception.reason, "audit_log_parent_not_canonical")
+        self.assertEqual(list(elsewhere.iterdir()), [])
+
+    def test_29_audit_log_creation_fsyncs_parent_and_fails_closed(self) -> None:
+        calls: list[Path] = []
+        with patch.object(remediation_module, "_fsync_dir", lambda p: calls.append(Path(p))):
+            log = remediation_module._AuditLog(self.audit)
+            log.append(kind="t.one", task_id="t", payload={})
+            log.append(kind="t.two", task_id="t", payload={})
+        if os.name == "nt":
+            self.assertEqual(calls, [])  # documented: POSIX-only (NTFS journals the entry)
+            return
+        self.assertEqual(calls, [self.audit.parent.resolve()])  # once, on creation only
+        self.audit.unlink()
+
+        def broken(_p: Path) -> None:
+            raise OSError(5, "injected parent fsync failure")
+        fix = self._fix()
+        with patch.object(remediation_module, "_fsync_dir", broken):
+            with self.assertRaises(RemediationDenied) as ctx:
+                self._gate().apply(fix, task_id="fix-29", assertion=self._assertion(fix, "fix-29"))
+        self.assertEqual(ctx.exception.reason, "audit_log_parent_sync_failed")
+        self.assertFalse(self.audit.exists())  # no half-created log left behind
+        self.assertFalse((self.root / "app" / "notes.txt").exists())
+
+    def test_30_concurrent_processes_cannot_fork_the_audit_chain(self) -> None:
+        go = self.tmp / "go"
+        code = (
+            "import sys, time, pathlib\n"
+            f"sys.path.insert(0, {str(Path(__file__).resolve().parent.parent)!r})\n"
+            "from security_intel.remediation import _AuditLog\n"
+            "log = _AuditLog(pathlib.Path(sys.argv[1]))\n"
+            "go = pathlib.Path(sys.argv[2])\n"
+            "while not go.exists():\n    time.sleep(0.005)\n"
+            "for i in range(25):\n    log.append(kind='t.concurrent', task_id=sys.argv[3], payload={'i': i})\n"
+        )
+        procs = [subprocess.Popen([sys.executable, "-c", code, str(self.audit), str(go), f"w{n}"])
+                 for n in range(4)]
+        time.sleep(0.5)
+        go.write_text("go", encoding="utf-8")
+        self.assertEqual([p.wait(timeout=120) for p in procs], [0, 0, 0, 0])
+        records = remediation_module._AuditLog(self.audit).records()  # verifies the whole chain
+        self.assertEqual(len(records), 100)
+        self.assertEqual(sorted({r["task_id"] for r in records}), ["w0", "w1", "w2", "w3"])
+
+    def test_31_injected_write_failure_leaves_target_and_directory_clean(self) -> None:
+        target = self.root / "app" / "notes.txt"
+        target.write_text("original\n", encoding="utf-8")
+        real_write_all = remediation_module._write_all
+
+        def failing(fd: int, data: bytes, what: str = "remediation target") -> None:
+            if what == "remediation target":
+                os.write(fd, data[:3])
+                raise OSError(28, "injected ENOSPC")
+            real_write_all(fd, data, what)
+        modes = (True, False) if remediation_module._DIR_FD_WRITES else (False,)
+        for dirfd in modes:
+            with self.subTest(dir_fd=dirfd), patch.object(remediation_module, "_DIR_FD_WRITES", dirfd), \
+                    patch.object(remediation_module, "_write_all", failing):
+                fix = self._fix(content=f"never-{dirfd}\n")
+                with self.assertRaises(OSError):
+                    self._gate_apply_with(fix, f"fix-31-{dirfd}", f"appr-31-{int(dirfd)}-enospc")
+            self.assertEqual(target.read_text(encoding="utf-8"), "original\n")
+            self.assertEqual([p.name for p in target.parent.iterdir()], ["notes.txt"])  # temp removed
+            self.assertEqual(self._audit_kinds()[-1], ("remediation.write_failed", "OSError"))
+        self.assertEqual(self._gate().interrupted_writes(), [])
 
 
 class DashboardTests(unittest.TestCase):
