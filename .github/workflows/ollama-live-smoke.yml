@@ -1,0 +1,160 @@
+name: Ollama live local inference & neural RAG E2E ($0)
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "python-2027/src/ai2027_protocol/ollama*.py"
+      - "python-2027/src/ai2027_protocol/celia_memory.py"
+      - ".github/workflows/ollama-live-smoke.yml"
+      - "scripts/ollama_live_ci_verify.py"
+      - "scripts/test_ollama_live_ci_verify.py"
+  push:
+    branches: [main]
+    paths:
+      - "python-2027/src/ai2027_protocol/ollama*.py"
+      - "python-2027/src/ai2027_protocol/celia_memory.py"
+      - ".github/workflows/ollama-live-smoke.yml"
+      - "scripts/ollama_live_ci_verify.py"
+      - "scripts/test_ollama_live_ci_verify.py"
+  schedule:
+    # Weekly $0 loopback verification keeps local neural inference + RAG fresh on main.
+    - cron: "33 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ollama-live-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ollama-loopback-e2e:
+    name: Local Ollama v0.40.19 · qwen3.5:0.8b + embeddinggemma + SQLite RAG ($0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.13"
+
+      - name: Install locked python-2027 environment (pinned uv==0.13.9)
+        working-directory: python-2027
+        run: |
+          set -euo pipefail
+          python -m venv .venv
+          .venv/bin/pip install --upgrade pip "uv==0.13.9"
+          .venv/bin/uv sync --locked --python .venv/bin/python --group dev
+
+      - name: Run hermetic verifier unit tests (stdlib + protocol integration)
+        run: |
+          set -euo pipefail
+          python3 -m unittest scripts.test_ollama_live_ci_verify -v
+          python-2027/.venv/bin/python -m unittest scripts.test_ollama_live_ci_verify -v
+
+      - name: Boot pinned loopback Ollama daemon, pull 4GB-profile models, and verify live RAG
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          OLLAMA_VERSION="v0.40.19"
+          OLLAMA_SHA256="8eb99f9dd91c82f4c51a2c891415bfbdf07bd43f627d82514c47dfd613d2070f"
+          CHAT_MODEL="qwen3.5:0.8b"
+          EMBED_MODEL="embeddinggemma"
+
+          WORK_DIR="$(mktemp -d "$RUNNER_TEMP/ollama-live.XXXXXX")"
+          ARCHIVE_PATH="$WORK_DIR/ollama-linux-amd64.tar.zst"
+          OLLAMA_PID=""
+
+          cleanup() {
+            local rc=$?
+            if [[ -n "$OLLAMA_PID" ]]; then
+              kill "$OLLAMA_PID" 2>/dev/null || true
+              wait "$OLLAMA_PID" 2>/dev/null || true
+            fi
+            if [[ "$rc" -ne 0 && -f "$WORK_DIR/ollama-serve.log" ]]; then
+              tail_line="$(tail -n 12 "$WORK_DIR/ollama-serve.log" | tr '\r\n' '  ' | cut -c1-800 || true)"
+              echo "::warning title=ollama_serve_tail::${tail_line}"
+              tail -n 80 "$WORK_DIR/ollama-serve.log" || true
+            fi
+            rm -rf -- "$WORK_DIR"
+          }
+          trap cleanup EXIT
+
+          curl -fsSL --retry 3 --retry-delay 3 \
+            "https://github.com/ollama/ollama/releases/download/${OLLAMA_VERSION}/ollama-linux-amd64.tar.zst" \
+            -o "$ARCHIVE_PATH"
+          echo "${OLLAMA_SHA256}  ${ARCHIVE_PATH}" | sha256sum -c -
+
+          mkdir -p "$WORK_DIR/ollama" "$WORK_DIR/models"
+          tar --zstd -xf "$ARCHIVE_PATH" -C "$WORK_DIR/ollama"
+          rm -f -- "$ARCHIVE_PATH"
+
+          export PATH="$WORK_DIR/ollama/bin:$PATH"
+          export OLLAMA_HOST="127.0.0.1:11434"
+          export OLLAMA_MODELS="$WORK_DIR/models"
+          export OLLAMA_MAX_LOADED_MODELS="1"
+          export OLLAMA_NUM_PARALLEL="1"
+          export OLLAMA_BASE_URL="http://127.0.0.1:11434"
+
+          ollama --version
+          ollama serve >"$WORK_DIR/ollama-serve.log" 2>&1 &
+          OLLAMA_PID=$!
+
+          daemon_ready="false"
+          for _ in $(seq 1 30); do
+            if python3 -c 'import urllib.request; r = urllib.request.urlopen("http://127.0.0.1:11434/api/version", timeout=2); assert r.status == 200' 2>/dev/null; then
+              daemon_ready="true"
+              break
+            fi
+            sleep 1
+          done
+          if [[ "$daemon_ready" != "true" ]]; then
+            echo "::error::Loopback ollama serve did not become ready within 30s"
+            exit 1
+          fi
+
+          pull_with_retry() {
+            local model_id="$1"
+            for attempt in 1 2 3; do
+              if ollama pull "$model_id"; then
+                return 0
+              fi
+              echo "::warning::ollama pull ${model_id} attempt ${attempt} failed; retrying..."
+              sleep 5
+            done
+            echo "::error::Failed to pull ${model_id} after 3 attempts"
+            return 1
+          }
+
+          pull_with_retry "$CHAT_MODEL"
+          pull_with_retry "$EMBED_MODEL"
+
+          OLLAMA_EMIT_GH_ERROR="1" python-2027/.venv/bin/python scripts/ollama_live_ci_verify.py \
+            --base-url "http://127.0.0.1:11434" \
+            --chat-model "$CHAT_MODEL" \
+            --embed-model "$EMBED_MODEL" \
+            --timeout 150 \
+            --require-protocol \
+            --out /tmp/ollama-live-e2e-report.json
+
+          if [[ -n "$(git status --porcelain)" ]]; then
+            echo "::error::Repository working tree drifted during Ollama live E2E test"
+            git status --short
+            exit 1
+          fi
+
+      - name: Upload live Ollama verification evidence
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: ollama-live-e2e-${{ github.sha }}
+          path: /tmp/ollama-live-e2e-report.json
+          if-no-files-found: error
+          retention-days: 30

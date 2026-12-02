@@ -1,0 +1,181 @@
+name: Agent Substrate kind live Kubernetes E2E ($0)
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "agent-substrate/**"
+      - ".github/workflows/agent-substrate-kind-e2e.yml"
+      - ".github/workflows/agent-substrate-deploy.yml"
+      - "scripts/substrate_kind_e2e_verify.py"
+      - "scripts/test_substrate_kind_e2e_verify.py"
+  push:
+    branches: [main]
+    paths:
+      - "agent-substrate/**"
+      - ".github/workflows/agent-substrate-kind-e2e.yml"
+      - ".github/workflows/agent-substrate-deploy.yml"
+      - "scripts/substrate_kind_e2e_verify.py"
+      - "scripts/test_substrate_kind_e2e_verify.py"
+  schedule:
+    # Twice-weekly $0 live-cluster verification keeps LIVE_STATE_COUPLED (7d) fresh on main.
+    - cron: "17 4 * * 1,4"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent-substrate-kind-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kind-live-reconcile:
+    name: Ephemeral kind cluster · CRD + RBAC + PVC + suspend/wake ($0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+
+      - name: Run hermetic verifier unit tests first
+        run: |
+          set -euo pipefail
+          python3 -m unittest scripts.test_substrate_kind_e2e_verify -v
+
+      - name: Boot ephemeral kind cluster, reconcile Agent CRD, and verify durable wake
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+
+          command -v docker >/dev/null
+          command -v kind >/dev/null
+          command -v kubectl >/dev/null
+
+          CLUSTER_NAME="substrate-e2e"
+          umask 077
+          WORK_DIR="$(mktemp -d "$RUNNER_TEMP/substrate-kind.XXXXXX")"
+          export KUBECONFIG="$WORK_DIR/kubeconfig"
+          BEARER_FILE="$WORK_DIR/gateway-bearer.txt"
+          SECRET_ENV_FILE="$WORK_DIR/agent-substrate-api.env"
+          PF_PID=""
+
+          cleanup() {
+            local rc=$?
+            if [[ -n "$PF_PID" ]]; then
+              kill "$PF_PID" 2>/dev/null || true
+              wait "$PF_PID" 2>/dev/null || true
+            fi
+            if [[ "$rc" -ne 0 ]]; then
+              echo "::warning::Collecting sanitized Kubernetes diagnostics before cluster teardown"
+              kubectl get nodes -o wide 2>/dev/null || true
+              kubectl -n agent-substrate get agents,pods,pvc,svc,events 2>/dev/null || true
+              kubectl -n agent-substrate logs deployment/agent-substrate-controller --tail=120 2>/dev/null || true
+            fi
+            kind delete cluster --name "$CLUSTER_NAME" >/dev/null 2>&1 || true
+            rm -rf -- "$WORK_DIR"
+          }
+          trap cleanup EXIT
+
+          python3 - "$BEARER_FILE" "$SECRET_ENV_FILE" <<'PY'
+          import os, pathlib, secrets, sys
+          bearer_path = pathlib.Path(sys.argv[1])
+          env_path = pathlib.Path(sys.argv[2])
+          api_val = secrets.token_urlsafe(36)
+          master_val = secrets.token_urlsafe(36)
+          bearer_path.write_text(api_val + "\n", encoding="utf-8")
+          os.chmod(bearer_path, 0o600)
+          env_path.write_text(f"token={api_val}\nactor-master={master_val}\n", encoding="utf-8")
+          os.chmod(env_path, 0o600)
+          PY
+
+          kind create cluster --name "$CLUSTER_NAME" --wait 120s --kubeconfig "$KUBECONFIG"
+          kubectl wait --for=condition=Ready nodes --all --timeout=120s
+          kubectl -n kube-system rollout status deployment/coredns --timeout=120s
+          kubectl -n local-path-storage rollout status deployment/local-path-provisioner --timeout=120s
+
+          if ! docker exec "${CLUSTER_NAME}-control-plane" grep -Eq 'runtimes\.runc\b' /etc/containerd/config.toml; then
+            echo "::error::Expected containerd runc handler inside kind control-plane node"
+            exit 1
+          fi
+
+          docker build -t local/agent-substrate:0.1.0 -f agent-substrate/Dockerfile agent-substrate
+          docker build -t local/agent-substrate-counter:0.1.0 -f agent-substrate/examples/counter/Dockerfile agent-substrate/examples/counter
+          kind load docker-image --name "$CLUSTER_NAME" local/agent-substrate:0.1.0 local/agent-substrate-counter:0.1.0
+
+          cp -R agent-substrate/manifests "$WORK_DIR/manifests"
+          sed -i 's|ghcr.io/example/agent-substrate:0.1.0|local/agent-substrate:0.1.0|' "$WORK_DIR/manifests/controller.yaml"
+          grep -Fq "image: local/agent-substrate:0.1.0" "$WORK_DIR/manifests/controller.yaml"
+
+          kubectl apply -f - <<'YAML'
+          apiVersion: node.k8s.io/v1
+          kind: RuntimeClass
+          metadata:
+            name: runc
+          handler: runc
+          YAML
+
+          kubectl apply -f "$WORK_DIR/manifests/namespace.yaml"
+          kubectl -n agent-substrate create secret generic agent-substrate-api \
+            --from-env-file="$SECRET_ENV_FILE" \
+            --dry-run=client -o yaml | kubectl apply -f -
+          rm -f -- "$SECRET_ENV_FILE"
+
+          kubectl apply -k "$WORK_DIR/manifests"
+          kubectl wait --for=condition=Established crd/agents.substrate.ai --timeout=90s
+          kubectl -n agent-substrate rollout status deployment/agent-substrate-controller --timeout=180s
+
+          cp agent-substrate/examples/counter/agent.yaml "$WORK_DIR/counter-agent.yaml"
+          sed -i \
+            -e 's|ghcr.io/example/agent-substrate-counter:0.1.0|local/agent-substrate-counter:0.1.0|' \
+            -e 's|runtimeClassName: gvisor|runtimeClassName: runc|' \
+            -e 's|workspaceStorage: 1Gi|workspaceStorage: 64Mi|' \
+            "$WORK_DIR/counter-agent.yaml"
+          kubectl apply -f "$WORK_DIR/counter-agent.yaml"
+
+          kubectl -n agent-substrate port-forward deployment/agent-substrate-controller 18081:8080 >"$WORK_DIR/pf.log" 2>&1 &
+          PF_PID=$!
+
+          for _ in $(seq 1 30); do
+            if python3 -c 'import urllib.request; r = urllib.request.urlopen("http://127.0.0.1:18081/healthz", timeout=2); assert r.status == 200' 2>/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+
+          python3 scripts/substrate_kind_e2e_verify.py \
+            --base-url http://127.0.0.1:18081 \
+            --agent counter \
+            --auth-file "$BEARER_FILE" \
+            --timeout 90 \
+            --out /tmp/substrate-kind-e2e-report.json
+
+          phase="$(kubectl -n agent-substrate get agent counter -o jsonpath='{.status.phase}')"
+          pvc_phase="$(kubectl -n agent-substrate get pvc -l agent-substrate.io/agent=counter -o jsonpath='{.items[0].status.phase}')"
+          sec_imm="$(kubectl -n agent-substrate get secret -l agent-substrate.io/agent=counter -o jsonpath='{.items[0].immutable}')"
+          if [[ "$phase" != "Running" || "$pvc_phase" != "Bound" || "$sec_imm" != "true" ]]; then
+            echo "::error::Unexpected post-wake K8s resource state: phase=$phase pvc=$pvc_phase secret_immutable=$sec_imm"
+            exit 1
+          fi
+
+          if [[ -n "$(git status --porcelain)" ]]; then
+            echo "::error::Repository working tree drifted during kind E2E test"
+            git status --short
+            exit 1
+          fi
+
+      - name: Upload live kind verification evidence
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: agent-substrate-kind-e2e-${{ github.sha }}
+          path: /tmp/substrate-kind-e2e-report.json
+          if-no-files-found: error
+          retention-days: 30
