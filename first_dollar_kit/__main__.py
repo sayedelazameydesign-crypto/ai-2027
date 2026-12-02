@@ -16,7 +16,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="subcommand", required=True)
 
     p_serve = sub.add_parser("serve", help="Run the Arabic Offer + Live Prototype Hub")
-    p_serve.add_argument("--host", default="0.0.0.0")
+    p_serve.add_argument("--host", default="127.0.0.1")
     p_serve.add_argument("--port", type=int, default=8090)
 
     p_bundle = sub.add_parser("bundle-delivery", help="Create verifiable client delivery package")

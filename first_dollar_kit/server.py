@@ -38,11 +38,18 @@ class FirstDollarRequestHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
         self.end_headers()
         self.wfile.write(body)
+
+    def _is_same_origin_post(self) -> bool:
+        origin = (self.headers.get("Origin") or "").strip()
+        if not origin:
+            return True
+        host = (self.headers.get("Host") or "").strip()
+        parsed_origin = urlparse(origin)
+        return bool(host) and parsed_origin.netloc == host
 
     def _send_json(self, status: int, payload: dict[str, Any]) -> None:
         raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -83,6 +90,12 @@ class FirstDollarRequestHandler(BaseHTTPRequestHandler):
         return data
 
     def do_POST(self) -> None:  # noqa: N802
+        if not self._is_same_origin_post():
+            self._send_json(
+                HTTPStatus.FORBIDDEN,
+                {"error": "رفض طلب خارجي العبور (Cross-Origin POST ممنوع لحماية المعاينة)."},
+            )
+            return
         parsed = urlparse(self.path)
         try:
             body = self._read_json_body()
@@ -114,7 +127,7 @@ class FirstDollarRequestHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
 
 
-def serve(host: str = "0.0.0.0", port: int = 8090) -> None:
+def serve(host: str = "127.0.0.1", port: int = 8090) -> None:
     httpd = ThreadingHTTPServer((host, port), FirstDollarRequestHandler)
     print(f"FIRST_DOLLAR_KIT_LISTENING http://{host}:{port}", flush=True)
     try:

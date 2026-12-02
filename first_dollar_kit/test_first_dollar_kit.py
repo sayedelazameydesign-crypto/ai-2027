@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import json
+import os
 import pathlib
+import subprocess
+import sys
 import tempfile
 import threading
 import unittest
+import urllib.error
 import urllib.request
 from http.server import ThreadingHTTPServer
 
@@ -79,14 +83,38 @@ class FirstDollarKitTests(unittest.TestCase):
             )
             ok_verdict = verify_delivery_manifest(out_dir)
             self.assertTrue(ok_verdict["ok"], msg=ok_verdict["errors"])
-            self.assertEqual(ok_verdict["verified_files_count"], 5)
+            self.assertEqual(ok_verdict["verified_files_count"], 6)
 
-            # Tamper with exported CSV -> verify_delivery_manifest MUST fail closed
+            # Verify standalone verify_bundle.py works outside the repo with PYTHONPATH=""
+            isolated_env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+            proc_ok = subprocess.run(
+                [sys.executable, "verify_bundle.py"],
+                cwd=out_dir,
+                env=isolated_env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc_ok.returncode, 0, msg=proc_ok.stderr + proc_ok.stdout)
+            self.assertIn("INTEGRITY_OK", proc_ok.stdout)
+
+            # Tamper with exported CSV -> both verifiers MUST fail closed
             csv_file = out_dir / "03_PROTOTYPE_EXPORT.csv"
             csv_file.write_text(csv_file.read_text(encoding="utf-8") + "\nTAMPERED\n", encoding="utf-8")
             bad_verdict = verify_delivery_manifest(out_dir)
             self.assertFalse(bad_verdict["ok"])
             self.assertTrue(any("03_PROTOTYPE_EXPORT.csv" in e for e in bad_verdict["errors"]))
+
+            proc_bad = subprocess.run(
+                [sys.executable, "verify_bundle.py"],
+                cwd=out_dir,
+                env=isolated_env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertNotEqual(proc_bad.returncode, 0)
+            self.assertIn("INTEGRITY_FAILED", proc_bad.stdout)
 
     def test_http_endpoints_and_preview_headers(self) -> None:
         httpd = ThreadingHTTPServer(("127.0.0.1", 0), FirstDollarRequestHandler)
@@ -103,9 +131,26 @@ class FirstDollarKitTests(unittest.TestCase):
         with urllib.request.urlopen(req, timeout=5) as resp:
             self.assertEqual(resp.status, 200)
             self.assertIsNone(resp.headers.get("X-Frame-Options"))
+            self.assertIsNone(resp.headers.get("Access-Control-Allow-Origin"))
+            self.assertEqual(resp.headers.get("X-Content-Type-Options"), "nosniff")
             html = resp.read().decode("utf-8")
             self.assertIn("400 جنيه مصري", html)
             self.assertIn("<svg", html)
+
+        # Cross-origin POST must be rejected (403)
+        cross_origin_req = urllib.request.Request(
+            f"http://127.0.0.1:{port}/api/run-prototype",
+            data=json.dumps({"task_type": "print_shop", "raw_input": "تيشيرت أسود 10"}).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "Host": f"127.0.0.1:{port}",
+                "Origin": "https://untrusted.example",
+            },
+            method="POST",
+        )
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            urllib.request.urlopen(cross_origin_req, timeout=5)
+        self.assertEqual(ctx.exception.code, 403)
 
         post_req = urllib.request.Request(
             f"http://127.0.0.1:{port}/api/run-prototype",
