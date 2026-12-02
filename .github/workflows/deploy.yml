@@ -47,6 +47,11 @@ on:
         description: "Type the service name again to actually deploy. Leave empty for a dry run."
         required: false
         default: ""
+      create_if_missing:
+        description: "Create the service from the repository blueprint spec if missing on Render."
+        required: false
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       service_id:
@@ -64,6 +69,11 @@ on:
         required: false
         type: string
         default: ""
+      create_if_missing:
+        description: "Create the service from the repository blueprint spec if missing on Render."
+        required: false
+        type: boolean
+        default: false
       require_credential:
         description: "Fail rather than skip if this caller explicitly requested deployment."
         required: false
@@ -125,6 +135,7 @@ jobs:
           RENDER_SERVICE_ID: ${{ inputs.service_id || vars.RENDER_SERVICE_ID || '' }}
           TARGET_NAME: ${{ inputs.service_name || vars.RENDER_SERVICE_NAME || 'ai-2027-live-agent' }}
           CONFIRM: ${{ inputs.confirm }}
+          CREATE_IF_MISSING: ${{ inputs.create_if_missing }}
           REQUIRE_CREDENTIAL: ${{ inputs.require_credential }}
         run: |
           set +x
@@ -132,6 +143,7 @@ jobs:
           args=(--json --report deploy-report.json --service-name "$TARGET_NAME")
           if [ -n "${RENDER_SERVICE_ID:-}" ]; then args+=(--service-id "$RENDER_SERVICE_ID"); fi
           if [ -n "${CONFIRM:-}" ]; then args+=(--confirm "$CONFIRM"); fi
+          if [ "${CREATE_IF_MISSING:-false}" = "true" ]; then args+=(--create-if-missing); fi
           python scripts/render_deploy.py "${args[@]}" > /tmp/deploy.json 2>/tmp/deploy.err
           rc=$?
           set -e
@@ -201,6 +213,7 @@ jobs:
           # ::command:: — same rule as the reader's emit().
           print(f"::{level}::render deploy status={esc(status)} · "
                 f"service={esc(name)} ({esc(sid)}) "
+                f"· url={esc(d.get('service_url') or 'n/a')} "
                 f"· api_reachable={esc(d.get('api_reachable'))} "
                 f"· credential={esc(d.get('credential'))} "
                 f"· mutations_sent={esc(d.get('mutations_sent'))}")

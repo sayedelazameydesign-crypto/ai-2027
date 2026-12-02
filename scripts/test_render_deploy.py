@@ -35,16 +35,25 @@ class Reach:
 
 
 def routing_transport(*, deploy_statuses=("build_in_progress", "live"),
-                      services=(SERVICE,), service=SERVICE, deployed=True):
+                      services=(SERVICE,), service=SERVICE, deployed=True,
+                      reject_commit_autodeploy=False):
     """A fake Render API that routes by (method, path) and records every call."""
     calls: list[dict] = []
     statuses = list(deploy_statuses)
 
     def transport(method, url, headers, body, timeout):
         path = url.split("api.render.com/v1", 1)[-1].split("?")[0]
-        calls.append({"method": method, "path": path, "headers": dict(headers)})
+        parsed_body = json.loads(body.decode("utf-8")) if body else None
+        calls.append({"method": method, "path": path, "headers": dict(headers),
+                      "body": parsed_body})
         if path == "/owners":
             return 200, {}, json.dumps([{"owner": {"id": "own-1"}}]).encode()
+        if path == "/services" and method == "POST":
+            if reject_commit_autodeploy and parsed_body and parsed_body.get("autoDeployTrigger") == "commit":
+                return 400, {}, json.dumps({"message": "GitHub App not installed"}).encode()
+            created_svc = dict(service, id="srv-1", name=parsed_body["name"])
+            return 201, {}, json.dumps({"service": created_svc,
+                                        "deployId": "dep-1"}).encode()
         if path.startswith("/services/") and path.endswith("/deploys") and method == "POST":
             if not deployed:
                 return 400, {}, json.dumps({"message": "deploy refused"}).encode()
@@ -217,6 +226,54 @@ class DisclosureTests(unittest.TestCase):
                                transport)
             self.assertEqual(code, rd.OK)
             self.assertNotIn(KEY, path.read_text(encoding="utf-8"))
+
+
+class CreateIfMissingTests(unittest.TestCase):
+    def test_30_create_if_missing_without_confirm_is_dry_run_with_zero_mutations(self):
+        transport = routing_transport(services=())
+        code, out = run_main(["--json", "--create-if-missing"], transport)
+        payload = json.loads(out)
+        self.assertEqual(code, rd.OK)
+        self.assertEqual(payload["status"], "dry_run")
+        self.assertEqual(payload["mutations_sent"], 0)
+        self.assertEqual([c for c in transport.calls if c["method"] == "POST"], [])
+
+    def test_31_create_if_missing_provisions_and_verifies_live(self):
+        transport = routing_transport(services=(), deploy_statuses=["build_in_progress", "live"])
+        code, out = run_main(["--json", "--create-if-missing", "--confirm",
+                              "ai-2027-live-agent"], transport)
+        payload = json.loads(out)
+        self.assertEqual(code, rd.OK)
+        self.assertTrue(payload["verified"])
+        self.assertTrue(payload["created"])
+        self.assertEqual(payload["status"], "verified_live")
+        self.assertEqual(payload["mutations_sent"], 1)
+        posts = [c for c in transport.calls if c["method"] == "POST"]
+        self.assertEqual(len(posts), 1)
+        self.assertEqual(posts[0]["path"], "/services")
+        self.assertEqual(posts[0]["body"]["ownerId"], "own-1")
+
+    def test_32_create_if_missing_retries_with_autodeploy_off_on_github_app_400(self):
+        transport = routing_transport(services=(), deploy_statuses=["live"],
+                                      reject_commit_autodeploy=True)
+        code, out = run_main(["--json", "--create-if-missing",
+                              "--service-name", "ai-2027-studio",
+                              "--confirm", "ai-2027-studio"], transport)
+        payload = json.loads(out)
+        self.assertEqual(code, rd.OK)
+        self.assertTrue(payload["verified"])
+        posts = [c for c in transport.calls if c["method"] == "POST"]
+        self.assertEqual(len(posts), 2)
+        self.assertEqual(posts[0]["body"]["autoDeployTrigger"], "commit")
+        self.assertEqual(posts[1]["body"]["autoDeployTrigger"], "off")
+
+    def test_33_create_if_missing_refuses_unknown_blueprint_name(self):
+        transport = routing_transport(services=())
+        code, out = run_main(["--json", "--create-if-missing",
+                              "--service-name", "unknown-svc",
+                              "--confirm", "unknown-svc"], transport)
+        self.assertEqual(code, rd.FAILED)
+        self.assertEqual(json.loads(out)["status"], "service_not_found")
 
 
 if __name__ == "__main__":

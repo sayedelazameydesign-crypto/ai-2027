@@ -473,5 +473,39 @@ class RegressionsFoundByFirstRun(unittest.TestCase):
         self.assertIn("out_of_memory", json.dumps(out))
 
 
+class CreateServiceTests(ClientFactory):
+    def test_90_create_service_requires_approval_bound_to_name(self):
+        body = json.dumps({"service": svc(), "deployId": "dep-init"}).encode()
+        c, t = self.client(status=201, body=body)
+        payload = {"type": "web_service", "name": "ai-2027-live-agent", "ownerId": "own-1"}
+        with self.assertRaises(adapter.PolicyError):
+            c.create_service(payload)
+        wrong = c.approvals.mint("create_service", "other-name").token
+        with self.assertRaises(adapter.PolicyError):
+            c.create_service(payload, approval_token=wrong)
+        self.assertEqual(t.calls, [])
+
+    def test_91_create_service_unwraps_service_and_deploy_id_unverified(self):
+        secret_val = "sk_secret_value_for_env_var_123456"
+        resp = {
+            "service": svc(leaked=secret_val),
+            "deployId": "dep-init",
+        }
+        c, t = self.client(status=201, body=json.dumps(resp).encode())
+        payload = {
+            "type": "web_service",
+            "name": "ai-2027-live-agent",
+            "ownerId": "own-1",
+            "envVars": [{"key": "SOME_KEY", "value": secret_val}],
+        }
+        tok = c.approvals.mint("create_service", "ai-2027-live-agent").token
+        out = c.create_service(payload, approval_token=tok)
+        self.assertEqual(out["service_id"], "srv-abc123")
+        self.assertEqual(out["deploy_id"], "dep-init")
+        self.assertFalse(out["verified"])
+        self.assertNotIn(secret_val, json.dumps(out))
+        self.assertEqual(len(t.calls), 1)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
