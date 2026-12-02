@@ -46,6 +46,10 @@ test('spatial dark tokens match Manus 2.0 surface palette (#191919 / #141414 / #
   assert.match(css, /--canvas:\s*#191919;/);
   assert.match(css, /--sidebar-bg:\s*#141414;/);
   assert.match(css, /--surface:\s*#222222;/);
+  assert.match(css, /\.spatial-shell\s*\{[^}]*grid-template-columns:\s*280px minmax\(0,\s*1fr\);/);
+  assert.match(css, /\.manus-hero-stage\s*\{[^}]*width:\s*min\(760px,\s*100%\);/);
+  assert.match(css, /\.manus-quick-cards\s*\{[^}]*grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\);/);
+  assert.match(css, /\.manus-hero-dock\s*\{/);
   assert.match(css, /\.spatial-task-title[\s\S]*?unicode-bidi:\s*plaintext;/);
 });
 
@@ -102,7 +106,7 @@ test('input & approval sanitizers strip control and bidi-override characters whi
   assert.ok(!cleaned.includes('\u0000'));
   assert.ok(!cleaned.includes('\u202E'));
 
-  assert.equal(formatApprovalNote('   \u2066   '), 'Reviewed in CELIA.SH workspace UI');
+  assert.equal(formatApprovalNote('   \u2066   '), 'Reviewed in CeliaPro workspace UI');
   assert.equal(formatApprovalNote('موافقة بعد فحص SHA-256'), 'موافقة بعد فحص SHA-256');
 });
 

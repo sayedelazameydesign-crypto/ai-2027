@@ -1017,7 +1017,7 @@ a { color: inherit; }
 
 .spatial-shell {
   display: grid;
-  grid-template-columns: 256px minmax(0, 1fr);
+  grid-template-columns: 280px minmax(0, 1fr);
   min-height: 100vh;
   background: var(--canvas);
 }
@@ -1488,7 +1488,7 @@ a { color: inherit; }
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  width: min(860px, 100%);
+  width: min(760px, 100%);
   margin: 0 auto;
   padding: 8px 24px 28px;
 }

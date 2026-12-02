@@ -1,6 +1,6 @@
 {
   "version": "2027.1",
-  "product": "CELIA.SH 2027",
+  "product": "CeliaPro",
   "assistant": "Celia",
   "statuses": ["implemented", "partial", "planned", "unavailable", "blocked"],
   "capabilities": [
@@ -172,8 +172,8 @@
   "projects": [
     {
       "id": "celia-sh-2027",
-      "name_ar": "CELIA.SH 2027",
-      "name_en": "CELIA.SH 2027",
+      "name_ar": "CeliaPro",
+      "name_en": "CeliaPro",
       "status": "implemented",
       "notes_ar": "واجهة المنتج الموحّدة لهذه الجلسة (المرحلة الأولى).",
       "notes_en": "The unified product UI for this session (Phase 1)."

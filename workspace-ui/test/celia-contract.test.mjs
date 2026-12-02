@@ -1,4 +1,4 @@
-// Contract tests for the CELIA.SH 2027 workspace-ui rebrand.
+// Contract tests for the CeliaPro workspace-ui identity.
 // These are real, source-reading checks (no mocks): they fail if the security
 // contract is weakened or if the honesty matrix starts lying about capabilities.
 import { test } from 'node:test';
@@ -58,12 +58,12 @@ test('capabilities.json is a valid, honest matrix', () => {
   assert.ok(seen.has('planned') || seen.has('blocked'), 'matrix should contain at least one non-implemented entry');
 });
 
-test('App.tsx exposes the six unified sections and CELIA.SH branding', () => {
+test('App.tsx exposes the six unified sections and CeliaPro branding', () => {
   const app = read(path.join(workspaceUi, 'src', 'App.tsx'));
   for (const label of ['المهام', 'المشاريع', 'المكتبة', 'المهارات', 'الموصلات', 'الإعدادات والحوكمة']) {
     assert.ok(app.includes(label), `sidebar must include section "${label}"`);
   }
-  assert.ok(app.includes('CELIA'), 'brand wordmark CELIA.SH must be present');
+  assert.ok(app.includes('CeliaPro'), 'brand wordmark CeliaPro must be present');
   assert.ok(app.includes('Celia'), 'assistant name Celia must be present');
   // The local gateway / operations console link must remain reachable.
   assert.ok(app.includes('/ops/'), 'operations console link (/ops/) must remain');
