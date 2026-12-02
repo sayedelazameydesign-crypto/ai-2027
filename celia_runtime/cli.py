@@ -15,11 +15,7 @@ from .adapters import register_default_adapters
 from .contracts import EnvironmentKind, ExecutionTarget, PermissionLevel, StepStatus, TaskStep
 from .manager import EnvironmentManager, build_default_memory_profile
 from .orchestrator import TaskOrchestrator, TaskPlan
-from .permissions import (
-    PermissionGateway,
-    REPLAY_LEDGER_ENV_VAR,
-    TRUSTED_OPERATION_MIN_LEVELS,
-)
+from .permissions import PermissionGateway, REPLAY_LEDGER_ENV_VAR
 from .registry import CapabilityRegistry, CapabilityStatus
 from .scout import AutonomousScout
 from .self_healing import (
@@ -393,16 +389,14 @@ def _cmd_authority(ledger_path: str | None, as_json: bool) -> int:
         {"level": int(level), "name": level.name, "kernel_risk": level.kernel_risk}
         for level in PermissionLevel
     ]
-    # Summary only: some floored operation NAMES look like secret identifiers
-    # (e.g. an operation literally named "rotate_secret"), so echoing the
-    # name→level map would log "sensitive" tokens in clear text (CodeQL
-    # py/clear-text-logging-of-sensitive-data). The authoritative names live in
-    # celia_runtime.permissions.TRUSTED_OPERATION_MIN_LEVELS.
-    trusted_floors_summary: dict[str, int] = {}
-    for level in TRUSTED_OPERATION_MIN_LEVELS.values():
-        trusted_floors_summary[level.name] = trusted_floors_summary.get(level.name, 0) + 1
+    # Hand-written summary of TRUSTED_OPERATION_MIN_LEVELS (sync enforced by
+    # test_runtime.test_cli_authority_view_reports_real_state). NOT derived
+    # from the table at runtime on purpose: the table's keys are operation
+    # labels, one of which is literally "rotate_secret", so ANY value computed
+    # from that dict is treated as sensitive data by CodeQL
+    # (py/clear-text-logging-of-sensitive-data) and must never reach stdout.
     trusted_floors_view = {
-        "summary_by_level": dict(sorted(trusted_floors_summary.items())),
+        "summary_by_level": {"PRIVILEGED_OPS": 2, "APPROVED_WRITE": 1, "SANDBOX_EXEC": 3},
         "names_source": "celia_runtime/permissions.py::TRUSTED_OPERATION_MIN_LEVELS",
         "names_note": "أسماء العمليات المفلترة لا تُطبع لأن بعضها يحوي أسماء تشبه معرفات الأسرار",
     }

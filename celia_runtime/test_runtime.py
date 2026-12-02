@@ -37,6 +37,7 @@ from celia_runtime import (  # noqa: E402
     PrivilegedGrant,
     REPLAY_LEDGER_ENV_VAR,
     ResourceBudgetError,
+    TRUSTED_OPERATION_MIN_LEVELS,
     compute_request_digest,
     SandboxPathError,
     StepStatus,
@@ -505,6 +506,17 @@ class CeliaRuntimeTests(unittest.TestCase):
             self.assertIn(
                 "TRUSTED_OPERATION_MIN_LEVELS",
                 gateway_view["trusted_operation_floors"]["names_source"],
+            )
+            # The hand-written floors summary in cli.py must stay in sync with
+            # the real TRUSTED_OPERATION_MIN_LEVELS table: the CLI prints only
+            # this constant summary (never names derived from the table) so no
+            # secret-shaped operation label ever reaches stdout.
+            computed_floors: dict[str, int] = {}
+            for floor_level in TRUSTED_OPERATION_MIN_LEVELS.values():
+                computed_floors[floor_level.name] = computed_floors.get(floor_level.name, 0) + 1
+            self.assertEqual(
+                gateway_view["trusted_operation_floors"]["summary_by_level"],
+                computed_floors,
             )
             self.assertTrue(gateway_view["l4_single_use"])
             self.assertTrue(gateway_view["l4_durable_by_default"])
