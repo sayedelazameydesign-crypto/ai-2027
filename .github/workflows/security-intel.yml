@@ -88,6 +88,16 @@ jobs:
               if f["scanner"] == "code_scan":
                   assert f["redacted_excerpt"] == "", f["finding_id"]
           assert payload["scan_context"]["auto_rejections_applied"] == 0
+          # Surface the exact counts + digests as a check-run annotation so they
+          # are verifiable from the GitHub API without downloading the artifact.
+          total = sum(payload["count_by_status"].values())
+          print(
+              "::notice title=Security Intelligence bundle::"
+              f"total={total} count_by_status={json.dumps(payload['count_by_status'], sort_keys=True)} "
+              f"known_fixture_candidates={payload['known_fixture_candidates']} "
+              f"bundle_sha256={payload['bundle_sha256']} "
+              f"file_sha256={hashlib.sha256(raw).hexdigest()}"
+          )
           PY
 
       - name: Guard artifacts against secret-shaped content before upload
