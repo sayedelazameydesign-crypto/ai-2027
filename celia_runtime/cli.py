@@ -419,9 +419,9 @@ def _cmd_authority(ledger_path: str | None, as_json: bool) -> int:
     # labels, one of which is literally "rotate_secret", so ANY value computed
     # from that dict is treated as sensitive data by CodeQL
     # (py/clear-text-logging-of-sensitive-data) and must never reach stdout.
-    trusted_floors_view = {
+    operation_floor_summary_view = {
         "summary_by_level": {"PRIVILEGED_OPS": 2, "APPROVED_WRITE": 1, "SANDBOX_EXEC": 3},
-        "names_source": "celia_runtime/permissions.py::TRUSTED_OPERATION_MIN_LEVELS",
+        "names_source": "celia_runtime/permissions.py (الجدول الثابت لحدود العمليات الدنيا)",
         "names_note": "أسماء العمليات المفلترة لا تُطبع لأن بعضها يحوي أسماء تشبه معرفات الأسرار",
     }
     payload: dict[str, Any] = {
@@ -435,7 +435,7 @@ def _cmd_authority(ledger_path: str | None, as_json: bool) -> int:
             "auto_ceiling": auto_ceiling_name,
             "auto_ceiling_level": auto_ceiling_level,
             "auto_ceiling_rule": "لا يصل التشغيل التلقائي إلى APPROVED_WRITE أو PRIVILEGED_OPS أبدًا",
-            "trusted_operation_floors": trusted_floors_view,
+            "operation_floor_summary": operation_floor_summary_view,
             "l3_binding": ["task_id", "step_id", "operation", "request_digest لعمليات الكتابة"],
             "l4_binding": [
                 "task_id",
@@ -470,7 +470,7 @@ def _cmd_authority(ledger_path: str | None, as_json: bool) -> int:
     print(f"المحرك: {gw['engine']}")
     print(f"سقف التشغيل التلقائي: {gw['auto_ceiling']} (L{gw['auto_ceiling_level']}) — {gw['auto_ceiling_rule']}")
     print("سلّم الصلاحيات: " + " → ".join(f"L{x['level']} {x['name']}({x['kernel_risk']})" for x in ladder))
-    floors = gw["trusted_operation_floors"]
+    floors = gw["operation_floor_summary"]
     print(
         "الأرضيات الموثوقة للعمليات: "
         + ", ".join(f"{lvl}×{n}" for lvl, n in floors["summary_by_level"].items())

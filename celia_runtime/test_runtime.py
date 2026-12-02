@@ -501,12 +501,12 @@ class CeliaRuntimeTests(unittest.TestCase):
             gateway_view = payload["gateway"]
             self.assertEqual(gateway_view["auto_ceiling"], "READ_ONLY")
             self.assertEqual(
-                gateway_view["trusted_operation_floors"]["summary_by_level"],
+                gateway_view["operation_floor_summary"]["summary_by_level"],
                 {"APPROVED_WRITE": 1, "PRIVILEGED_OPS": 2, "SANDBOX_EXEC": 3},
             )
             self.assertIn(
-                "TRUSTED_OPERATION_MIN_LEVELS",
-                gateway_view["trusted_operation_floors"]["names_source"],
+                "celia_runtime/permissions.py",
+                gateway_view["operation_floor_summary"]["names_source"],
             )
             # The hand-written floors summary in cli.py must stay in sync with
             # the real TRUSTED_OPERATION_MIN_LEVELS table: the CLI prints only
@@ -516,7 +516,7 @@ class CeliaRuntimeTests(unittest.TestCase):
             for floor_level in TRUSTED_OPERATION_MIN_LEVELS.values():
                 computed_floors[floor_level.name] = computed_floors.get(floor_level.name, 0) + 1
             self.assertEqual(
-                gateway_view["trusted_operation_floors"]["summary_by_level"],
+                gateway_view["operation_floor_summary"]["summary_by_level"],
                 computed_floors,
             )
             self.assertTrue(gateway_view["l4_single_use"])
@@ -549,6 +549,7 @@ class CeliaRuntimeTests(unittest.TestCase):
             self.assertIn("ربط موافقات L3", text)
             self.assertIn("ربط موافقات L4", text)
             self.assertIn("الأرضيات الموثوقة للعمليات", text)
+            self.assertNotIn("TRUSTED_OPERATION_MIN_LEVELS", text)
 
             # Without --ledger the view inspects the SAME resolved ledger the
             # default runtime gateway uses (env-var resolution proven here).
