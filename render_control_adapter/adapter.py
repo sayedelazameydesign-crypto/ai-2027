@@ -108,6 +108,7 @@ POLICY: dict[str, tuple[str, bool, str]] = {
     "list_env_vars_masked": ("read",     False, "automatic (values redacted)"),
     "list_owners":          ("read",     False, "automatic"),
     # ---- mutations: approval required ----
+    "create_service":       ("deploy",   True,  "approval required"),
     "restart_service":      ("restart",  True,  "approval required"),
     "deploy":               ("deploy",   True,  "approval required"),
     "update_service":       ("deploy",   True,  "approval required"),
@@ -537,6 +538,40 @@ class RenderClient:
                        f"got {type(data).__name__}", "")
 
     # -- mutations (approval required) ------------------------------------ #
+    def create_service(self, payload: dict,
+                       approval_token: str | None = None) -> dict:
+        """Create a service via POST /services. Approval-gated; secrets redacted."""
+        name = str((payload or {}).get("name") or "")
+        if not name:
+            raise PolicyError("create_service refused: payload['name'] is mandatory")
+        self._approve("create_service", name, approval_token)
+        for item in (payload.get("envVars") or []):
+            if isinstance(item, dict):
+                val = item.get("value")
+                if isinstance(val, str):
+                    self._remember_secret(val)
+        data, meta = self._request("POST", "/services", payload=payload,
+                                   limit_kind="create_service", redact_body=False)
+        svc = self._unwrap_one(data, "service") if data else {}
+        deploy_id = data.get("deployId") if isinstance(data, dict) else None
+        self.audit.write(event="service_create_requested",
+                         service_id=svc.get("id"),
+                         name=svc.get("name") or name,
+                         service_type=svc.get("type") or payload.get("type"),
+                         deploy_id=deploy_id,
+                         request_id=meta["request_id"],
+                         verified=False)
+        return {
+            "service_id": svc.get("id"),
+            "name": svc.get("name") or name,
+            "deploy_id": deploy_id,
+            "service": redact(svc, self._secrets),
+            "verified": False,
+            "note": "created, not verified. Call wait_for_deploy() before "
+                    "claiming success.",
+            "meta": meta,
+        }
+
     def restart_service(self, service_id: str, approval_token: str | None = None) -> dict:
         self._approve("restart_service", service_id, approval_token)
         data, meta = self._request("POST", f"/services/{service_id}/restart",
