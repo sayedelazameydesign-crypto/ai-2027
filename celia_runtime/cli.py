@@ -393,8 +393,18 @@ def _cmd_authority(ledger_path: str | None, as_json: bool) -> int:
         {"level": int(level), "name": level.name, "kernel_risk": level.kernel_risk}
         for level in PermissionLevel
     ]
-    trusted_floors = {
-        op: level.name for op, level in sorted(TRUSTED_OPERATION_MIN_LEVELS.items())
+    # Summary only: some floored operation NAMES look like secret identifiers
+    # (e.g. an operation literally named "rotate_secret"), so echoing the
+    # name→level map would log "sensitive" tokens in clear text (CodeQL
+    # py/clear-text-logging-of-sensitive-data). The authoritative names live in
+    # celia_runtime.permissions.TRUSTED_OPERATION_MIN_LEVELS.
+    trusted_floors_summary: dict[str, int] = {}
+    for level in TRUSTED_OPERATION_MIN_LEVELS.values():
+        trusted_floors_summary[level.name] = trusted_floors_summary.get(level.name, 0) + 1
+    trusted_floors_view = {
+        "summary_by_level": dict(sorted(trusted_floors_summary.items())),
+        "names_source": "celia_runtime/permissions.py::TRUSTED_OPERATION_MIN_LEVELS",
+        "names_note": "أسماء العمليات المفلترة لا تُطبع لأن بعضها يحوي أسماء تشبه معرفات الأسرار",
     }
     replay_ledger_state: dict[str, Any] = {
         "configured": ledger is not None,
@@ -427,7 +437,7 @@ def _cmd_authority(ledger_path: str | None, as_json: bool) -> int:
             "auto_ceiling": gateway.auto_ceiling.name,
             "auto_ceiling_level": int(gateway.auto_ceiling),
             "auto_ceiling_rule": "لا يصل التشغيل التلقائي إلى APPROVED_WRITE أو PRIVILEGED_OPS أبدًا",
-            "trusted_operation_min_levels": trusted_floors,
+            "trusted_operation_floors": trusted_floors_view,
             "l3_binding": ["task_id", "step_id", "operation", "request_digest لعمليات الكتابة"],
             "l4_binding": [
                 "task_id",
@@ -462,8 +472,12 @@ def _cmd_authority(ledger_path: str | None, as_json: bool) -> int:
     print(f"المحرك: {gw['engine']}")
     print(f"سقف التشغيل التلقائي: {gw['auto_ceiling']} (L{gw['auto_ceiling_level']}) — {gw['auto_ceiling_rule']}")
     print("سلّم الصلاحيات: " + " → ".join(f"L{x['level']} {x['name']}({x['kernel_risk']})" for x in ladder))
-    floors = gw["trusted_operation_min_levels"]
-    print("الأرضيات الموثوقة للعمليات: " + ", ".join(f"{op}→{lvl}" for op, lvl in floors.items()))
+    floors = gw["trusted_operation_floors"]
+    print(
+        "الأرضيات الموثوقة للعمليات: "
+        + ", ".join(f"{lvl}×{n}" for lvl, n in floors["summary_by_level"].items())
+        + " — الأسماء الموثقة في " + floors["names_source"]
+    )
     print(f"ربط موافقات L3: {' + '.join(gw['l3_binding'])}")
     print(f"ربط موافقات L4: {' + '.join(gw['l4_binding'])} + إبطال بعد أول استخدام")
     rl = gw["replay_ledger"]

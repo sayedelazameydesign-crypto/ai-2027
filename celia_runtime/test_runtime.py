@@ -499,10 +499,12 @@ class CeliaRuntimeTests(unittest.TestCase):
             gateway_view = payload["gateway"]
             self.assertEqual(gateway_view["auto_ceiling"], "READ_ONLY")
             self.assertEqual(
-                gateway_view["trusted_operation_min_levels"]["install_pkg"], "PRIVILEGED_OPS"
+                gateway_view["trusted_operation_floors"]["summary_by_level"],
+                {"APPROVED_WRITE": 1, "PRIVILEGED_OPS": 2, "SANDBOX_EXEC": 3},
             )
-            self.assertEqual(
-                gateway_view["trusted_operation_min_levels"]["write_artifact"], "APPROVED_WRITE"
+            self.assertIn(
+                "TRUSTED_OPERATION_MIN_LEVELS",
+                gateway_view["trusted_operation_floors"]["names_source"],
             )
             self.assertTrue(gateway_view["l4_single_use"])
             self.assertTrue(gateway_view["l4_durable_by_default"])
