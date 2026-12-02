@@ -73,11 +73,11 @@ class ProjectMemoryEvidenceTests(unittest.TestCase):
         self.assertTrue(report["ok"], msg=report["errors"])
         self.assertEqual(report["warnings"], [])
         self.assertGreaterEqual(report["capability_count"], 25)
-        self.assertGreaterEqual(report["status_counts"]["PROVEN"], 24)
+        self.assertGreaterEqual(report["status_counts"]["PROVEN"], 26)
         self.assertGreaterEqual(report["status_counts"]["FAILED"], 1)
         self.assertEqual(report["status_counts"]["STALE"], 0)
         self.assertGreaterEqual(report["status_counts"]["SIMULATED"], 1)
-        self.assertGreaterEqual(report["status_counts"]["DECLARED"], 3)
+        self.assertGreaterEqual(report["status_counts"]["DECLARED"], 1)
 
     def test_rejects_executable_command_fields_in_registry_json(self) -> None:
         tmp, base, reg = self._build_fixture_repo()
@@ -155,6 +155,8 @@ class ProjectMemoryEvidenceTests(unittest.TestCase):
         self.assertTrue(any("CAP-BOT-CORE-001" in item for item in brief["proven_capabilities"]))
         self.assertIn("CAP-PY27-STUDIO-API-001 [0.0.0.0:8080]", brief["local_or_container_runtime_proven"])
         self.assertTrue(any("CAP-PY27-STUDIO-API-001" in item for item in brief["proven_capabilities"]))
+        self.assertTrue(any("CAP-PY27-OLLAMA-LIVE-001" in item for item in brief["proven_capabilities"]))
+        self.assertTrue(any("CAP-SUBSTRATE-K8S-LIVE-001" in item for item in brief["proven_capabilities"]))
         self.assertTrue(any("CAP-UI-GATEWAY-001" in item for item in brief["proven_capabilities"]))
         self.assertIn("working_tree_clean", brief)
         self.assertEqual(len(brief["roadmap_priorities"]), 3)

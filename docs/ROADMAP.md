@@ -16,6 +16,7 @@
 | **M5 · Scientific Intelligence & Proof-Carrying Autonomy** | `Research Radar v2` (`19` DOI-verified papers + hash-chained store), isolated child-supervisor `research_experiment.py`, `ProofCarryingExecutor` (`L1–L5`), and Epistemic `CausalExperienceMemory` | `UNIT` + `INTEGRATION` + `RUNTIME` | `PR #185`, `#213`, `#214`, `#215`, `ADR-0009` |
 | **M6 · Persistent Project Memory & Evidence System** | Upgraded `AGENTS.md` + Copilot instructions, `PROJECT_MEMORY.md`, `PROJECT_STATUS.md`, `ARCHITECTURE.md`, `docs/adr/README.md`, capability-level `docs/evidence/registry.json`, `verify_project_evidence.py`, and `evidence-verification.yml` | `UNIT` + `INTEGRATION` | `ADR-0001`, `ADR-0009` |
 | **M7 · Live Supabase Edge, OIDC Vault Sync & Public Pages Production (`24 PROVEN`)** | `celia-telegram` `v5` (`CELIA_WEBHOOK=on`, `shadow`, `4` providers) & `ycloud-webhook` `v8` (`288/288` 24h `pg_cron` passes, `994` hash-chain rows), GitHub OIDC Vault sync (`46715948159`, `7` secrets), `#205` audit reconciliation, `#206` `celia_memory_apply`, and live `github.io/ai-2027/` egress verification (`46563767290`) | `UNIT` + `PRODUCTION` (`LIVE_STATE_COUPLED`, `7`-day ceiling) | `PR #235`, `#236`, `#237`, `#238` |
+| **M8 · Ephemeral `kind` Kubernetes & Live Local `Ollama` Neural RAG (`26 PROVEN`)** | Ephemeral loopback `kind` `v0.27.0` / K8s `v1.32.2` E2E (`46849753996`: CRD + RBAC + PVC + `active -> suspend -> wake`) and pinned `Ollama` `v0.40.19` loopback daemon E2E (`46849753876`: `qwen3.5:0.8b` + `embeddinggemma`, `READY_4GB`, tool-calling `Policy Gate`, strict SQLite neural RAG) | `RUNTIME` (`RUNTIME_COUPLED`, `$0` spend) | `PR #242` |
 
 ---
 
@@ -27,8 +28,7 @@ These items have real code in `main` (`661b656`) but **must not** be reported as
 | --- | --- | --- |
 | **Scheduled Telegram Approval Cycle (`CAP-BOT-SCHEDULED-001`)** | **`FAILED`** (`RUNTIME` cron `46254589644`) | Hermetic unit tests pass (`CAP-BOT-CORE-001`) and Supabase Edge `celia-telegram` `v5` is `PROVEN` (`CAP-SUPABASE-EDGE-001`, `shadow` mode), but scheduled `.github/workflows/approval-bot.yml` failed step `"Run (fail-closed preflight; secrets stay in env only)"` in `celia-runtime` (`PA_MEMORY_SHEET_ID` · `GOOGLE_SERVICE_ACCOUNT_JSON` unset), and instant replies stay gated behind `CELIA_CHAT=instant`. |
 | **Connectors Hub External Providers (`CAP-CONN-PROVIDERS-001`)** | **`SIMULATED`** (`UNIT`) | Local auth/approval gate is `PROVEN` (`CAP-CONN-GATE-001`), but external SaaS adapters run against mock transports only (`$0` / zero live OAuth tokens in CI). |
-| **Live Kubernetes Cluster (`CAP-SUBSTRATE-K8S-LIVE-001`)** | **`DECLARED`** | `agent-substrate` passes 48 unit/structural kubeconfig tests; no zero-cost live K8s cluster is wired to CI. |
-| **Live Local Ollama Daemon (`CAP-PY27-OLLAMA-LIVE-001`)** | **`DECLARED`** | Hardware & readiness verifier is unit-tested; live local model inference requires an operator machine running `ollama serve`. |
+| **48-Project Historical Archive (`CAP-ARCHIVE-48-001`)** | **`DECLARED`** (`STATIC`) | Intentionally preserved read-only mirror (`1 PROVEN`, `40 DECLARED`, `6 SIMULATED`, `1 FAILED` across `4,034` files); not 48 live deployed services. |
 
 ---
 

@@ -1,0 +1,92 @@
+{
+  "report_id": "EVIDENCE-KIND-OLLAMA-LIVE-RUNTIME-2026-12-02",
+  "generated_at": "2026-12-02T09:25:00Z",
+  "repository": "sayedelazameydesign-crypto/ai-2027",
+  "baseline_branch": "main",
+  "baseline_commit_sha": "0ba27c83533dcbf45e356adc61529ca4ec70db83",
+  "purpose": "Promote CAP-SUBSTRATE-K8S-LIVE-001 and CAP-PY27-OLLAMA-LIVE-001 from DECLARED to PROVEN (RUNTIME) on main@0ba27c83533dcbf45e356adc61529ca4ec70db83 after PR #242 landed zero-cost ($0.0) ephemeral kind Kubernetes E2E and pinned loopback Ollama v0.40.19 neural RAG E2E harnesses.",
+  "pull_requests_summary": {
+    "merged": [242],
+    "merge_method": "squash",
+    "previous_anchor_sha": "698ffce896ac2b1fb1a4aad41b2fe79a3f33a080"
+  },
+  "github_actions_runs_on_main": [
+    {
+      "workflow_name": "Agent Substrate kind live Kubernetes E2E ($0)",
+      "workflow_file": ".github/workflows/agent-substrate-kind-e2e.yml",
+      "run_id": "46849753996",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46849753996",
+      "head_sha": "0ba27c83533dcbf45e356adc61529ca4ec70db83",
+      "conclusion": "success",
+      "created_at": "2026-12-02T09:18:59Z"
+    },
+    {
+      "workflow_name": "Ollama live local inference & neural RAG E2E ($0)",
+      "workflow_file": ".github/workflows/ollama-live-smoke.yml",
+      "run_id": "46849753876",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46849753876",
+      "head_sha": "0ba27c83533dcbf45e356adc61529ca4ec70db83",
+      "conclusion": "success",
+      "created_at": "2026-12-02T09:18:59Z"
+    },
+    {
+      "workflow_name": "Project Memory & Evidence Verification",
+      "workflow_file": ".github/workflows/evidence-verification.yml",
+      "run_id": "46849753883",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46849753883",
+      "head_sha": "0ba27c83533dcbf45e356adc61529ca4ec70db83",
+      "conclusion": "success",
+      "created_at": "2026-12-02T09:18:59Z"
+    },
+    {
+      "workflow_name": "CodeQL",
+      "workflow_file": ".github/workflows/codeql.yml",
+      "run_id": "46849753938",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46849753938",
+      "head_sha": "0ba27c83533dcbf45e356adc61529ca4ec70db83",
+      "conclusion": "success",
+      "created_at": "2026-12-02T09:18:59Z"
+    }
+  ],
+  "live_runtime_verification_suites": {
+    "substrate_kind_e2e": {
+      "capability_id": "CAP-SUBSTRATE-K8S-LIVE-001",
+      "cluster_engine": "kind-v0.27.0",
+      "kubernetes_node_image": "kindest/node:v1.32.2",
+      "bind_scope": "loopback_127_0_0_1_only",
+      "unit_tests_passed": 4,
+      "live_checks_passed": 8,
+      "verified_transitions": [
+        "apiserver_livez_200",
+        "crd_agentinstances_established",
+        "preflight_live_kubeconfig_ok",
+        "controller_deployment_ready",
+        "reconcile_active_deployment_and_pvc",
+        "reconcile_suspend_scales_zero_retains_pvc",
+        "reconcile_wake_restores_ready_pod",
+        "cleanup_deletes_workload_and_pvc"
+      ],
+      "spend_usd": 0.0
+    },
+    "ollama_live_neural_rag_e2e": {
+      "capability_id": "CAP-PY27-OLLAMA-LIVE-001",
+      "daemon_version": "0.40.19",
+      "chat_model": "qwen3.5:0.8b",
+      "embed_model": "embeddinggemma",
+      "bind_scope": "127.0.0.1:11434",
+      "unit_tests_passed": 4,
+      "live_checks_passed": 8,
+      "verified_probes": [
+        "daemon_version",
+        "models_pulled_in_tags",
+        "chat_structured_json_schema",
+        "running_model_ps_footprint",
+        "neural_embeddings_cosine_separation",
+        "protocol_verify_ollama_capabilities_ready_4gb",
+        "protocol_celia_neural_rag_strict_sqlite",
+        "protocol_stream_chat_deltas"
+      ],
+      "spend_usd": 0.0
+    }
+  }
+}
