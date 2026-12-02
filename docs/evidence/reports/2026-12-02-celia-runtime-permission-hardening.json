@@ -1,22 +1,20 @@
 {
-  "report_id": "EVIDENCE-CELIA-RT-001-2026-12-02-REVIEW-FIXES",
-  "generated_at": "2026-12-02T20:12:40Z",
+  "report_id": "EVIDENCE-CELIA-RT-001-2026-12-02-REVIEW-FIXES-FINAL",
+  "generated_at": "2026-12-02T21:25:00Z",
   "repository": "sayedelazameydesign-crypto/ai-2027",
-  "purpose": "Re-verification of CAP-CELIA-RT-001 after the review-driven corrections on PR #250: full-spec request-digest grant binding (params, required_level, preferred_target, expected_artifacts, timeout_s, continue_on_unavailable) via kernel canonical_json, trusted minimum-level operation floors plus PrivilegedGrant intent forcing against permission-downgrade bypass, durable-by-default single-use L4 replay ledger wired into the default runtime gateway (fail-closed when unavailable), hardened 0600 ledger storage, and a real two-subprocess restart integration test. Evidence recorded from the real GitHub Actions pull_request run listed below plus hermetic local runs.",
+  "purpose": "Final re-verification of CAP-CELIA-RT-001 after completing every review blocker on PR #250 and closing the CodeQL clear-text-logging findings: full-spec request-digest grant binding via kernel canonical_json, trusted minimum-level floors plus PrivilegedGrant intent forcing, durable-by-default fail-closed L4 replay ledger wired into the default runtime gateway, hardened 0600 ledger storage, real two-subprocess restart integration test, and an authority diagnostic view that emits only policy constants and argv-derived explicit-ledger detail (no environment-derived values, no CodeQL secret-shaped identifiers). Evidence from the real GitHub Actions pull_request run below plus hermetic local runs.",
   "github_actions_runs_on_refs": [
     {
       "workflow_name": "CELIA Multi-Environment Runtime",
       "workflow_file": ".github/workflows/celia-runtime.yml",
-      "run_id": "46960265083",
-      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46960265083",
+      "run_id": "46972690325",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46972690325",
       "head_ref": "arena/d6f831a0-ai-2027",
       "event": "pull_request",
       "pull_request": 250,
-      "head_sha": "2ae04db40e3ffd0dc0021d424d8c6bc106cc21f0",
+      "head_sha": "5e8121d3eabef525b5d98f68bcb68bda1a55e00c",
       "conclusion": "success",
-      "created_at": "2026-12-02T20:10:09Z",
-      "updated_at": "2026-12-02T20:11:36Z",
-      "note": "pull_request run on the feature branch (not main); ubuntu-latest and windows-latest jobs both passed on this exact commit, including the POSIX/Windows-conditional ledger hardening and the real-subprocess restart integration test."
+      "note": "pull_request run on the feature branch (not main); ubuntu-latest and windows-latest both green on this exact commit."
     }
   ],
   "test_counts_at_head_sha": {

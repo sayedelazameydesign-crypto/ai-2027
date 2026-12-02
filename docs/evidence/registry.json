@@ -754,15 +754,15 @@
       },
       "verification": {
         "verification_check_id": "CHK-CELIA-RUNTIME",
-        "verified_commit_sha": "2ae04db40e3ffd0dc0021d424d8c6bc106cc21f0",
-        "workflow_run_id": "46960265083",
-        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46960265083",
-        "run_head_sha": "2ae04db40e3ffd0dc0021d424d8c6bc106cc21f0",
+        "verified_commit_sha": "5e8121d3eabef525b5d98f68bcb68bda1a55e00c",
+        "workflow_run_id": "46972690325",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46972690325",
+        "run_head_sha": "5e8121d3eabef525b5d98f68bcb68bda1a55e00c",
         "result": "passed",
         "test_count": 30,
         "verified_at": "2026-12-02",
         "evidence_artifact_path": "docs/evidence/reports/2026-12-02-celia-runtime-permission-hardening.json",
-        "evidence_artifact_sha256": "2a7ce4be934a101e3932aa5c1e680542c4eef8aca317110b2ccf91f45b432c41"
+        "evidence_artifact_sha256": "9cc1f311c23f61a60de49361f0419a8b8464be80a7f2af7869ab4433e1c410b5"
       },
       "test_environment": {
         "surface": "github_actions_ubuntu_and_windows_plus_sandbox",
