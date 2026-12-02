@@ -965,20 +965,23 @@
       "id": "CAP-UI-GATEWAY-001",
       "name": "Workspace UI Loopback Credential Proxy & Bilingual Client",
       "subsystem": "workspace-ui",
-      "summary": "React/TypeScript/Vite client and loopback-only middleware injecting local owner-only credentials without exposing tokens to browser JS.",
+      "summary": "React/TypeScript/Vite client, configurable same-origin backend binding helpers (studioUrl, liveAgentUrl, opsUrl, authUrl), Netlify Edge same-origin proxy (api-proxy.mjs), and loopback-only middleware injecting local owner-only credentials without exposing tokens to browser JS.",
       "implementation_status": "IMPLEMENTED",
       "proof_level": "INTEGRATION",
-      "claim_status": "PROVEN",
+      "claim_status": "STALE",
       "source": {
         "branch": "main",
         "paths": [
           "workspace-ui/vite.config.ts",
           "workspace-ui/src",
+          "workspace-ui/netlify/edge-functions/api-proxy.mjs",
+          "workspace-ui/test/api-config.test.mjs",
           "workspace-ui/test/celia-contract.test.mjs",
+          "workspace-ui/test/netlify-proxy.test.mjs",
           "workspace-ui/test/spatial-ui.test.mjs"
         ],
         "watched_paths": ["workspace-ui"],
-        "pull_request": 234
+        "pull_request": 244
       },
       "verification": {
         "verification_check_id": "CHK-WORKSPACE-UI-GATEWAY",
@@ -1005,7 +1008,8 @@
       },
       "limitations": [
         "Single-user local development bridge only; rejects public/tunnel/Arena preview Host headers by security design.",
-        "Slides and Video quick-action cards remain planned (Phase 6) and surface an explicit roadmap notice rather than fabricating media exports."
+        "Slides and Video quick-action cards remain planned (Phase 6) and surface an explicit roadmap notice rather than fabricating media exports.",
+        "Marked STALE under zero-code-drift policy after PR #244 added configurable backend-binding helpers and the Netlify Edge same-origin proxy until the post-squash main Evidence-First CI run SHA is recorded."
       ]
     },
     {

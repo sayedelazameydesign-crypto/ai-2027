@@ -32,6 +32,8 @@ import { StatusBadge } from './StatusBadge';
 import { StudioWorkspace } from './StudioWorkspace';
 import { capabilityMatrix, nameOf } from './capabilities';
 import {
+  authUrl,
+  opsUrl,
   requestJson,
   type ConnectionState,
   type Language,
@@ -572,7 +574,7 @@ function WorkspaceApp() {
             </div>
           </div>
           <div className="spatial-footer-icons">
-            <a className="spatial-header-icon" href="/ops/" title={t.console} aria-label={t.console} onClick={() => setMobileMenuOpen(false)}>
+            <a className="spatial-header-icon" href={opsUrl('/')} title={t.console} aria-label={t.console} onClick={() => setMobileMenuOpen(false)}>
               <TerminalSquare size={15} />
             </a>
             <button
@@ -719,7 +721,7 @@ export default function App() {
   const [identity, setIdentity] = useState<'checking' | 'owner' | 'guest' | 'legacy' | 'error'>('checking');
   useEffect(() => {
     let active = true;
-    fetch('/auth/session', { cache: 'no-store', credentials: 'same-origin' })
+    fetch(authUrl('/session'), { cache: 'no-store', credentials: 'same-origin' })
       .then(async (response) => {
         if (response.status === 404) return 'legacy' as const; // Existing local-only gateway.
         if (!response.ok) throw new Error('Session unavailable');
@@ -744,7 +746,7 @@ export default function App() {
             type="button"
             className="owner-signout-bar"
             onClick={() => {
-              void requestJson('/auth/logout', { method: 'POST' })
+              void requestJson(authUrl('/logout'), { method: 'POST' })
                 .then(() => {
                   window.location.assign('/');
                 })
@@ -763,7 +765,7 @@ export default function App() {
     <main dir="rtl" style={{ padding: '3rem' }}>
       <h1>CeliaPro</h1>
       {identity === 'guest' ? (
-        <a href="/auth/login">تسجيل دخول المالك بحساب Google · Owner sign in</a>
+        <a href={authUrl('/login')}>تسجيل دخول المالك بحساب Google · Owner sign in</a>
       ) : (
         <p>{identity === 'checking' ? 'جارٍ التحقق من الجلسة…' : 'تعذّر التحقق من الجلسة. أعد تحميل الصفحة.'}</p>
       )}

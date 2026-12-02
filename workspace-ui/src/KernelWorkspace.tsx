@@ -24,7 +24,7 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
-import type { ConnectionState, Language } from './integrations';
+import { liveAgentUrl, type ConnectionState, type Language } from './integrations';
 
 type Copy = { [Key: string]: string };
 
@@ -393,9 +393,9 @@ export function KernelWorkspace({ lang, onConnectionChange }: KernelWorkspacePro
     setOverviewLoading(true);
     try {
       const [healthPayload, capabilitiesPayload, runPayload] = await Promise.all([
-        api<HealthPayload>('/api/health'),
-        api<Pick<HealthPayload, 'supported_goals' | 'memory'>>('/api/capabilities'),
-        api<{ runs?: RunSummary[] }>('/api/runs'),
+        api<HealthPayload>(liveAgentUrl('/health')),
+        api<Pick<HealthPayload, 'supported_goals' | 'memory'>>(liveAgentUrl('/capabilities')),
+        api<{ runs?: RunSummary[] }>(liveAgentUrl('/runs')),
       ]);
       setHealth({ ...healthPayload, ...capabilitiesPayload });
       setRuns(Array.isArray(runPayload.runs) ? runPayload.runs : []);
@@ -420,7 +420,7 @@ export function KernelWorkspace({ lang, onConnectionChange }: KernelWorkspacePro
     setSelectedRunId(runId); setRecord(null); setPreview(null); setActionError(null);
     setRecordLoading(true);
     try {
-      const payload = await api<RunRecord>(`/api/run/${encodeURIComponent(runId)}`);
+      const payload = await api<RunRecord>(liveAgentUrl(`/run/${encodeURIComponent(runId)}`));
       if (requestId === recordRequestRef.current) setRecord(payload);
     } catch (error) {
       if (requestId === recordRequestRef.current) setActionError(error instanceof Error ? error.message : 'request failed');
@@ -435,7 +435,7 @@ export function KernelWorkspace({ lang, onConnectionChange }: KernelWorkspacePro
     setSubmitting(true); setActionError(null); setPreviewLoading(null); setPreviewError(false);
     setPreview(null); setSelectedRunId(null); setRecord(null); setRecordLoading(false);
     try {
-      const payload = await api<RunRecord>('/api/run', {
+      const payload = await api<RunRecord>(liveAgentUrl('/run'), {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ goal_type: goalType, params }),
       });
@@ -471,7 +471,7 @@ export function KernelWorkspace({ lang, onConnectionChange }: KernelWorkspacePro
     setPreviewLoading(fileName); setPreviewError(false); setPreview(null);
     const query = new URLSearchParams({ run: runId, path: fileName });
     try {
-      const response = await fetch(`/api/file?${query.toString()}`, { cache: 'no-store' });
+      const response = await fetch(`${liveAgentUrl('/file')}?${query.toString()}`, { cache: 'no-store' });
       if (!response.ok) throw new Error('file unavailable');
       const text = await response.text();
       if (requestId !== previewRequestRef.current) return;
@@ -706,7 +706,7 @@ function RunResult({ record, t, lang, preview, previewLoading, onOpenArtifact, o
         <div className="run-title-group"><span className="result-kicker">{t.resultTitle} <i>·</i> {t.resultReady}</span><h2>{getStatusCopy(displayStatus, t)}</h2><p>{operationCopy(record.goal?.goal_type, t)} <b>·</b> <code dir="auto">{runPath(record)}</code></p></div>
         <div className="run-header-actions">
           <button className="run-action" onClick={onCopy} title={t.copyId}><Copy size={14} /><span>{copied ? t.copied : t.copyId}</span></button>
-          <a className="run-action" href={`/api/run/${encodeURIComponent(record.run_id)}`} download={`${record.run_id}.json`}><ArrowDownToLine size={14} /><span>{t.downloadRecord}</span></a>
+          <a className="run-action" href={liveAgentUrl(`/run/${encodeURIComponent(record.run_id)}`)} download={`${record.run_id}.json`}><ArrowDownToLine size={14} /><span>{t.downloadRecord}</span></a>
         </div>
       </div>
       <div className="run-summary-grid">
@@ -759,7 +759,7 @@ function RunResult({ record, t, lang, preview, previewLoading, onOpenArtifact, o
             const query = new URLSearchParams({ run: record.run_id, path: file });
             const isSelectedPreview = preview?.runId === record.run_id && preview.name === file;
             const isLoading = previewLoading === file;
-            return <div className={`artifact-row ${isSelectedPreview ? 'artifact-selected' : ''}`} key={file}><span className="artifact-file-icon"><FileText size={15} /></span><span className="artifact-name" dir="auto">{file}</span>{isTextFile(file) && <button className="artifact-button" onClick={() => onOpenArtifact(file)} disabled={isLoading} title={t.previewAction}>{isLoading ? <LoaderCircle size={14} className="spin" /> : <Search size={14} />}<span>{t.previewAction}</span></button>}<a className="artifact-button download-button" href={`/api/file?${query.toString()}`} download={file.split('/').pop()} title={t.download}><ArrowDownToLine size={14} /><span>{t.download}</span></a></div>;
+            return <div className={`artifact-row ${isSelectedPreview ? 'artifact-selected' : ''}`} key={file}><span className="artifact-file-icon"><FileText size={15} /></span><span className="artifact-name" dir="auto">{file}</span>{isTextFile(file) && <button className="artifact-button" onClick={() => onOpenArtifact(file)} disabled={isLoading} title={t.previewAction}>{isLoading ? <LoaderCircle size={14} className="spin" /> : <Search size={14} />}<span>{t.previewAction}</span></button>}<a className="artifact-button download-button" href={`${liveAgentUrl('/file')}?${query.toString()}`} download={file.split('/').pop()} title={t.download}><ArrowDownToLine size={14} /><span>{t.download}</span></a></div>;
           })}</div>
         ) : <p className="subtle-empty">{t.noArtifacts}</p>}
       </div>

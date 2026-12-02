@@ -13,6 +13,7 @@ import {
   ApiError,
   formatTimestamp,
   requestJson,
+  studioUrl,
   type ConnectionState,
   type Language,
   type StudioStatus,
@@ -108,7 +109,7 @@ export function SettingsWorkspace({ lang, onConnectionChange, onOpenProjects }: 
     setLoading(true);
     onConnectionChange('checking');
     try {
-      const payload = await requestJson<StudioStatus>('/studio-api/v1/studio/status');
+      const payload = await requestJson<StudioStatus>(studioUrl('/v1/studio/status'));
       setStatus(payload);
       setError(null);
       onConnectionChange('online');
