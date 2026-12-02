@@ -17,6 +17,7 @@ import {
   ApiError,
   formatTimestamp,
   requestJson,
+  studioUrl,
   type ConnectionState,
   type Language,
   type StudioSession,
@@ -118,8 +119,8 @@ export function LibraryWorkspace({ lang, onConnectionChange, onOpenSession }: Li
     setLoading(true);
     onConnectionChange('checking');
     const [statusResult, sessionsResult] = await Promise.allSettled([
-      requestJson<StudioStatus>('/studio-api/v1/studio/status'),
-      requestJson<StudioSession[]>('/studio-api/v1/studio/sessions'),
+      requestJson<StudioStatus>(studioUrl('/v1/studio/status')),
+      requestJson<StudioSession[]>(studioUrl('/v1/studio/sessions')),
     ]);
     if (statusResult.status === 'fulfilled') {
       setStatus(statusResult.value);

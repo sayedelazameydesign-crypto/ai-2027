@@ -1,0 +1,48 @@
+# Netlify configuration for workspace-ui (CeliaPro frontend).
+# Base directory for this file is workspace-ui/ (where package.json lives).
+# If your Netlify site uses the repository root as base directory instead,
+# move this file and the netlify/ directory to the root and change the
+# build command to: npm --prefix workspace-ui run build
+# and publish to: workspace-ui/dist
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# Same-origin production proxy: forwards backend prefixes to the real
+# backends configured via STUDIO_API_URL / LIVE_AGENT_API_URL /
+# COMMAND_HUD_URL environment variables (server-side only, never in the
+# browser bundle). See netlify/edge-functions/api-proxy.mjs and
+# docs/FRONTEND-BACKEND-BINDING.md.
+
+[[edge_functions]]
+  path = "/studio-api"
+  function = "api-proxy"
+
+[[edge_functions]]
+  path = "/studio-api/*"
+  function = "api-proxy"
+
+[[edge_functions]]
+  path = "/api"
+  function = "api-proxy"
+
+[[edge_functions]]
+  path = "/api/*"
+  function = "api-proxy"
+
+[[edge_functions]]
+  path = "/ops"
+  function = "api-proxy"
+
+[[edge_functions]]
+  path = "/ops/*"
+  function = "api-proxy"
+
+[[edge_functions]]
+  path = "/auth"
+  function = "api-proxy"
+
+[[edge_functions]]
+  path = "/auth/*"
+  function = "api-proxy"

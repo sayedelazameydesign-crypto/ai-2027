@@ -46,6 +46,7 @@ import {
   isPreviewableArtifact,
   readStudioEventStream,
   requestJson,
+  studioUrl,
   csrfHeaders,
   type ConnectionState,
   type Language,
@@ -465,9 +466,9 @@ export function StudioWorkspace({
     setSessionsLoading(true);
     onConnectionChange('checking');
     const [statusResult, sessionsResult, approvalsResult] = await Promise.allSettled([
-      requestJson<StudioStatus>('/studio-api/v1/studio/status'),
-      requestJson<StudioSession[]>('/studio-api/v1/studio/sessions'),
-      requestJson<StudioApproval[]>('/studio-api/v1/studio/approvals'),
+      requestJson<StudioStatus>(studioUrl('/v1/studio/status')),
+      requestJson<StudioSession[]>(studioUrl('/v1/studio/sessions')),
+      requestJson<StudioApproval[]>(studioUrl('/v1/studio/approvals')),
     ]);
 
     if (statusResult.status === 'fulfilled') {
@@ -534,7 +535,7 @@ export function StudioWorkspace({
     setPreviewError(false);
     try {
       const session = await requestJson<StudioSession>(
-        `/studio-api/v1/studio/sessions/${encodeURIComponent(sessionId)}`,
+        studioUrl(`/v1/studio/sessions/${encodeURIComponent(sessionId)}`),
       );
       if (requestId === sessionRequestRef.current) setActiveSession(session);
     } catch (error) {
@@ -553,7 +554,7 @@ export function StudioWorkspace({
   }, [sessionSelection, initialSessionId, loadSession]);
 
   const createSession = useCallback(async (title: string) => {
-    const created = await requestJson<StudioSession>('/studio-api/v1/studio/sessions', {
+    const created = await requestJson<StudioSession>(studioUrl('/v1/studio/sessions'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ title: title.trim().slice(0, 120) || copy.sessionTitle }),
@@ -581,7 +582,7 @@ export function StudioWorkspace({
   const refreshActiveSession = useCallback(async (sessionId: string) => {
     try {
       const session = await requestJson<StudioSession>(
-        `/studio-api/v1/studio/sessions/${encodeURIComponent(sessionId)}`,
+        studioUrl(`/v1/studio/sessions/${encodeURIComponent(sessionId)}`),
       );
       if (sessionId === selectedSessionId) setActiveSession(session);
       setSessions((current) => [session, ...current.filter((item) => item.session_id !== session.session_id)]);
@@ -620,7 +621,7 @@ export function StudioWorkspace({
         targetSessionId = created.session_id;
       }
       const response = await fetch(
-        `/studio-api/v1/studio/sessions/${encodeURIComponent(targetSessionId)}/stream`,
+        studioUrl(`/v1/studio/sessions/${encodeURIComponent(targetSessionId)}/stream`),
         {
           method: 'POST',
           cache: 'no-store',
@@ -697,7 +698,7 @@ export function StudioWorkspace({
     if (!selectedSessionId) return;
     setActionError('');
     try {
-      await requestJson(`/studio-api/v1/studio/sessions/${encodeURIComponent(selectedSessionId)}/stop`, {
+      await requestJson(studioUrl(`/v1/studio/sessions/${encodeURIComponent(selectedSessionId)}/stop`), {
         method: 'POST',
       });
       setNotice(copy.stopSent);
@@ -734,7 +735,7 @@ export function StudioWorkspace({
     setActionError('');
     try {
       const updated = await requestJson<StudioApproval>(
-        `/studio-api/v1/studio/approvals/${encodeURIComponent(approval.action_id)}/${intent}`,
+        studioUrl(`/v1/studio/approvals/${encodeURIComponent(approval.action_id)}/${intent}`),
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -958,7 +959,7 @@ export function StudioWorkspace({
                   <section className="studio-surface studio-result-card">
                     <div className="studio-section-heading">
                       <div><span className="section-kicker">{copy.sessionInfo}</span><h2 dir="auto">{activeSession.title}</h2></div>
-                      <a className="studio-link-button" href={`/studio-api/v1/studio/sessions/${encodeURIComponent(activeSession.session_id)}/evidence`} download={`${activeSession.session_id}-evidence.json`}><ArrowDownToLine size={14} />{copy.evidenceBundle}</a>
+                      <a className="studio-link-button" href={studioUrl(`/v1/studio/sessions/${encodeURIComponent(activeSession.session_id)}/evidence`)} download={`${activeSession.session_id}-evidence.json`}><ArrowDownToLine size={14} />{copy.evidenceBundle}</a>
                     </div>
                     <div className="studio-session-facts">
                       <div><span>{copy.sessionStatus}</span><strong className={`session-status-text session-text-${activeSession.status}`}>{labelForSessionStatus(activeSession.status, copy)}</strong></div>
