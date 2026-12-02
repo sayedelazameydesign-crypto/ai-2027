@@ -1440,15 +1440,15 @@
       },
       "verification": {
         "verification_check_id": "CHK-SEC-INTEL-2027",
-        "verified_commit_sha": "fd655bdff348bb1c4822f5d0e199e817df46d32a",
-        "workflow_run_id": "46992522268",
-        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46992522268",
-        "run_head_sha": "fd655bdff348bb1c4822f5d0e199e817df46d32a",
+        "verified_commit_sha": "7fc096c1e16a42a841a6a228e384388630642d00",
+        "workflow_run_id": "46994169480",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46994169480",
+        "run_head_sha": "7fc096c1e16a42a841a6a228e384388630642d00",
         "result": "passed",
-        "test_count": 25,
+        "test_count": 26,
         "verified_at": "2026-12-02",
         "evidence_artifact_path": "docs/evidence/reports/security-intel/2026-12-02-p0-evidence.json",
-        "evidence_artifact_sha256": "3b2b64cd8040deed599b5462cf61cf73908f880586db2953d4934e747c57f47f"
+        "evidence_artifact_sha256": "c376f844413c170da7698795f16a70f671e2110767e247439765dcd23f8d5608"
       },
       "test_environment": {
         "surface": "github_actions_ubuntu_plus_local_sandbox",
@@ -1468,8 +1468,7 @@
         "LocalSecurityCoordinator is an in-process coordinator, not a Hermes service/CLI integration; LocalExecutorRouter maps task types to local scanners and is not LLM/model routing.",
         "Workflow permission check is a text heuristic, not a YAML/semantic analysis.",
         "Secret-pattern coverage is owned by scripts/secret_scan.py; this package adds no patterns of its own.",
-        "Remediation audit log and L4 ledger are unsigned SHA-256 hash chains: a full rewrite with a recomputed chain, or truncation at a record boundary, is not detectable without an external anchor.",
-        "About 281 of 407 candidates come from the committed baseline report itself; excluding generated reports from the scan root is a follow-up."
+        "Remediation audit log and L4 ledger are unsigned SHA-256 hash chains: a full rewrite with a recomputed chain, or truncation at a record boundary, is not detectable without an external anchor."
       ]
     }
   ]

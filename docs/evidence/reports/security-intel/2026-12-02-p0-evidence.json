@@ -1,60 +1,80 @@
 {
  "report_id": "EVIDENCE-SEC-INTEL-P0-2026-12-02-REVIEW-CORRECTIONS-2",
- "generated_at": "2026-12-02T23:59:00Z",
+ "generated_at": "2026-12-03T00:20:00Z",
  "repository": "sayedelazameydesign-crypto/ai-2027",
- "purpose": "CI-proven run of AI-2027 Security Intelligence P0 after the second review (PR #251 at 49a01e3): symlink-safe remediation write, evidence repository pinned in VerificationRecord, CodeQL alert 198 removed, two-phase remediation audit with interrupted-write reporting, labelled committed snapshot. Every scan result is a heuristic CANDIDATE, not a verified vulnerability. 25-test hermetic suite. Zero cost, no network.",
+ "purpose": "CI-proven run of AI-2027 Security Intelligence P0 after the second review (PR #251 at 49a01e3): symlink-safe remediation write, evidence repository pinned in VerificationRecord, CodeQL alert 198 removed, two-phase remediation audit with interrupted-write reporting, labelled committed snapshot, and removal of the scanner self-detection feedback loop. Every scan result is a heuristic CANDIDATE, not a verified vulnerability. 26-test hermetic suite. Zero cost, no network.",
  "supersedes": "EVIDENCE-SEC-INTEL-P0-2026-12-02-REVIEW-CORRECTIONS (head 5600480, 20 tests, 475 candidates)",
  "github_actions_runs_on_refs": [
   {
    "workflow_name": "Security Intelligence P0 Scanner",
    "workflow_file": ".github/workflows/security-intel.yml",
-   "run_id": "46992522268",
-   "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46992522268",
+   "run_id": "46994169480",
+   "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46994169480",
    "head_ref": "arena/e404f94c-ai-2027",
    "event": "pull_request",
    "pull_request": 251,
-   "head_sha": "fd655bdff348bb1c4822f5d0e199e817df46d32a",
+   "head_sha": "7fc096c1e16a42a841a6a228e384388630642d00",
    "conclusion": "success",
-   "note": "pull_request run on the feature branch (not main). GITHUB_SHA for the scan was the PR merge ref 760b2d46911fcca89903ebb5eb29345cd2ff8beb (main 4048b3a + this head; main unchanged)."
+   "note": "pull_request run on the feature branch (not main). GITHUB_SHA for the scan was the PR merge ref 75dd86b3ba0c603c375f13f1d51c24f8e1f0c0f4 (main 4048b3a + this head; main unchanged)."
   }
  ],
  "codeql": {
   "previous_head_49a01e3": "github-advanced-security 'CodeQL' check-run: failure — 1 new high alert (#198, py/clear-text-storage-sensitive-data, security_intel/test_security_intel.py, password-named test canary)",
-  "this_head": "github-advanced-security 'CodeQL' check-run on fd655bd: success — 'No new alerts in code changed by this pull request'; the alert-198 review comment is now outdated",
-  "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46992522310",
+  "this_head": "github-advanced-security 'CodeQL' check-run on 7fc096c (and fd655bd, e4f75bf): success — 'No new alerts in code changed by this pull request'; the alert-198 review comment is outdated",
+  "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46994169452",
   "limitation": "The code-scanning alerts API returns 403 to this integration; alert state is taken from the check-run summary and PR review comments, not from the alerts endpoint."
  },
  "ci_attested_scan": {
   "source": "check-run annotation 'Security Intelligence bundle' emitted by the workflow itself",
-  "total_candidates": 407,
+  "total_candidates": 559,
   "count_by_status": {
-   "CANDIDATE": 407
+   "CANDIDATE": 559
   },
   "known_fixture_candidates": 3,
   "auto_rejections_applied": 0,
-  "bundle_sha256": "9c44d0a78407e51e917caccdfd493309969515a688a0be4e6d324055c432e00c",
-  "artifact_json_file_sha256": "bfae657ec5bcf75ceb554f68257eaa55fbe65575d3a22a2fcc74b6e9095a07b3",
-  "artifact_name": "security-intel-p0-760b2d46911fcca89903ebb5eb29345cd2ff8beb",
-  "artifact_zip_digest": "sha256:8dc1983816682f8a3a73b35802a999d59c59912656c585727f6d488c60e966e9",
+  "bundle_sha256": "cad02362a7be3b1c021d3c5d52084c32d276a8487041d1ea020c422634f3e335",
+  "artifact_json_file_sha256": "e430e6155838631c98ed1b1f24c501972ce2a0652f9011607cb9ec1ac08d57f7",
+  "artifact_name": "security-intel-p0-75dd86b3ba0c603c375f13f1d51c24f8e1f0c0f4",
+  "artifact_zip_digest": "sha256:4414d618eeee6ca4f199c149395f75b3dcd8918dc2598accb81c043770760296",
   "artifact_secret_guard": "passed (0 secret-shaped hits) — job would fail before upload otherwise",
-  "self_reference_note": "About 281 candidates come from the committed baseline report itself (rule descriptions contain the patterns). Excluding generated reports from the scan root is a follow-up, not done here."
+  "why_559": "At code head 7fc096c the tree still contained the baseline report regenerated at fd655bd with the OLD rule text, which contributed 431 self-detections. This docs commit regenerates that report with the fixed rule text; scanning the resulting tree yields the committed snapshot count below.",
+  "history": {
+   "5600480": 475,
+   "49a01e3": 407,
+   "fd655bd": 407,
+   "e4f75bf": 557,
+   "7fc096c": 559
+  }
  },
  "committed_baseline_scan": {
   "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
-  "sha256": "68ec35fb58df6584fe2639923328799abbb1e4a9f7b21333a19bf68a7e7b3e1a",
+  "sha256": "d6424d14b88dc283cbe165d050ad7b6aabce797cb1a7beba46f4bb2d1583dcad",
   "count_by_status": {
-   "CANDIDATE": 407
+   "CANDIDATE": 128
   },
   "known_fixture_candidates": 3,
-  "snapshot_label": "local snapshot of tree fd655bd (scanner code fd655bd), 2026-12-02 — NOT the live CI result",
-  "note": "Local reproduction on the identical tree at head_sha (same counts as the CI annotation). Digests differ from the CI artifact only because each finding records its own created_at timestamp. The dashboard docs/security-intel/dashboard.html carries the same snapshot label."
+  "findings_on_security_intel_reports": 0,
+  "count_by_rule": {
+   "code_scan:eval_or_exec": 80,
+   "code_scan:tls_verify_disabled": 26,
+   "secret_scan:assigned_secret": 10,
+   "code_scan:subprocess_shell_true": 5,
+   "code_scan:pickle_loads": 4,
+   "secret_scan:jwt": 1,
+   "secret_scan:private_key_block": 1,
+   "code_scan:yaml_unsafe_load": 1
+  },
+  "snapshot_label": "local snapshot of tree 7fc096c (scanner code 7fc096c), 2026-12-02 — NOT the live CI result; CI-attested counts are in the 'Security Intelligence bundle' annotation of the run named in docs/evidence/registry.json CAP-SEC-INTEL-001",
+  "fixed_point": "regenerated twice in place on this tree with identical totals; test_26 enforces the property.",
+  "note": "The dashboard docs/security-intel/dashboard.html carries the same snapshot label. Digests differ run-to-run because each finding records its own created_at timestamp."
  },
  "adversarial_tests_added": {
   "test_21_symlink_planted_at_temp_target_or_parent_never_escapes_root": "symlink pre-planted at the old predictable temp name -> outside file untouched, target replaced as a regular file; symlinked target refused (target_is_symlink); symlinked parent dir refused (parent_component_not_a_directory)",
   "test_22_portable_fallback_write_path_resists_the_same_symlink_attacks": "same attacks against the no-dir_fd (Windows) code path, forced on Linux",
   "test_23_write_intent_precedes_effect_and_interrupted_writes_are_reported": "intent append failure -> no write, approval stays consumed; outcome append failure -> interrupted_writes() reports the approval id",
   "test_24_evidence_repository_is_pinned_not_caller_supplied": "repo= kwarg -> TypeError; other-repo review/ci_run/commit URLs refused; dataclasses.replace and smuggled attribute refused",
-  "test_25_committed_snapshot_is_labelled_with_its_source": "--snapshot-label is recorded in the bundle scan_context and the dashboard"
+  "test_25_committed_snapshot_is_labelled_with_its_source": "--snapshot-label is recorded in the bundle scan_context and the dashboard",
+  "test_26_generated_report_does_not_re_detect_its_own_rule_text": "3 successive scan+regenerate cycles: stable total, no code_scan finding on generated files; no rule title/description matches any rule pattern"
  },
  "mutation_checks": [
   {
@@ -83,10 +103,16 @@
     "test_21",
     "test_22"
    ]
+  },
+  {
+   "mutation": "restore the old TLS rule description (which contained its own pattern) and drop the import-time check",
+   "failing_tests": [
+    "test_26"
+   ]
   }
  ],
  "tests_at_head_sha": {
-  "security_intel/test_security_intel.py": 25
+  "security_intel/test_security_intel.py": 26
  },
  "residual_limits": [
   "Remediation audit chain and L4 ledger are unsigned SHA-256 hash chains: they detect partial/accidental edits but not a full rewrite with a recomputed chain, nor truncation at a record boundary, without an external anchor.",
