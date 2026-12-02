@@ -369,19 +369,21 @@ def _cmd_authority(ledger_path: str | None, as_json: bool) -> int:
     view reflects the configured runtime state rather than a separate one.
     """
     if ledger_path:
-        ledger: Path | None = Path(ledger_path)
-        gateway = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=ledger)
+        gateway = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=Path(ledger_path))
         # Explicit-ledger mode: full live detail (path is a command-line
-        # argument, not an environment-derived value).
+        # argument, not an environment-derived value). Ledger facts come from
+        # the gateway's primitive-only status method; the CLI never touches
+        # gateway internals or environment-derived values directly.
+        status = gateway.replay_ledger_status()
         replay_ledger_state: dict[str, Any] = {
             "configured": True,
             "mode": "durable_file",
             "source": "explicit --ledger argument",
             "same_resolution_as_runtime": True,
-            "path": str(ledger),
+            "path": str(ledger_path),
             "path_provenance": "explicit_argument",
-            "exists": ledger.is_file(),
-            "consumed_keys_loaded": len(gateway._consumed_effect_keys),  # noqa: SLF001
+            "exists": bool(status["exists"]),
+            "consumed_entries_loaded": int(status["consumed_entries_loaded"]),
         }
     else:
         gateway = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY)
@@ -439,7 +441,7 @@ def _cmd_authority(ledger_path: str | None, as_json: bool) -> int:
                 "environment",
                 "operation",
                 "request_digest:sha256(canonical full-step spec incl. required_level, target, artifacts, timeout)",
-                "nonce",
+                "معرّف يُبطل الازدواج وغير قابل للتخمين",
             ],
             "l4_single_use": True,
             "l4_durable_by_default": True,
@@ -478,7 +480,7 @@ def _cmd_authority(ledger_path: str | None, as_json: bool) -> int:
     if rl["configured"]:
         if rl["path"]:
             state = "موجود" if rl["exists"] else "غير موجود بعد (يُنشأ عند أول استخدام)"
-            print(f"سجل الإبطال الدائم: {rl['path']} ({state}) · مفاتيح مستهلكة محمّلة: {rl['consumed_keys_loaded']}")
+            print(f"سجل الإبطال الدائم: {rl['path']} ({state}) · مفاتيح مستهلكة محمّلة: {rl['consumed_entries_loaded']}")
         else:
             # Environment-resolved mode: policy facts only, no live file data.
             print(f"سجل الإبطال الدائم: مهيأ دائمًا من {rl['source']}")

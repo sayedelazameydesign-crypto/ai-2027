@@ -283,6 +283,21 @@ class PermissionGateway:
         """The durable ledger actually backing this gateway (None = in-memory opt-out)."""
         return self._replay_path
 
+    def replay_ledger_status(self) -> dict[str, bool | int]:
+        """Primitive-only ledger facts for diagnostic views.
+
+        Returned values are freshly created bool/int primitives (never the
+        path itself, whose origin may be an environment variable, and never
+        the consumed-key strings) so callers can display ledger state without
+        emitting environment-derived or secret-shaped identifiers.
+        """
+        with self._lock:
+            return {
+                "configured": self._replay_path is not None,
+                "exists": bool(self._replay_path.is_file()) if self._replay_path is not None else False,
+                "consumed_entries_loaded": len(self._consumed_effect_keys),
+            }
+
     def register_operator_grant(self, grant: OperatorGrant) -> None:
         """Record an explicit operator decision bound to (task, step, operation)."""
         self._operator_grants[(grant.task_id, grant.step_id, grant.operation)] = grant

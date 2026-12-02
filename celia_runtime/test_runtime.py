@@ -527,7 +527,7 @@ class CeliaRuntimeTests(unittest.TestCase):
             self.assertEqual(gateway_view["replay_ledger"]["path"], str(ledger))
             self.assertEqual(gateway_view["replay_ledger"]["path_provenance"], "explicit_argument")
             self.assertFalse(gateway_view["replay_ledger"]["exists"])
-            self.assertEqual(gateway_view["replay_ledger"]["consumed_keys_loaded"], 0)
+            self.assertEqual(gateway_view["replay_ledger"]["consumed_entries_loaded"], 0)
             # Ladder is the real 4-tier model, fail-closed at the top.
             ladder_names = [entry["name"] for entry in payload["permission_ladder"]]
             self.assertEqual(
