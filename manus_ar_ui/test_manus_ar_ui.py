@@ -40,10 +40,12 @@ class ManusArabicWorkspaceTests(unittest.TestCase):
             self.assertNotIn("x-frame-options", {k.lower() for k in res.headers})
             self.assertIn('lang="ar"', res.text)
             self.assertIn('dir="rtl"', res.text)
-            self.assertIn("كيف يمكنني مساعدتك اليوم؟", res.text)
+            self.assertIn('data-theme="dark"', res.text)
+            self.assertIn("كيف يمكنني مساعدتك؟", res.text)
+            self.assertIn("الإضافات والمهارات", res.text)
+            self.assertIn("الحواسيب", res.text)
+            self.assertIn("اختر مشروعاً", res.text)
             self.assertIn("حاسوب AI-2027", res.text)
-            self.assertIn("واجهة Manus", res.text)
-            self.assertIn("واجهة Kimi", res.text)
 
     def test_classic_studio_and_core_status_preserved(self) -> None:
         classic = self.client.get("/classic-studio")
