@@ -1415,7 +1415,7 @@
       "id": "CAP-SEC-INTEL-001",
       "name": "Security Intelligence P0 — read-only heuristic scan with evidence-backed candidate lifecycle",
       "subsystem": "security_intel",
-      "summary": "Zero-dependency read-only heuristic scanners (secret shapes via the authoritative scripts/secret_scan.py engine, dangerous constructs with NO source excerpts, workflow permission blocks). Every result is a CANDIDATE; lifecycle changes need a structured VerificationRecord (repo test node / CI run / PR review / commit URL). Known fixtures are tagged by exact line fingerprint, never auto-rejected. Local coordinator (not a Hermes integration) and local task->scanner routing (not model routing). Remediation is a write gate that requires an ADR-0006 passkey-signed assertion and denies every write when no approval key is configured; the write never follows a symlink below the root and is bracketed by a durable write-intent / outcome audit pair.",
+      "summary": "Zero-dependency read-only heuristic scanners (secret shapes via the authoritative scripts/secret_scan.py engine, dangerous constructs with NO source excerpts, workflow permission blocks). Every result is a CANDIDATE; lifecycle changes need a structured VerificationRecord (repo test node / CI run / PR review / commit URL). Known fixtures are tagged by exact line fingerprint, never auto-rejected. Local coordinator (not a Hermes integration) and local task->scanner routing (not model routing). Remediation is a write gate that requires an ADR-0006 passkey-signed assertion and denies every write when no approval key is configured; the write never follows a symlink below the root and is bracketed by a durable write-intent / outcome audit pair; a replacement whose durability cannot be confirmed is recorded as durability_uncertain, never applied; the audit log refuses symlinks/hard links and serialises writers across processes.",
       "implementation_status": "IMPLEMENTED",
       "proof_level": "RUNTIME",
       "claim_status": "PROVEN",
@@ -1440,18 +1440,18 @@
       },
       "verification": {
         "verification_check_id": "CHK-SEC-INTEL-2027",
-        "verified_commit_sha": "7fc096c1e16a42a841a6a228e384388630642d00",
-        "workflow_run_id": "46994169480",
-        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46994169480",
-        "run_head_sha": "7fc096c1e16a42a841a6a228e384388630642d00",
+        "verified_commit_sha": "603fa266efe5cb26f5db24f5d7a7397b0aa52cec",
+        "workflow_run_id": "46997643461",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46997643461",
+        "run_head_sha": "603fa266efe5cb26f5db24f5d7a7397b0aa52cec",
         "result": "passed",
-        "test_count": 26,
+        "test_count": 31,
         "verified_at": "2026-12-02",
         "evidence_artifact_path": "docs/evidence/reports/security-intel/2026-12-02-p0-evidence.json",
-        "evidence_artifact_sha256": "c376f844413c170da7698795f16a70f671e2110767e247439765dcd23f8d5608"
+        "evidence_artifact_sha256": "1f8e25be4edabe7f9b26cb5eb236422c32b61166c1dabf66ca78632b6782d3e9"
       },
       "test_environment": {
-        "surface": "github_actions_ubuntu_plus_local_sandbox",
+        "surface": "github_actions_ubuntu_and_windows_plus_local_sandbox",
         "bind_address": "127.0.0.1",
         "runtime": "python-3.11",
         "network_scope": "loopback_only"
@@ -1468,7 +1468,8 @@
         "LocalSecurityCoordinator is an in-process coordinator, not a Hermes service/CLI integration; LocalExecutorRouter maps task types to local scanners and is not LLM/model routing.",
         "Workflow permission check is a text heuristic, not a YAML/semantic analysis.",
         "Secret-pattern coverage is owned by scripts/secret_scan.py; this package adds no patterns of its own.",
-        "Remediation audit log and L4 ledger are unsigned SHA-256 hash chains: a full rewrite with a recomputed chain, or truncation at a record boundary, is not detectable without an external anchor."
+        "Remediation audit log and L4 ledger are unsigned SHA-256 hash chains: a full rewrite with a recomputed chain, or truncation at a record boundary, is not detectable without an external anchor.",
+        "Windows: writes that create a new directory are reported durability_uncertain (directories cannot be fsynced there); the POSIX audit-log lock is advisory."
       ]
     }
   ]
