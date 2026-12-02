@@ -16,8 +16,14 @@
       "claim_status": "PROVEN",
       "source": {
         "branch": "main",
-        "paths": ["kernel-2027/kernel2027", "scripts/kernel_guard.py"],
-        "watched_paths": ["kernel-2027", "scripts/kernel_guard.py"],
+        "paths": [
+          "kernel-2027/kernel2027",
+          "scripts/kernel_guard.py"
+        ],
+        "watched_paths": [
+          "kernel-2027",
+          "scripts/kernel_guard.py"
+        ],
         "pull_request": 214
       },
       "verification": {
@@ -57,8 +63,14 @@
       "claim_status": "PROVEN",
       "source": {
         "branch": "main",
-        "paths": ["projects/agi-system/core", "projects/agi-system/tests"],
-        "watched_paths": ["projects/agi-system/core", "projects/agi-system/tests"],
+        "paths": [
+          "projects/agi-system/core",
+          "projects/agi-system/tests"
+        ],
+        "watched_paths": [
+          "projects/agi-system/core",
+          "projects/agi-system/tests"
+        ],
         "pull_request": 166
       },
       "verification": {
@@ -148,8 +160,12 @@
       "claim_status": "PROVEN",
       "source": {
         "branch": "main",
-        "paths": ["python-2027/src/ai2027_protocol/auditor.py"],
-        "watched_paths": ["python-2027/src/ai2027_protocol/auditor.py"],
+        "paths": [
+          "python-2027/src/ai2027_protocol/auditor.py"
+        ],
+        "watched_paths": [
+          "python-2027/src/ai2027_protocol/auditor.py"
+        ],
         "pull_request": 215
       },
       "verification": {
@@ -489,8 +505,12 @@
       "claim_status": "PROVEN",
       "source": {
         "branch": "main",
-        "paths": ["python-2027/src/ai2027_protocol/celia_memory.py"],
-        "watched_paths": ["python-2027/src/ai2027_protocol/celia_memory.py"],
+        "paths": [
+          "python-2027/src/ai2027_protocol/celia_memory.py"
+        ],
+        "watched_paths": [
+          "python-2027/src/ai2027_protocol/celia_memory.py"
+        ],
         "pull_request": 215
       },
       "verification": {
@@ -628,8 +648,14 @@
       "claim_status": "PROVEN",
       "source": {
         "branch": "main",
-        "paths": ["memory/store.py", "memory/evaluate.py", "memory/test_memory.py"],
-        "watched_paths": ["memory"],
+        "paths": [
+          "memory/store.py",
+          "memory/evaluate.py",
+          "memory/test_memory.py"
+        ],
+        "watched_paths": [
+          "memory"
+        ],
         "pull_request": 166
       },
       "verification": {
@@ -669,8 +695,13 @@
       "claim_status": "PROVEN",
       "source": {
         "branch": "main",
-        "paths": ["fleet-2027/fleet2027", "fleet-2027/tests"],
-        "watched_paths": ["fleet-2027"],
+        "paths": [
+          "fleet-2027/fleet2027",
+          "fleet-2027/tests"
+        ],
+        "watched_paths": [
+          "fleet-2027"
+        ],
         "pull_request": 222
       },
       "verification": {
@@ -716,20 +747,22 @@
           "celia_runtime/test_self_healing.py",
           "celia_runtime/test_phase21_security.py"
         ],
-        "watched_paths": ["celia_runtime"],
+        "watched_paths": [
+          "celia_runtime"
+        ],
         "pull_request": 213
       },
       "verification": {
         "verification_check_id": "CHK-CELIA-RUNTIME",
-        "verified_commit_sha": "2b3f6ca5828595840666240caeddf2d9a24307fb",
-        "workflow_run_id": "46270815426",
-        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46270815426",
-        "run_head_sha": "2b3f6ca5828595840666240caeddf2d9a24307fb",
+        "verified_commit_sha": "5e8121d3eabef525b5d98f68bcb68bda1a55e00c",
+        "workflow_run_id": "46972690325",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46972690325",
+        "run_head_sha": "5e8121d3eabef525b5d98f68bcb68bda1a55e00c",
         "result": "passed",
-        "test_count": 26,
-        "verified_at": "2026-11-29",
-        "evidence_artifact_path": "docs/evidence/reports/2026-11-29-baseline-verification.json",
-        "evidence_artifact_sha256": "35c375afc9b95555a00d859699e010622127e32883847ae6a62027483a22bd9f"
+        "test_count": 30,
+        "verified_at": "2026-12-02",
+        "evidence_artifact_path": "docs/evidence/reports/2026-12-02-celia-runtime-permission-hardening.json",
+        "evidence_artifact_sha256": "9cc1f311c23f61a60de49361f0419a8b8464be80a7f2af7869ab4433e1c410b5"
       },
       "test_environment": {
         "surface": "github_actions_ubuntu_and_windows_plus_sandbox",
@@ -756,8 +789,15 @@
       "claim_status": "PROVEN",
       "source": {
         "branch": "main",
-        "paths": ["agent-substrate/substrate", "agent-substrate/tests", "scripts/kubeconfig_preflight_check.py"],
-        "watched_paths": ["agent-substrate", "scripts/kubeconfig_preflight_check.py"],
+        "paths": [
+          "agent-substrate/substrate",
+          "agent-substrate/tests",
+          "scripts/kubeconfig_preflight_check.py"
+        ],
+        "watched_paths": [
+          "agent-substrate",
+          "scripts/kubeconfig_preflight_check.py"
+        ],
         "pull_request": 214
       },
       "verification": {
@@ -848,8 +888,14 @@
       "claim_status": "PROVEN",
       "source": {
         "branch": "main",
-        "paths": ["connectors-hub/src", "connectors-hub/tests"],
-        "watched_paths": ["connectors-hub/src", "connectors-hub/tests"],
+        "paths": [
+          "connectors-hub/src",
+          "connectors-hub/tests"
+        ],
+        "watched_paths": [
+          "connectors-hub/src",
+          "connectors-hub/tests"
+        ],
         "pull_request": 207
       },
       "verification": {
@@ -889,8 +935,14 @@
       "claim_status": "SIMULATED",
       "source": {
         "branch": "main",
-        "paths": ["connectors-hub/src", "connectors-hub/tests"],
-        "watched_paths": ["connectors-hub/src", "connectors-hub/tests"],
+        "paths": [
+          "connectors-hub/src",
+          "connectors-hub/tests"
+        ],
+        "watched_paths": [
+          "connectors-hub/src",
+          "connectors-hub/tests"
+        ],
         "pull_request": 186
       },
       "verification": {
@@ -930,8 +982,15 @@
       "claim_status": "PROVEN",
       "source": {
         "branch": "main",
-        "paths": ["live-agent/server.py", "command-hud/server.py", "command-hud/redteam.py"],
-        "watched_paths": ["live-agent", "command-hud"],
+        "paths": [
+          "live-agent/server.py",
+          "command-hud/server.py",
+          "command-hud/redteam.py"
+        ],
+        "watched_paths": [
+          "live-agent",
+          "command-hud"
+        ],
         "pull_request": 166
       },
       "verification": {
@@ -980,7 +1039,9 @@
           "workspace-ui/test/netlify-proxy.test.mjs",
           "workspace-ui/test/spatial-ui.test.mjs"
         ],
-        "watched_paths": ["workspace-ui"],
+        "watched_paths": [
+          "workspace-ui"
+        ],
         "pull_request": 246
       },
       "verification": {
@@ -1022,8 +1083,13 @@
       "claim_status": "PROVEN",
       "source": {
         "branch": "main",
-        "paths": ["worker/approval-worker/src/crypto.js", "worker/approval-worker/test/crypto.test.js"],
-        "watched_paths": ["worker/approval-worker"],
+        "paths": [
+          "worker/approval-worker/src/crypto.js",
+          "worker/approval-worker/test/crypto.test.js"
+        ],
+        "watched_paths": [
+          "worker/approval-worker"
+        ],
         "pull_request": 187
       },
       "verification": {
@@ -1068,7 +1134,9 @@
           "supabase/functions/ycloud-webhook/index.ts",
           "supabase/migrations"
         ],
-        "watched_paths": ["supabase"],
+        "watched_paths": [
+          "supabase"
+        ],
         "pull_request": 238
       },
       "verification": {
@@ -1161,8 +1229,14 @@
       "claim_status": "FAILED",
       "source": {
         "branch": "main",
-        "paths": [".github/workflows/approval-bot.yml", "scripts/approval_bot_ci.py"],
-        "watched_paths": [".github/workflows/approval-bot.yml", "scripts/approval_bot_ci.py"],
+        "paths": [
+          ".github/workflows/approval-bot.yml",
+          "scripts/approval_bot_ci.py"
+        ],
+        "watched_paths": [
+          ".github/workflows/approval-bot.yml",
+          "scripts/approval_bot_ci.py"
+        ],
         "pull_request": 212
       },
       "verification": {
@@ -1202,8 +1276,15 @@
       "claim_status": "PROVEN",
       "source": {
         "branch": "main",
-        "paths": ["website/index.html", "website/demo.html", "website/kernel-demo.js", "website/showcase.html"],
-        "watched_paths": ["website"],
+        "paths": [
+          "website/index.html",
+          "website/demo.html",
+          "website/kernel-demo.js",
+          "website/showcase.html"
+        ],
+        "watched_paths": [
+          "website"
+        ],
         "pull_request": 214
       },
       "verification": {
@@ -1244,8 +1325,14 @@
       "claim_status": "PROVEN",
       "source": {
         "branch": "main",
-        "paths": ["website", "docs/public-urls.json", "scripts/live_egress_audit.py"],
-        "watched_paths": ["website"],
+        "paths": [
+          "website",
+          "docs/public-urls.json",
+          "scripts/live_egress_audit.py"
+        ],
+        "watched_paths": [
+          "website"
+        ],
         "pull_request": 214
       },
       "verification": {
@@ -1285,8 +1372,15 @@
       "claim_status": "DECLARED",
       "source": {
         "branch": "main",
-        "paths": ["projects", "catalog.json", "command-hud/audit.py"],
-        "watched_paths": ["catalog.json", "command-hud/audit.py"],
+        "paths": [
+          "projects",
+          "catalog.json",
+          "command-hud/audit.py"
+        ],
+        "watched_paths": [
+          "catalog.json",
+          "command-hud/audit.py"
+        ],
         "pull_request": 166
       },
       "verification": {
@@ -1314,6 +1408,60 @@
       },
       "limitations": [
         "47 of the 48 archived projects are NOT live executed services in this repository; 23 lack upstream LICENSE files; audit.py --fast skips subprocess probe for agi-system (use full audit.py --skip-egress for 1 PROVEN)."
+      ]
+    },
+    {
+      "id": "CAP-SEC-INTEL-001",
+      "name": "Security Intelligence P0 — read-only heuristic scan with honest candidate lifecycle",
+      "subsystem": "security_intel",
+      "summary": "Zero-dependency read-only scanners (secret shapes via the authoritative scripts/secret_scan.py engine, dangerous constructs, workflow permission blocks) with a CANDIDATE-only lifecycle, digest-sealed bundles, zero-cost routing, and approval-gated remediation reusing PermissionGateway.",
+      "implementation_status": "IMPLEMENTED",
+      "proof_level": "RUNTIME",
+      "claim_status": "PROVEN",
+      "source": {
+        "branch": "main",
+        "paths": [
+          "security_intel/findings.py",
+          "security_intel/scanners.py",
+          "security_intel/model_routing.py",
+          "security_intel/hermes_adapter.py",
+          "security_intel/remediation.py",
+          "security_intel/dashboard.py",
+          "security_intel/test_security_intel.py",
+          ".github/workflows/security-intel.yml"
+        ],
+        "watched_paths": [
+          "security_intel"
+        ],
+        "pull_request": 250
+      },
+      "verification": {
+        "verification_check_id": "CHK-SEC-INTEL-2027",
+        "verified_commit_sha": "9f8cec6769173d1bb67afb9a7e8d412dc6a8e779",
+        "workflow_run_id": "46978973732",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46978973732",
+        "run_head_sha": "9f8cec6769173d1bb67afb9a7e8d412dc6a8e779",
+        "result": "passed",
+        "test_count": 11,
+        "verified_at": "2026-12-02",
+        "evidence_artifact_path": "docs/evidence/reports/security-intel/2026-12-02-p0-evidence.json",
+        "evidence_artifact_sha256": "4178e79f2484b6ae1b6b3e70cb6fe08309b006e592153850f7ca6eeeefda316b"
+      },
+      "test_environment": {
+        "surface": "github_actions_ubuntu_plus_local_sandbox",
+        "bind_address": "127.0.0.1",
+        "runtime": "python-3.11",
+        "network_scope": "loopback_only"
+      },
+      "freshness_policy": {
+        "mode": "RUNTIME_COUPLED",
+        "max_age_days": 14,
+        "requires_zero_code_drift": true
+      },
+      "limitations": [
+        "All findings are CANDIDATE heuristics; independent verification is required before any CONFIRMED claim.",
+        "Remediation apply() is inert without a digest-bound human OperatorGrant; no auto-apply path exists.",
+        "Secret-pattern coverage is owned by scripts/secret_scan.py; this package adds no patterns of its own."
       ]
     }
   ]

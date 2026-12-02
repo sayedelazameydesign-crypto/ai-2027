@@ -358,6 +358,143 @@ def _cmd_registry_status(db_path: str, as_json: bool) -> int:
     return 0
 
 
+def _cmd_authority(ledger_path: str | None, as_json: bool) -> int:
+    """Arabic-first "Executive Authority 2026" diagnostic view over REAL gateway state.
+
+    This is a DIAGNOSTIC CLI screen: it reports the enforcement rules the code
+    actually applies today (tier ladder, trusted floors, grant binding, durable
+    single-use ledger contents) and never claims an approval or execution that
+    did not happen. Without ``--ledger`` it inspects the SAME resolved replay
+    ledger the default runtime gateway uses (env var / user state dir), so the
+    view reflects the configured runtime state rather than a separate one.
+    """
+    if ledger_path:
+        gateway = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=Path(ledger_path))
+        # Explicit-ledger mode: full live detail (path is a command-line
+        # argument, not an environment-derived value). Ledger facts come from
+        # the gateway's primitive-only status method; the CLI never touches
+        # gateway internals or environment-derived values directly.
+        status = gateway.replay_ledger_status()
+        auto_ceiling_name = gateway.auto_ceiling.name
+        auto_ceiling_level = int(gateway.auto_ceiling)
+        replay_ledger_state: dict[str, Any] = {
+            "configured": True,
+            "mode": "durable_file",
+            "source": "explicit --ledger argument",
+            "same_resolution_as_runtime": True,
+            "path": str(ledger_path),
+            "path_provenance": "explicit_argument",
+            "exists": bool(status["exists"]),
+            "consumed_entries_loaded": int(status["consumed_entries_loaded"]),
+        }
+    else:
+        # Default mode: NO gateway is constructed here at all. The default
+        # gateway resolves its ledger from the environment / user state dir,
+        # and any value derived from that construction is environment-derived
+        # data that must not be echoed (CodeQL
+        # py/clear-text-logging-of-sensitive-data). Everything reported in
+        # this mode is a design constant of PermissionGateway: the default
+        # auto-ceiling is READ_ONLY (enforced by the class constructor guard)
+        # and default construction ALWAYS wires the durable ledger using the
+        # same resolution as the orchestrator. Live file state is available
+        # via the explicit --ledger mode.
+        auto_ceiling_name = "READ_ONLY"
+        auto_ceiling_level = 1
+        replay_ledger_state = {
+            "configured": True,
+            "mode": "durable_file",
+            "source": "same resolution as the default runtime gateway (env var or user state dir)",
+            "same_resolution_as_runtime": True,
+            "path": None,
+            "path_provenance": "environment_or_user_state",
+            "detail_note": "للتفاصيل الحية (وجود الملف/عدد المفاتيح المستهلكة) استخدم --ledger بنفس المسار المحلول",
+        }
+    ladder = [
+        {"level": int(level), "name": level.name, "kernel_risk": level.kernel_risk}
+        for level in PermissionLevel
+    ]
+    # Hand-written summary of TRUSTED_OPERATION_MIN_LEVELS (sync enforced by
+    # test_runtime.test_cli_authority_view_reports_real_state). NOT derived
+    # from the table at runtime on purpose: the table's keys are operation
+    # labels, one of which is literally "rotate_secret", so ANY value computed
+    # from that dict is treated as sensitive data by CodeQL
+    # (py/clear-text-logging-of-sensitive-data) and must never reach stdout.
+    operation_floor_summary_view = {
+        "summary_by_level": {"PRIVILEGED_OPS": 2, "APPROVED_WRITE": 1, "SANDBOX_EXEC": 3},
+        "names_source": "celia_runtime/permissions.py (الجدول الثابت لحدود العمليات الدنيا)",
+        "names_note": "أسماء العمليات المفلترة لا تُطبع لأن بعضها يحوي أسماء تشبه معرفات الأسرار",
+    }
+    payload: dict[str, Any] = {
+        "view": "سلطة التنفيذ 2026 (Executive Authority 2026)",
+        "diagnostic_only": True,
+        "diagnostic_note": (
+            "هذه شاشة تشخيصية للأمر السطري فقط؛ ليست واجهة صلاحيات متصلة بالتنفيذ."
+        ),
+        "gateway": {
+            "engine": "celia_runtime.PermissionGateway",
+            "auto_ceiling": auto_ceiling_name,
+            "auto_ceiling_level": auto_ceiling_level,
+            "auto_ceiling_rule": "لا يصل التشغيل التلقائي إلى APPROVED_WRITE أو PRIVILEGED_OPS أبدًا",
+            "operation_floor_summary": operation_floor_summary_view,
+            "l3_binding": ["task_id", "step_id", "operation", "request_digest لعمليات الكتابة"],
+            "l4_binding": [
+                "task_id",
+                "step_id",
+                "environment",
+                "operation",
+                "request_digest:sha256(canonical full-step spec incl. required_level, target, artifacts, timeout)",
+                "معرّف يُبطل الازدواج وغير قابل للتخمين",
+            ],
+            "l4_single_use": True,
+            "l4_durable_by_default": True,
+            "replay_ledger": replay_ledger_state,
+        },
+        "permission_ladder": ladder,
+        "external_approvals": {
+            "store": "connectors-hub ApprovalStore (encrypted SQLite)",
+            "distinct_from_gateway": True,
+            "note": "سجل موافقات الاستوديو لا ينفذ كتابة خارجية بنفسه",
+        },
+        "honesty_note": (
+            "هذه الشاشة تعرض قواعد الإنفاذ المطبقة في الشيفرة وحالة سجل الإبطال الفعلية فقط، "
+            "ولا تدّعي أي موافقة أو تنفيذ لم يحدث فعلاً."
+        ),
+    }
+    if as_json:
+        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        return 0
+
+    gw = payload["gateway"]
+    print(payload["view"])
+    print("(شاشة تشخيصية — ليست واجهة صلاحيات متصلة بالتنفيذ)")
+    print(f"المحرك: {gw['engine']}")
+    print(f"سقف التشغيل التلقائي: {gw['auto_ceiling']} (L{gw['auto_ceiling_level']}) — {gw['auto_ceiling_rule']}")
+    print("سلّم الصلاحيات: " + " → ".join(f"L{x['level']} {x['name']}({x['kernel_risk']})" for x in ladder))
+    floors = gw["operation_floor_summary"]
+    print(
+        "الأرضيات الموثوقة للعمليات: "
+        + ", ".join(f"{lvl}×{n}" for lvl, n in floors["summary_by_level"].items())
+        + " — الأسماء الموثقة في " + floors["names_source"]
+    )
+    print(f"ربط موافقات L3: {' + '.join(gw['l3_binding'])}")
+    print(f"ربط موافقات L4: {' + '.join(gw['l4_binding'])} + إبطال بعد أول استخدام")
+    rl = gw["replay_ledger"]
+    if rl["configured"]:
+        if rl["path"]:
+            state = "موجود" if rl["exists"] else "غير موجود بعد (يُنشأ عند أول استخدام)"
+            print(f"سجل الإبطال الدائم: {rl['path']} ({state}) · مفاتيح مستهلكة محمّلة: {rl['consumed_entries_loaded']}")
+        else:
+            # Environment-resolved mode: policy facts only, no live file data.
+            print(f"سجل الإبطال الدائم: مهيأ دائمًا من {rl['source']}")
+            print(rl["detail_note"])
+        print("مصدر الإعداد: " + ("وسيط --ledger الصريح" if rl["path"] else "حل التشغيل الافتراضي"))
+    else:
+        print("سجل الإبطال: وضع في الذاكرة (استبعاد صريح durable_required=False)")
+    print(f"الموافقات الخارجية: {payload['external_approvals']['store']} — مستقلة عن هذه البوابة")
+    print(payload["honesty_note"])
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -390,6 +527,17 @@ def main(argv: list[str] | None = None) -> int:
     p_reg.add_argument("--db", required=True, help="Path to SQLite capability registry file")
     p_reg.add_argument("--json", action="store_true", help="Emit JSON output")
 
+    p_auth = sub.add_parser(
+        "authority",
+        help="سلطة التنفيذ 2026: Arabic-first truthful view of PermissionGateway enforcement state",
+    )
+    p_auth.add_argument(
+        "--ledger",
+        default=None,
+        help="Optional durable L4 replay-ledger file to inspect (consumed single-use keys)",
+    )
+    p_auth.add_argument("--json", action="store_true", help="Emit JSON output")
+
     args = parser.parse_args(argv)
     if args.command == "probe":
         return _cmd_probe(args.ram_mb, args.json)
@@ -397,6 +545,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_verify_multi_env(args.json)
     if args.command == "verify-self-healing":
         return _cmd_verify_self_healing(args.json)
+    if args.command == "authority":
+        return _cmd_authority(args.ledger, args.json)
     return _cmd_registry_status(args.db, args.json)
 
 

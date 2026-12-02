@@ -1,0 +1,33 @@
+{
+  "report_id": "EVIDENCE-SEC-INTEL-P0-2026-12-02",
+  "generated_at": "2026-12-02T21:52:24Z",
+  "repository": "sayedelazameydesign-crypto/ai-2027",
+  "purpose": "CI-proven P0 run of AI-2027 Security Intelligence: read-only heuristic scan (secret shapes delegated to scripts/secret_scan.py, dangerous constructs, workflow permissions) plus the hermetic 11-test unit suite. Every finding is a CANDIDATE; nothing is confirmed without an independent verification_ref. Zero cost, no network.",
+  "github_actions_runs_on_refs": [
+    {
+      "workflow_name": "Security Intelligence P0 Scanner",
+      "workflow_file": ".github/workflows/security-intel.yml",
+      "run_id": "46978973732",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46978973732",
+      "head_ref": "arena/d6f831a0-ai-2027",
+      "event": "pull_request",
+      "pull_request": 250,
+      "head_sha": "9f8cec6769173d1bb67afb9a7e8d412dc6a8e779",
+      "conclusion": "success",
+      "note": "pull_request run on the feature branch (not main): hermetic unit suite 11/11 passed and the masked findings bundle artifact was uploaded."
+    }
+  ],
+  "scan_bundle": {
+    "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+    "sha256": "f2009aa72401b148a8c71e225020dfba48b806e3b2309e20705633013e93449c",
+    "count_by_status": {
+      "CANDIDATE": 259
+    },
+    "note": "The bundle includes the security_intel package's own test fixtures as CANDIDATEs (the scanner honestly sees its own suite); triage is a human P1 activity and no auto-confirmation exists by design."
+  },
+  "cost_and_network": {
+    "cost_usd": 0,
+    "network": false,
+    "spend_cap": "AI2027_MAX_SPEND_USD=0"
+  }
+}
