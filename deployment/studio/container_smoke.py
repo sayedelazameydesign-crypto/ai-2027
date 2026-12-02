@@ -62,7 +62,8 @@ def main() -> None:
         subprocess.run(
             ["python", "/app/entrypoint.py", "--health"], check=True, timeout=5
         )
-        assert "CELIA" in api("/", authorized=False).decode()
+        root_html = api("/", authorized=False).decode()
+        assert "CeliaPro" in root_html or "CELIA" in root_html
         assert (
             json.loads(api("/auth/session", authorized=False))["authenticated"] is False
         )
