@@ -1013,6 +1013,11 @@ class L4LedgerCrashConsistencyTests(unittest.TestCase):
             with patch("celia_runtime.permissions.os.write", side_effect=dribble):
                 self.assertTrue(gw.evaluate(task_id="t1", step=step).approved)
             self.assertGreater(len(calls), 3, msg="short writes must be retried")
+            # Exact bytes on disk on EVERY OS (no text-mode CRLF translation).
+            raw = ledger.read_bytes()
+            self.assertNotIn(b"\r", raw)
+            self.assertEqual(raw.count(b"\n"), 1)
+            self.assertTrue(raw.startswith(b"v2|celia_runtime.l4:"))
             restarted = self._gateway(ledger, step)
             self.assertTrue(restarted.replay_ledger_status()["integrity_ok"])
             replay = restarted.evaluate(task_id="t1", step=step)

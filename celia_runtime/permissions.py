@@ -342,7 +342,11 @@ class PermissionGateway:
         path.parent.mkdir(parents=True, exist_ok=True)
         created = not path.exists()
         # O_CREAT with 0o600: the restrictive mode applies at creation.
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+        # O_BINARY (Windows only; 0 elsewhere): without it the CRT opens in text
+        # mode and rewrites "\n" as "\r\n", which would corrupt the exact
+        # record bytes the hash chain and the size check depend on.
+        flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND | getattr(os, "O_BINARY", 0)
+        fd = os.open(path, flags, 0o600)
         try:
             if os.name == "posix":
                 # POSIX: permission bits are the real access model, so a
