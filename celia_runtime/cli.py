@@ -375,6 +375,8 @@ def _cmd_authority(ledger_path: str | None, as_json: bool) -> int:
         # the gateway's primitive-only status method; the CLI never touches
         # gateway internals or environment-derived values directly.
         status = gateway.replay_ledger_status()
+        auto_ceiling_name = gateway.auto_ceiling.name
+        auto_ceiling_level = int(gateway.auto_ceiling)
         replay_ledger_state: dict[str, Any] = {
             "configured": True,
             "mode": "durable_file",
@@ -386,15 +388,18 @@ def _cmd_authority(ledger_path: str | None, as_json: bool) -> int:
             "consumed_entries_loaded": int(status["consumed_entries_loaded"]),
         }
     else:
-        gateway = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY)
-        # Default mode: the gateway resolves the ledger from the environment /
-        # user state dir. Values derived from that resolution (the path, file
-        # existence, consumed-key count) are environment-derived data and are
-        # deliberately NOT echoed here (CodeQL
-        # py/clear-text-logging-of-sensitive-data). The facts below are
-        # constants: default construction ALWAYS wires a durable ledger using
-        # the same resolution as the orchestrator. Live file state is available
+        # Default mode: NO gateway is constructed here at all. The default
+        # gateway resolves its ledger from the environment / user state dir,
+        # and any value derived from that construction is environment-derived
+        # data that must not be echoed (CodeQL
+        # py/clear-text-logging-of-sensitive-data). Everything reported in
+        # this mode is a design constant of PermissionGateway: the default
+        # auto-ceiling is READ_ONLY (enforced by the class constructor guard)
+        # and default construction ALWAYS wires the durable ledger using the
+        # same resolution as the orchestrator. Live file state is available
         # via the explicit --ledger mode.
+        auto_ceiling_name = "READ_ONLY"
+        auto_ceiling_level = 1
         replay_ledger_state = {
             "configured": True,
             "mode": "durable_file",
@@ -430,8 +435,8 @@ def _cmd_authority(ledger_path: str | None, as_json: bool) -> int:
         ),
         "gateway": {
             "engine": "celia_runtime.PermissionGateway",
-            "auto_ceiling": gateway.auto_ceiling.name,
-            "auto_ceiling_level": int(gateway.auto_ceiling),
+            "auto_ceiling": auto_ceiling_name,
+            "auto_ceiling_level": auto_ceiling_level,
             "auto_ceiling_rule": "لا يصل التشغيل التلقائي إلى APPROVED_WRITE أو PRIVILEGED_OPS أبدًا",
             "trusted_operation_floors": trusted_floors_view,
             "l3_binding": ["task_id", "step_id", "operation", "request_digest لعمليات الكتابة"],
