@@ -817,7 +817,7 @@ class Phase21AdversarialSecurityTests(unittest.TestCase):
                         "))",
                         "decision = gateway.evaluate(task_id=spec['task_id'], step=step)",
                         "print(json.dumps({'approved': decision.approved, 'note': decision.note,",
-                        "                  'ledger': str(gateway.replay_ledger_path)}))",
+                        "                  'ledger_configured': gateway.replay_ledger_path is not None}))",
                     ]
                 ),
                 encoding="utf-8",
@@ -842,7 +842,8 @@ class Phase21AdversarialSecurityTests(unittest.TestCase):
             # Session 1 (real process): grant consumed through the DEFAULT gateway.
             session1 = _run_child()
             self.assertTrue(session1["approved"], msg=session1)
-            self.assertEqual(session1["ledger"], str(ledger))
+            self.assertTrue(session1["ledger_configured"])
+            self.assertTrue(ledger.is_file(), msg="durable ledger must exist after first use")
             # Session 2 (a brand-new OS process): replay denied from durable state.
             session2 = _run_child()
             self.assertFalse(session2["approved"], msg=session2)

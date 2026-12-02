@@ -509,6 +509,8 @@ class CeliaRuntimeTests(unittest.TestCase):
             self.assertTrue(gateway_view["replay_ledger"]["configured"])
             self.assertTrue(gateway_view["replay_ledger"]["same_resolution_as_runtime"])
             self.assertIn("explicit --ledger", gateway_view["replay_ledger"]["source"])
+            self.assertEqual(gateway_view["replay_ledger"]["path"], str(ledger))
+            self.assertEqual(gateway_view["replay_ledger"]["path_provenance"], "explicit_argument")
             self.assertFalse(gateway_view["replay_ledger"]["exists"])
             self.assertEqual(gateway_view["replay_ledger"]["consumed_keys_loaded"], 0)
             # Ladder is the real 4-tier model, fail-closed at the top.
@@ -535,15 +537,19 @@ class CeliaRuntimeTests(unittest.TestCase):
 
             # Without --ledger the view inspects the SAME resolved ledger the
             # default runtime gateway uses (env-var resolution proven here).
+            # The env-derived path is NOT echoed (no clear-text environment
+            # values in output); provenance + existence + counts are shown.
             env_ledger = Path(tmp) / "env_resolved_ledger.log"
             buf_mem = io.StringIO()
             with patch("sys.stdout", buf_mem), patch.dict(os.environ, {"AI2027_L4_REPLAY_LEDGER": str(env_ledger)}):
                 rc_mem = cli_main(["authority", "--json"])
             self.assertEqual(rc_mem, 0)
             mem_payload = json.loads(buf_mem.getvalue())
+            self.assertNotIn(str(env_ledger), buf_mem.getvalue())
             mem_rl = mem_payload["gateway"]["replay_ledger"]
             self.assertTrue(mem_rl["configured"])
-            self.assertEqual(mem_rl["path"], str(env_ledger))
+            self.assertIsNone(mem_rl["path"])
+            self.assertEqual(mem_rl["path_provenance"], "environment_or_user_state")
             self.assertIn(REPLAY_LEDGER_ENV_VAR, mem_rl["source"])
             self.assertFalse(mem_rl["exists"])
 
