@@ -15,7 +15,11 @@ from .adapters import register_default_adapters
 from .contracts import EnvironmentKind, ExecutionTarget, PermissionLevel, StepStatus, TaskStep
 from .manager import EnvironmentManager, build_default_memory_profile
 from .orchestrator import TaskOrchestrator, TaskPlan
-from .permissions import PermissionGateway
+from .permissions import (
+    PermissionGateway,
+    REPLAY_LEDGER_ENV_VAR,
+    TRUSTED_OPERATION_MIN_LEVELS,
+)
 from .registry import CapabilityRegistry, CapabilityStatus
 from .scout import AutonomousScout
 from .self_healing import (
@@ -359,49 +363,70 @@ def _cmd_registry_status(db_path: str, as_json: bool) -> int:
 
 
 def _cmd_authority(ledger_path: str | None, as_json: bool) -> int:
-    """Arabic-first "Executive Authority 2026" view over REAL gateway state.
+    """Arabic-first "Executive Authority 2026" diagnostic view over REAL gateway state.
 
-    Reports only what the code actually enforces today (tier ladder, grant
-    binding rules, durable single-use ledger contents). It never claims an
-    approval or execution that did not happen.
+    This is a DIAGNOSTIC CLI screen: it reports the enforcement rules the code
+    actually applies today (tier ladder, trusted floors, grant binding, durable
+    single-use ledger contents) and never claims an approval or execution that
+    did not happen. Without ``--ledger`` it inspects the SAME resolved replay
+    ledger the default runtime gateway uses (env var / user state dir), so the
+    view reflects the configured runtime state rather than a separate one.
     """
-    ledger = Path(ledger_path) if ledger_path else None
-    gateway = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=ledger)
+    if ledger_path:
+        ledger: Path | None = Path(ledger_path)
+        ledger_source = f"explicit --ledger argument ({ledger_path})"
+        gateway = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=ledger)
+    else:
+        gateway = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY)
+        ledger = gateway.replay_ledger_path
+        ledger_source = (
+            "same resolution as the default runtime gateway "
+            f"({REPLAY_LEDGER_ENV_VAR} or user state dir)"
+        )
     ladder = [
         {"level": int(level), "name": level.name, "kernel_risk": level.kernel_risk}
         for level in PermissionLevel
     ]
-    if ledger is None:
-        replay_ledger_state: dict[str, Any] = {
-            "configured": False,
-            "mode": "in_memory",
-            "note": "سجل الإبطال في الذاكرة فقط؛ أعد التشغيل يتطلب تهيئة --ledger للصمود الدائم",
-        }
-    else:
-        replay_ledger_state = {
-            "configured": True,
-            "mode": "durable_file",
-            "path": str(ledger),
-            "exists": ledger.is_file(),
-            "consumed_keys_loaded": len(gateway._consumed_effect_keys),  # noqa: SLF001
-        }
+    trusted_floors = {
+        op: level.name for op, level in sorted(TRUSTED_OPERATION_MIN_LEVELS.items())
+    }
+    replay_ledger_state: dict[str, Any] = {
+        "configured": ledger is not None,
+        "mode": "durable_file" if ledger is not None else "in_memory_opt_out",
+        "source": ledger_source,
+        "same_resolution_as_runtime": True,
+    }
+    if ledger is not None:
+        replay_ledger_state.update(
+            {
+                "path": str(ledger),
+                "exists": ledger.is_file(),
+                "consumed_keys_loaded": len(gateway._consumed_effect_keys),  # noqa: SLF001
+            }
+        )
     payload: dict[str, Any] = {
         "view": "سلطة التنفيذ 2026 (Executive Authority 2026)",
+        "diagnostic_only": True,
+        "diagnostic_note": (
+            "هذه شاشة تشخيصية للأمر السطري فقط؛ ليست واجهة صلاحيات متصلة بالتنفيذ."
+        ),
         "gateway": {
             "engine": "celia_runtime.PermissionGateway",
             "auto_ceiling": gateway.auto_ceiling.name,
             "auto_ceiling_level": int(gateway.auto_ceiling),
             "auto_ceiling_rule": "لا يصل التشغيل التلقائي إلى APPROVED_WRITE أو PRIVILEGED_OPS أبدًا",
-            "l3_binding": ["task_id", "step_id", "operation"],
+            "trusted_operation_min_levels": trusted_floors,
+            "l3_binding": ["task_id", "step_id", "operation", "request_digest لعمليات الكتابة"],
             "l4_binding": [
                 "task_id",
                 "step_id",
                 "environment",
                 "operation",
-                "request_digest:sha256(canonical inputs)",
+                "request_digest:sha256(canonical full-step spec incl. required_level, target, artifacts, timeout)",
                 "nonce",
             ],
             "l4_single_use": True,
+            "l4_durable_by_default": True,
             "replay_ledger": replay_ledger_state,
         },
         "permission_ladder": ladder,
@@ -421,17 +446,21 @@ def _cmd_authority(ledger_path: str | None, as_json: bool) -> int:
 
     gw = payload["gateway"]
     print(payload["view"])
+    print("(شاشة تشخيصية — ليست واجهة صلاحيات متصلة بالتنفيذ)")
     print(f"المحرك: {gw['engine']}")
     print(f"سقف التشغيل التلقائي: {gw['auto_ceiling']} (L{gw['auto_ceiling_level']}) — {gw['auto_ceiling_rule']}")
     print("سلّم الصلاحيات: " + " → ".join(f"L{x['level']} {x['name']}({x['kernel_risk']})" for x in ladder))
+    floors = gw["trusted_operation_min_levels"]
+    print("الأرضيات الموثوقة للعمليات: " + ", ".join(f"{op}→{lvl}" for op, lvl in floors.items()))
     print(f"ربط موافقات L3: {' + '.join(gw['l3_binding'])}")
     print(f"ربط موافقات L4: {' + '.join(gw['l4_binding'])} + إبطال بعد أول استخدام")
     rl = gw["replay_ledger"]
     if rl["configured"]:
         state = "موجود" if rl["exists"] else "غير موجود بعد (يُنشأ عند أول استخدام)"
         print(f"سجل الإبطال الدائم: {rl['path']} ({state}) · مفاتيح مستهلكة محمّلة: {rl['consumed_keys_loaded']}")
+        print(f"مصدر المسار: {rl['source']}")
     else:
-        print(f"سجل الإبطال الدائم: {rl['note']}")
+        print("سجل الإبطال: وضع في الذاكرة (استبعاد صريح durable_required=False)")
     print(f"الموافقات الخارجية: {payload['external_approvals']['store']} — مستقلة عن هذه البوابة")
     print(payload["honesty_note"])
     return 0

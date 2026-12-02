@@ -302,6 +302,64 @@ class ProjectMemoryEvidenceTests(unittest.TestCase):
             msg=res["errors"],
         )
 
+    def test_ref_scoped_runs_key_is_accepted_and_requires_honest_ref_fields(self) -> None:
+        # Subcase A: renaming the runs key to the ref-scoped form (with honest
+        # head_ref/event per entry) must validate EXACTLY like the legacy key.
+        # Compare full error lists of two identical fixtures to stay agnostic
+        # of the fixture's own verification dates.
+        tmp_a, base_a, reg_a = self._build_fixture_repo()
+        self.addCleanup(tmp_a.cleanup)
+        res_legacy = vpe.validate_repository(base_a, as_of=dt.date(2026, 11, 29), check_git=False)
+
+        tmp_b, base_b, reg_b = self._build_fixture_repo()
+        self.addCleanup(tmp_b.cleanup)
+        for rel in _registry_artifact_paths(reg_b):
+            report_path = base_b / rel
+            rep_obj = json.loads(report_path.read_text(encoding="utf-8"))
+            if "github_actions_runs_on_main" in rep_obj:
+                legacy_runs = rep_obj.pop("github_actions_runs_on_main")
+                rep_obj["github_actions_runs_on_refs"] = [
+                    {**r, "head_ref": "main", "event": "push"} for r in legacy_runs
+                ]
+                report_path.write_text(json.dumps(rep_obj, indent=2), encoding="utf-8")
+        mutated_b = copy.deepcopy(reg_b)
+        for cap in mutated_b["capabilities"]:
+            cap["verification"]["evidence_artifact_sha256"] = vpe.sha256_file(
+                base_b / cap["verification"]["evidence_artifact_path"]
+            )
+        (base_b / "docs/evidence/registry.json").write_text(json.dumps(mutated_b), encoding="utf-8")
+        res_ref = vpe.validate_repository(base_b, as_of=dt.date(2026, 11, 29), check_git=False)
+
+        self.assertEqual(res_legacy["errors"], res_ref["errors"])
+        self.assertFalse(
+            any("github_actions_runs_on_refs" in e or "github_actions_runs_on_main" in e for e in res_ref["errors"]),
+            msg=res_ref["errors"],
+        )
+
+        # Subcase B: ref-scoped entries without an honest head_ref are rejected.
+        tmp2, base2, reg2 = self._build_fixture_repo()
+        self.addCleanup(tmp2.cleanup)
+        for rel in _registry_artifact_paths(reg2):
+            report_path2 = base2 / rel
+            rep2 = json.loads(report_path2.read_text(encoding="utf-8"))
+            if "github_actions_runs_on_main" in rep2:
+                legacy_runs2 = rep2.pop("github_actions_runs_on_main")
+                rep2["github_actions_runs_on_refs"] = [{**r, "head_ref": "   "} for r in legacy_runs2]
+                report_path2.write_text(json.dumps(rep2, indent=2), encoding="utf-8")
+        mutated2 = copy.deepcopy(reg2)
+        for cap in mutated2["capabilities"]:
+            cap["verification"]["evidence_artifact_sha256"] = vpe.sha256_file(
+                base2 / cap["verification"]["evidence_artifact_path"]
+            )
+        (base2 / "docs/evidence/registry.json").write_text(json.dumps(mutated2), encoding="utf-8")
+
+        res2 = vpe.validate_repository(base2, as_of=dt.date(2026, 11, 29), check_git=False)
+        self.assertFalse(res2["ok"])
+        self.assertTrue(
+            any("github_actions_runs_on_refs" in e for e in res2["errors"]),
+            msg=res2["errors"],
+        )
+
     def test_code_drift_working_tree_and_shallow_clone_policies_are_enforced_honestly(self) -> None:
         tmp, base, reg = self._build_fixture_repo()
         self.addCleanup(tmp.cleanup)

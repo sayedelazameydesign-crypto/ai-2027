@@ -55,7 +55,10 @@ from .permissions import (
     OperatorGrant,
     PermissionGateway,
     PrivilegedGrant,
+    REPLAY_LEDGER_ENV_VAR,
+    TRUSTED_OPERATION_MIN_LEVELS,
     compute_request_digest,
+    resolve_replay_ledger_path,
 )
 from .registry import (
     ApprovalNotificationCard,
@@ -118,7 +121,10 @@ __all__ = [
     "OperatorGrant",
     "PermissionGateway",
     "PrivilegedGrant",
+    "REPLAY_LEDGER_ENV_VAR",
+    "TRUSTED_OPERATION_MIN_LEVELS",
     "compute_request_digest",
+    "resolve_replay_ledger_path",
     "PermissionLevel",
     "PowerShellEnvironmentAdapter",
     "ProviderExhaustedError",
