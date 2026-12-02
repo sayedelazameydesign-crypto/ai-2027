@@ -39,7 +39,7 @@ const dictionaries = {
     offline: 'النواة غير متصلة',
     checkingConnection: 'جارٍ التحقق من الاتصال…',
     refresh: 'تحديث',
-    eyebrow: 'CELIA.SH 2027 · التنفيذ المحلي',
+    eyebrow: 'CeliaPro · التنفيذ المحلي',
     heroTitle: 'تنفيذ موثّق داخل صندوق معزول.',
     heroText: 'ابدأ بعملية ملفات محدودة داخل صندوق مستقل. كل نتيجة هنا قادمة من النواة الحقيقية، وليست محاكاة.',
     honestMode: 'المخطط الحالي حتمي — لا يوجد نموذج لغوي متصل بعد.',
@@ -137,7 +137,7 @@ const dictionaries = {
     consoleTitle: 'لوحة التشغيل',
     consoleHint: 'مراقبة النواة والهجمات والتدقيق',
     privacy: 'مخرجاتك تبقى ضمن بيئة التشغيل هذه.',
-    footer: 'CELIA.SH 2027 · الدليل قبل الادعاء',
+    footer: 'CeliaPro · الدليل قبل الادعاء',
     emptyValue: '—',
   },
   en: {
@@ -150,7 +150,7 @@ const dictionaries = {
     offline: 'Kernel offline',
     checkingConnection: 'Checking connection…',
     refresh: 'Refresh',
-    eyebrow: 'CELIA.SH 2027 · local execution',
+    eyebrow: 'CeliaPro · local execution',
     heroTitle: 'Documented execution inside an isolated sandbox.',
     heroText: 'Start with a bounded file operation in an isolated sandbox. Results come from the real kernel—not a simulation.',
     honestMode: 'The current planner is deterministic — no language model is connected yet.',
@@ -248,7 +248,7 @@ const dictionaries = {
     consoleTitle: 'Operations console',
     consoleHint: 'Kernel, red-team and audit controls',
     privacy: 'Your outputs stay inside this runtime environment.',
-    footer: 'CELIA.SH 2027 · Evidence before claims',
+    footer: 'CeliaPro · Evidence before claims',
     emptyValue: '—',
   },
 } as const;
@@ -379,7 +379,7 @@ export function KernelWorkspace({ lang, onConnectionChange }: KernelWorkspacePro
   const [recordLoading, setRecordLoading] = useState(false);
   const [operation, setOperation] = useState<Operation>('create_file');
   const [path, setPath] = useState('reports/first-proof.md');
-  const [content, setContent] = useState(() => lang === 'ar' ? 'نتيجة موثّقة من CELIA.SH 2027.\n' : 'A verified artifact from CELIA.SH 2027.\n');
+  const [content, setContent] = useState(() => lang === 'ar' ? 'نتيجة موثّقة من CeliaPro.\n' : 'A verified artifact from CeliaPro.\n');
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [preview, setPreview] = useState<FilePreview | null>(null);
