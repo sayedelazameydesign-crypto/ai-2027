@@ -33,6 +33,7 @@ import asyncio
 from datetime import datetime, timezone
 import json
 import math
+import os
 import pathlib
 import sys
 import tempfile
@@ -192,14 +193,29 @@ async def _run_protocol_checks(
             timeout_s: float = 20.0,
         ) -> OllamaHttpResult:
             patched = dict(json_body)
-            if disable_think and url.endswith("/api/chat") and "think" not in patched:
+            if (
+                disable_think
+                and url.endswith("/api/chat")
+                and "think" not in patched
+                and "tools" not in patched
+            ):
                 patched["think"] = False
-            return await super().post_json(
-                url,
-                headers=headers,
-                json_body=patched,
-                timeout_s=max(float(timeout_s), min_timeout_floor),
-            )
+            try:
+                return await super().post_json(
+                    url,
+                    headers=headers,
+                    json_body=patched,
+                    timeout_s=max(float(timeout_s), min_timeout_floor),
+                )
+            except Exception as exc:
+                # Surface exact HTTP 4xx/5xx error body from loopback Ollama on tool/chat failures
+                diag_status, diag_body = _http_json(
+                    "POST", url, payload=patched, timeout_s=30.0
+                )
+                err_detail = redact(str(diag_body.get("error") or diag_body)[:300])
+                raise OllamaLiveVerificationError(
+                    f"Ollama POST {url} failed ({type(exc).__name__}, status={diag_status}): {err_detail}"
+                ) from exc
 
     min_timeout_floor = max(float(timeout_s), 90.0)
     profile = HardwareProfileSpec(
@@ -208,7 +224,7 @@ async def _run_protocol_checks(
         chat_model=chat_model,
         coder_model=chat_model,
         embed_model=embed_model,
-        num_ctx=2048,
+        num_ctx=8192,
         max_concurrent_models=1,
         unload_after_embed=True,
     )
@@ -591,8 +607,9 @@ def main(argv: list[str] | None = None) -> int:
         )
     except (OllamaLiveVerificationError, ValueError) as exc:
         err_msg = " ".join(redact(str(exc)).split())
-        sys.stdout.write(f"::error title=ollama_live_verify::{err_msg[:900]}\n")
-        sys.stdout.flush()
+        if os.environ.get("OLLAMA_EMIT_GH_ERROR") == "1":
+            sys.stdout.write(f"::error title=ollama_live_verify::{err_msg[:900]}\n")
+            sys.stdout.flush()
         sys.stderr.write(f"OLLAMA_LIVE_VERIFY_FAILED: {err_msg}\n")
         return 1
 

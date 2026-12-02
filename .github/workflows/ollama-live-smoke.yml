@@ -137,7 +137,7 @@ jobs:
           pull_with_retry "$CHAT_MODEL"
           pull_with_retry "$EMBED_MODEL"
 
-          python-2027/.venv/bin/python scripts/ollama_live_ci_verify.py \
+          OLLAMA_EMIT_GH_ERROR="1" python-2027/.venv/bin/python scripts/ollama_live_ci_verify.py \
             --base-url "http://127.0.0.1:11434" \
             --chat-model "$CHAT_MODEL" \
             --embed-model "$EMBED_MODEL" \
