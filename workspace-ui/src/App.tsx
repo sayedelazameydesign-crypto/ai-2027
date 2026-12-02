@@ -71,7 +71,7 @@ const copyByLanguage = {
     badgePartialShort: 'جزئي',
     newProjectMap: 'مشروع جديد · خريطة القدرات',
     noSavedTasks: 'لا توجد جلسات محفوظة حالياً',
-    operatorLabel: 'مشغّل CELIA.SH',
+    operatorLabel: 'مشغّل CeliaPro',
     collapseSidebar: 'طي الشريط الجانبي',
     expandSidebar: 'فتح الشريط الجانبي',
     modeStudio: 'Celia 2.0 · Studio',
@@ -119,7 +119,7 @@ const copyByLanguage = {
     badgePartialShort: 'Partial',
     newProjectMap: 'New project',
     noSavedTasks: 'No live sessions yet',
-    operatorLabel: 'CELIA.SH Operator',
+    operatorLabel: 'CeliaPro Operator',
     collapseSidebar: 'Collapse sidebar',
     expandSidebar: 'Expand sidebar',
     modeStudio: 'Celia 2.0 Lite',
@@ -159,7 +159,7 @@ function sidebarCollapsedFromStorage(): boolean {
   }
 }
 
-/** Native, zero-external-link CELIA.SH mark. */
+/** Native, zero-external-link CeliaPro mark. */
 function CeliaMark({ size = 26 }: { size?: number }) {
   return (
     <svg
@@ -168,7 +168,7 @@ function CeliaMark({ size = 26 }: { size?: number }) {
       viewBox="0 0 40 40"
       fill="none"
       role="img"
-      aria-label="CELIA.SH"
+      aria-label="CeliaPro"
       xmlns="http://www.w3.org/2000/svg"
     >
       <rect x="2.5" y="2.5" width="35" height="35" rx="10" fill="#232323" stroke="rgba(255,255,255,0.14)" />
@@ -201,7 +201,7 @@ function WorkspaceApp() {
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = direction;
-    document.title = lang === 'ar' ? 'CELIA.SH 2027 · مساحة العمل' : 'CELIA.SH 2027 · Workspace';
+    document.title = lang === 'ar' ? 'CeliaPro · مساحة العمل' : 'CeliaPro · Workspace';
     try {
       localStorage.setItem('ai2027-workspace-language', lang);
     } catch {
@@ -423,7 +423,7 @@ function WorkspaceApp() {
         <div className="spatial-sidebar-header">
           <button type="button" className="spatial-brand-btn" onClick={startNewTask}>
             <CeliaMark size={26} />
-            <span className="spatial-brand-word" dir="ltr">celia<span>.sh</span></span>
+            <span className="spatial-brand-word" dir="ltr">Celia<span>Pro</span></span>
           </button>
           <div className="spatial-sidebar-tools">
             <button
@@ -763,7 +763,7 @@ export default function App() {
     );
   return (
     <main dir="rtl" style={{ padding: '3rem' }}>
-      <h1>CELIA.SH 2027</h1>
+      <h1>CeliaPro</h1>
       {identity === 'guest' ? (
         <a href={authUrl('/login')}>تسجيل دخول المالك بحساب Google · Owner sign in</a>
       ) : (

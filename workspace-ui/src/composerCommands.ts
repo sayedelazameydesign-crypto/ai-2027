@@ -164,7 +164,7 @@ export function sanitizeTaskInput(raw: string, maxLength = 16_000): string {
 
 export function formatApprovalNote(raw: string): string {
   const cleaned = sanitizeTaskInput(raw, 280).trim();
-  return cleaned || 'Reviewed in CELIA.SH workspace UI';
+  return cleaned || 'Reviewed in CeliaPro workspace UI';
 }
 
 /**
