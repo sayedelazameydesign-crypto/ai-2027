@@ -963,12 +963,12 @@
     },
     {
       "id": "CAP-UI-GATEWAY-001",
-      "name": "Workspace UI Loopback Credential Proxy & Bilingual Client",
+      "name": "CeliaPro Workspace UI Loopback Credential Proxy, Backend Binding & Bilingual Client",
       "subsystem": "workspace-ui",
-      "summary": "React/TypeScript/Vite client, configurable same-origin backend binding helpers (studioUrl, liveAgentUrl, opsUrl, authUrl), Netlify Edge same-origin proxy (api-proxy.mjs), and loopback-only middleware injecting local owner-only credentials without exposing tokens to browser JS.",
+      "summary": "React/TypeScript/Vite CeliaPro client, configurable same-origin backend binding helpers (studioUrl, liveAgentUrl, opsUrl, authUrl), Netlify Edge same-origin proxy (api-proxy.mjs), and loopback-only middleware injecting local owner-only credentials without exposing tokens to browser JS.",
       "implementation_status": "IMPLEMENTED",
       "proof_level": "INTEGRATION",
-      "claim_status": "STALE",
+      "claim_status": "PROVEN",
       "source": {
         "branch": "main",
         "paths": [
@@ -981,19 +981,19 @@
           "workspace-ui/test/spatial-ui.test.mjs"
         ],
         "watched_paths": ["workspace-ui"],
-        "pull_request": 244
+        "pull_request": 246
       },
       "verification": {
         "verification_check_id": "CHK-WORKSPACE-UI-GATEWAY",
-        "verified_commit_sha": "89ce267e0e17c4a87a2dbd38f86efd5dcead0ff7",
-        "workflow_run_id": "46672746276",
-        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46672746276",
-        "run_head_sha": "89ce267e0e17c4a87a2dbd38f86efd5dcead0ff7",
+        "verified_commit_sha": "6d6ef508d24a8d5afa9d7890b4fe2353f4e0bb08",
+        "workflow_run_id": "46907096063",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46907096063",
+        "run_head_sha": "6d6ef508d24a8d5afa9d7890b4fe2353f4e0bb08",
         "result": "passed",
-        "test_count": 20,
-        "verified_at": "2026-12-01",
-        "evidence_artifact_path": "docs/evidence/reports/2026-12-01-studio-workspace-reanchor-verification.json",
-        "evidence_artifact_sha256": "a6c7c36e761d97387eeb0f89c94feca7465b515ae544ce990c12309e532fd061"
+        "test_count": 37,
+        "verified_at": "2026-12-02",
+        "evidence_artifact_path": "docs/evidence/reports/2026-12-02-workspace-ui-celiapro-reanchor-verification.json",
+        "evidence_artifact_sha256": "f507c35060976806e363efa202b4e150af62538d6505ac4cc690157cd78f254f"
       },
       "test_environment": {
         "surface": "github_actions_ubuntu_loopback_http",
@@ -1008,8 +1008,8 @@
       },
       "limitations": [
         "Single-user local development bridge only; rejects public/tunnel/Arena preview Host headers by security design.",
-        "Slides and Video quick-action cards remain planned (Phase 6) and surface an explicit roadmap notice rather than fabricating media exports.",
-        "Marked STALE under zero-code-drift policy after PR #244 added configurable backend-binding helpers and the Netlify Edge same-origin proxy until the post-squash main Evidence-First CI run SHA is recorded."
+        "Production Netlify Edge proxy (api-proxy.mjs) returns 503 backend_not_configured until server-side STUDIO_API_URL / LIVE_AGENT_API_URL are configured on a Git-linked Netlify site.",
+        "Slides and Video quick-action cards remain planned (Phase 6) and surface an explicit roadmap notice rather than fabricating media exports."
       ]
     },
     {

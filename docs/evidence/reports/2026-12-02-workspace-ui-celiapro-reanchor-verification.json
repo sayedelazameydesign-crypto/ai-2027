@@ -1,0 +1,84 @@
+{
+  "report_id": "EVIDENCE-WORKSPACE-UI-CELIAPRO-REANCHOR-2026-12-02",
+  "generated_at": "2026-12-02T14:53:00Z",
+  "repository": "sayedelazameydesign-crypto/ai-2027",
+  "baseline_branch": "main",
+  "baseline_commit_sha": "6d6ef508d24a8d5afa9d7890b4fe2353f4e0bb08",
+  "purpose": "Re-anchor CAP-UI-GATEWAY-001 from STALE to PROVEN on main@6d6ef508d24a8d5afa9d7890b4fe2353f4e0bb08 after PR #244 (configurable same-origin backend binding helpers and Netlify Edge api-proxy.mjs) and PR #246 (CeliaPro workspace rebrand from #245 plus container_smoke.py root HTML check) under zero-code-drift governance.",
+  "pull_requests_summary": {
+    "merged": [244, 246],
+    "superseded_and_closed": [245],
+    "merge_method": "squash",
+    "previous_anchor_sha": "89ce267e0e17c4a87a2dbd38f86efd5dcead0ff7"
+  },
+  "github_actions_runs_on_main": [
+    {
+      "workflow_name": "Evidence-First CI",
+      "workflow_file": ".github/workflows/ci.yml",
+      "run_id": "46907096063",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46907096063",
+      "head_sha": "6d6ef508d24a8d5afa9d7890b4fe2353f4e0bb08",
+      "conclusion": "success",
+      "created_at": "2026-12-02T14:49:21Z"
+    },
+    {
+      "workflow_name": "Project Memory & Evidence Verification",
+      "workflow_file": ".github/workflows/evidence-verification.yml",
+      "run_id": "46907096228",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46907096228",
+      "head_sha": "6d6ef508d24a8d5afa9d7890b4fe2353f4e0bb08",
+      "conclusion": "success",
+      "created_at": "2026-12-02T14:49:21Z"
+    },
+    {
+      "workflow_name": "CodeQL",
+      "workflow_file": ".github/workflows/codeql.yml",
+      "run_id": "46907096340",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46907096340",
+      "head_sha": "6d6ef508d24a8d5afa9d7890b4fe2353f4e0bb08",
+      "conclusion": "success",
+      "created_at": "2026-12-02T14:49:21Z"
+    },
+    {
+      "workflow_name": "Evidence-First CI",
+      "workflow_file": ".github/workflows/ci.yml",
+      "run_id": "46903117313",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46903117313",
+      "head_sha": "fa3976348540ae854d46ae051d1fe3c8e5b60e2d",
+      "conclusion": "success",
+      "created_at": "2026-12-02T14:29:09Z"
+    },
+    {
+      "workflow_name": "Project Memory & Evidence Verification",
+      "workflow_file": ".github/workflows/evidence-verification.yml",
+      "run_id": "46903117292",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46903117292",
+      "head_sha": "fa3976348540ae854d46ae051d1fe3c8e5b60e2d",
+      "conclusion": "success",
+      "created_at": "2026-12-02T14:29:09Z"
+    },
+    {
+      "workflow_name": "CodeQL",
+      "workflow_file": ".github/workflows/codeql.yml",
+      "run_id": "46903117215",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46903117215",
+      "head_sha": "fa3976348540ae854d46ae051d1fe3c8e5b60e2d",
+      "conclusion": "success",
+      "created_at": "2026-12-02T14:29:09Z"
+    }
+  ],
+  "local_measured_suites": {
+    "workspace_ui_node_suite": {
+      "commit_tree": "6d6ef508d24a8d5afa9d7890b4fe2353f4e0bb08",
+      "passed": 29,
+      "failed": 0,
+      "typecheck": "passed",
+      "production_build": "passed"
+    },
+    "workspace_local_gateway_integration": {
+      "commit_tree": "6d6ef508d24a8d5afa9d7890b4fe2353f4e0bb08",
+      "passed": 8,
+      "failed": 0
+    }
+  }
+}

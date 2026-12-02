@@ -4,6 +4,15 @@ Append-only ledger of major repository verification milestones. Older snapshots 
 
 ---
 
+## `2026-12-02` — Re-anchor `CAP-UI-GATEWAY-001` (`STALE` → `PROVEN`, `26 PROVEN · 1 DECLARED · 0 STALE`) after `PR #244` & `PR #246` (`CeliaPro` + Backend Binding)
+
+- **Report Artifact:** [`docs/evidence/reports/2026-12-02-workspace-ui-celiapro-reanchor-verification.json`](reports/2026-12-02-workspace-ui-celiapro-reanchor-verification.json)
+- **Context:** Following squash-merges of `PR #244` (`main @ fa3976348540ae854d46ae051d1fe3c8e5b60e2d`, configurable same-origin backend binding helpers in `workspace-ui/src/integrations.ts` plus Netlify Edge `api-proxy.mjs`) and `PR #246` (`main @ 6d6ef508d24a8d5afa9d7890b4fe2353f4e0bb08`, reconciling the `CeliaPro` workspace rebrand from `#245` and updating `deployment/studio/container_smoke.py`), re-anchored `CAP-UI-GATEWAY-001` from `STALE` back to `PROVEN` (`INTEGRATION`, `26 PROVEN · 1 DECLARED · 0 STALE · 1 SIMULATED · 1 FAILED`) on post-squash `main` `Evidence-First CI` run [`46907096063`](https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46907096063), alongside `Project Memory & Evidence Verification` [`46907096228`](https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46907096228) and `CodeQL` [`46907096340`](https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46907096340) with zero code drift on `workspace-ui`.
+- **Measured Highlights:**
+  - `workspace-ui`: `29` Node tests passed (`api-config.test.mjs`, `netlify-proxy.test.mjs`, `browser-integration.test.mjs`, `celia-contract.test.mjs`, `spatial-ui.test.mjs`), `tsc --noEmit` + Vite production build clean, plus `8/8` real loopback HTTP gateway tests (`scripts/test_workspace_local_gateway.py`) and `Pre-prod Studio container` isolated fixture restart passing in CI (`46907096063`).
+
+---
+
 ## `2026-12-02` — Promote `CAP-SUBSTRATE-K8S-LIVE-001` & `CAP-PY27-OLLAMA-LIVE-001` (`DECLARED` → `PROVEN` `RUNTIME`, `26 PROVEN · 1 DECLARED · 0 STALE`)
 
 - **Report Artifact:** [`docs/evidence/reports/2026-12-02-kind-ollama-live-runtime-verification.json`](reports/2026-12-02-kind-ollama-live-runtime-verification.json)
