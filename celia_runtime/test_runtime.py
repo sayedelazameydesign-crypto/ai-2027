@@ -566,7 +566,7 @@ class CeliaRuntimeTests(unittest.TestCase):
             self.assertEqual(mem_rl["mode"], "durable_file")
             self.assertIsNone(mem_rl["path"])
             self.assertEqual(mem_rl["path_provenance"], "environment_or_user_state")
-            self.assertIn(REPLAY_LEDGER_ENV_VAR, mem_rl["source"])
+            self.assertIn("default runtime gateway", mem_rl["source"])
             self.assertNotIn("exists", mem_rl)
             self.assertNotIn("consumed_keys_loaded", mem_rl)
             self.assertIn("detail_note", mem_rl)

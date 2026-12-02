@@ -15,7 +15,7 @@ from .adapters import register_default_adapters
 from .contracts import EnvironmentKind, ExecutionTarget, PermissionLevel, StepStatus, TaskStep
 from .manager import EnvironmentManager, build_default_memory_profile
 from .orchestrator import TaskOrchestrator, TaskPlan
-from .permissions import PermissionGateway, REPLAY_LEDGER_ENV_VAR
+from .permissions import PermissionGateway
 from .registry import CapabilityRegistry, CapabilityStatus
 from .scout import AutonomousScout
 from .self_healing import (
@@ -403,10 +403,7 @@ def _cmd_authority(ledger_path: str | None, as_json: bool) -> int:
         replay_ledger_state = {
             "configured": True,
             "mode": "durable_file",
-            "source": (
-                "same resolution as the default runtime gateway "
-                f"({REPLAY_LEDGER_ENV_VAR} or user state dir)"
-            ),
+            "source": "same resolution as the default runtime gateway (env var or user state dir)",
             "same_resolution_as_runtime": True,
             "path": None,
             "path_provenance": "environment_or_user_state",
