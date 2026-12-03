@@ -1,27 +1,52 @@
 {
- "report_id": "EVIDENCE-CELIA-RT-001-2026-12-02-REVIEW-CORRECTIONS",
- "generated_at": "2026-12-02T23:10:00Z",
- "repository": "sayedelazameydesign-crypto/ai-2027",
- "purpose": "Re-verification of CAP-CELIA-RT-001 after the PR #250 security-review corrections: hash-chained, crash-consistent L4 replay ledger (key consumed in memory only after full write + fsync; truncated / malformed / tampered / externally modified ledgers disable L4 fail-closed; O_BINARY so Windows writes exact bytes), injected-failure tests (mkdir, open, short write, fsync, real child-process crash mid-append), and an explicit operation allowlist that denies unknown operations regardless of the plan-provided required_level.",
- "github_actions_runs_on_refs": [
-  {
-   "workflow_name": "CELIA Multi-Environment Runtime",
-   "workflow_file": ".github/workflows/celia-runtime.yml",
-   "run_id": "46988377360",
-   "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46988377360",
-   "head_ref": "arena/e404f94c-ai-2027",
-   "event": "pull_request",
-   "pull_request": 251,
-   "head_sha": "560048075a1efc86a3e8befc156270751e462141",
-   "conclusion": "success",
-   "note": "pull_request run on the feature branch (not main); ubuntu-latest and windows-latest both green on this exact commit."
-  }
- ],
- "test_counts_at_head_sha": {
-  "celia_runtime/test_runtime.py": 8,
-  "celia_runtime/test_self_healing.py": 11,
-  "celia_runtime/test_phase21_security.py": 20,
-  "total": 39
- },
- "known_ci_flake": "celia_runtime/test_runtime.py::CeliaRuntimeTests::test_cli_probe_and_verify_multi_env_commands failed intermittently on windows-latest before these changes (PR #250 runs 46964465472, 46971491594, 46978619405, 46978973542) and once on run 46987386885 attempt 1; it passed on attempt 2 and on this head. Not caused by this change; root cause not investigated here."
+  "report_id": "EVIDENCE-CELIA-RT-001-2026-12-03-REVIEW-CORRECTIONS-4",
+  "generated_at": "2026-12-03T00:50:00Z",
+  "repository": "sayedelazameydesign-crypto/ai-2027",
+  "purpose": "Re-verification of CAP-CELIA-RT-001 after PR #251 round 4: the L4 single-use replay ledger is now multi-process — every consume re-reads and re-validates the whole hash chain under an exclusive inter-process file lock (celia_runtime/filelock.py: flock on POSIX, msvcrt byte-range lock on Windows), adopts records appended by other processes (a key consumed anywhere is a replay everywhere), and fails closed when the history this gateway validated is no longer a prefix of the file. Earlier guarantees retained: key enters memory only after full write + fsync; truncated/malformed/tampered ledgers disable L4; O_BINARY on Windows. New tests: test_08 rewritten (adoption vs. history rewrite), test_10 real multi-process concurrent consume (2, 2 and 4 processes; exactly one approval each; valid after restart).",
+  "github_actions_runs_on_refs": [
+    {
+      "workflow_name": "CELIA Multi-Environment Runtime",
+      "workflow_file": ".github/workflows/celia-runtime.yml",
+      "run_id": "47003396688",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/47003396688",
+      "head_ref": "arena/e404f94c-ai-2027",
+      "event": "pull_request",
+      "pull_request": 251,
+      "head_sha": "6bcd75214d4257919a5f3b3769dd4c739c11ad44",
+      "conclusion": "success",
+      "jobs": {
+        "Linux + Browser + Python runtime (ubuntu-latest)": "success",
+        "Windows + PowerShell + Browser + Python runtime (windows-latest)": "success"
+      },
+      "note": "GITHUB_SHA was the PR merge ref 98ef8813c75dfcd7c72439cf530fcf90d6474ac4. The Windows job runs test_runtime, test_self_healing and test_phase21_security (incl. the multi-process test_10) and fails on any non-zero exit; per-test counts on Windows are not exported as annotations. Code head 635a0a2 also passed (run 47002880268)."
+    }
+  ],
+  "test_counts_at_head_sha": {
+    "celia_runtime/test_runtime.py": 8,
+    "celia_runtime/test_self_healing.py": 11,
+    "celia_runtime/test_phase21_security.py": 21,
+    "total": 40
+  },
+  "known_ci_flake": "celia_runtime/test_runtime.py::CeliaRuntimeTests::test_cli_probe_and_verify_multi_env_commands failed intermittently on windows-latest before these changes (PR #250 runs 46964465472, 46971491594, 46978619405, 46978973542) and once on run 46987386885 attempt 1; it passed on attempt 2 and on this head. Not caused by this change; root cause not investigated here.",
+  "supersedes": "EVIDENCE-CELIA-RT-001-2026-12-02-REVIEW-CORRECTIONS (head 5600480, 39 tests)",
+  "mutation_checks": [
+    {
+      "mutation": "L4 consume without the inter-process lock",
+      "failing_tests": [
+        "test_10_concurrent_processes_consume_one_approval_exactly_once"
+      ],
+      "runs": "3/3"
+    },
+    {
+      "mutation": "no validated-history prefix check",
+      "failing_tests": [
+        "test_08_other_process_appends_are_adopted_but_rewrites_and_garbage_fail_closed"
+      ],
+      "runs": "3/3"
+    }
+  ],
+  "residual_limits": [
+    "The inter-process lock is advisory on POSIX: it coordinates every PermissionGateway; a process writing the ledger directly is detected by the hash chain, not prevented.",
+    "Tail truncation exactly at a record boundary before a gateway has loaded the ledger, or a full rewrite with a recomputed chain, is not detectable without an external anchor."
+  ]
 }

@@ -754,15 +754,15 @@
       },
       "verification": {
         "verification_check_id": "CHK-CELIA-RUNTIME",
-        "verified_commit_sha": "560048075a1efc86a3e8befc156270751e462141",
-        "workflow_run_id": "46988377360",
-        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46988377360",
-        "run_head_sha": "560048075a1efc86a3e8befc156270751e462141",
+        "verified_commit_sha": "6bcd75214d4257919a5f3b3769dd4c739c11ad44",
+        "workflow_run_id": "47003396688",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/47003396688",
+        "run_head_sha": "6bcd75214d4257919a5f3b3769dd4c739c11ad44",
         "result": "passed",
-        "test_count": 39,
-        "verified_at": "2026-12-02",
+        "test_count": 40,
+        "verified_at": "2026-12-03",
         "evidence_artifact_path": "docs/evidence/reports/2026-12-02-celia-runtime-review-corrections.json",
-        "evidence_artifact_sha256": "faade89a6f3ac53ad6804e461d2d42466a0f2856ed9e07dd2512f8e7d86510df"
+        "evidence_artifact_sha256": "529b0716dc2464d90ae1f1c7d23c67db42beb6f5f2026a6904d1587bada5c20d"
       },
       "test_environment": {
         "surface": "github_actions_ubuntu_and_windows_plus_sandbox",
@@ -777,7 +777,7 @@
       },
       "limitations": [
         "Browser environment uses local deterministic/Stage-1 adapter verification unless external BrowserSkill daemon is attached.",
-        "L4 replay ledger is single-process (in-process lock); cross-process appends are detected and fail closed but not coordinated. Tail truncation exactly at a record boundary by someone with write access to the 0600 ledger is not detectable without an external anchor."
+        "L4 replay ledger coordinates processes with an advisory (POSIX) / byte-range (Windows) file lock and re-validates the whole chain per consume; a direct writer is detected, not prevented. Tail truncation at a record boundary before a gateway loads the ledger is not detectable without an external anchor."
       ]
     },
     {
@@ -1415,7 +1415,7 @@
       "id": "CAP-SEC-INTEL-001",
       "name": "Security Intelligence P0 — read-only heuristic scan with evidence-backed candidate lifecycle",
       "subsystem": "security_intel",
-      "summary": "Zero-dependency read-only heuristic scanners (secret shapes via the authoritative scripts/secret_scan.py engine, dangerous constructs with NO source excerpts, workflow permission blocks). Every result is a CANDIDATE; lifecycle changes need a structured VerificationRecord (repo test node / CI run / PR review / commit URL). Known fixtures are tagged by exact line fingerprint, never auto-rejected. Local coordinator (not a Hermes integration) and local task->scanner routing (not model routing). Remediation is a write gate that requires an ADR-0006 passkey-signed assertion and denies every write when no approval key is configured; the write never follows a symlink below the root and is bracketed by a durable write-intent / outcome audit pair; a replacement whose durability cannot be confirmed is recorded as durability_uncertain, never applied; the audit log refuses symlinks/hard links and serialises writers across processes.",
+      "summary": "Zero-dependency read-only heuristic scanners (secret shapes via the authoritative scripts/secret_scan.py engine, dangerous constructs with NO source excerpts, workflow permission blocks). Every result is a CANDIDATE; lifecycle changes need a structured VerificationRecord (repo test node / CI run / PR review / commit URL). Known fixtures are tagged by exact line fingerprint, never auto-rejected. Local coordinator (not a Hermes integration) and local task->scanner routing (not model routing). Remediation is a write gate that requires an ADR-0006 passkey-signed assertion and denies every write when no approval key is configured; the write never follows a symlink below the root and is bracketed by a durable write-intent / outcome audit pair; a replacement whose durability cannot be confirmed is recorded as durability_uncertain, never applied; the audit log refuses symlinks/hard links, pins its directory and file identity, and serialises writers across processes; each approval is bound to the reviewed original-content digest (no silent lost update); concurrent processes with one signed approval write exactly once (via the CELIA L4 ledger's own lock).",
       "implementation_status": "IMPLEMENTED",
       "proof_level": "RUNTIME",
       "claim_status": "PROVEN",
@@ -1431,6 +1431,7 @@
           "security_intel/remediation.py",
           "security_intel/dashboard.py",
           "security_intel/test_security_intel.py",
+          "celia_runtime/filelock.py",
           ".github/workflows/security-intel.yml"
         ],
         "watched_paths": [
@@ -1440,15 +1441,15 @@
       },
       "verification": {
         "verification_check_id": "CHK-SEC-INTEL-2027",
-        "verified_commit_sha": "603fa266efe5cb26f5db24f5d7a7397b0aa52cec",
-        "workflow_run_id": "46997643461",
-        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46997643461",
-        "run_head_sha": "603fa266efe5cb26f5db24f5d7a7397b0aa52cec",
+        "verified_commit_sha": "6bcd75214d4257919a5f3b3769dd4c739c11ad44",
+        "workflow_run_id": "47003396788",
+        "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/47003396788",
+        "run_head_sha": "6bcd75214d4257919a5f3b3769dd4c739c11ad44",
         "result": "passed",
-        "test_count": 31,
-        "verified_at": "2026-12-02",
+        "test_count": 37,
+        "verified_at": "2026-12-03",
         "evidence_artifact_path": "docs/evidence/reports/security-intel/2026-12-02-p0-evidence.json",
-        "evidence_artifact_sha256": "1f8e25be4edabe7f9b26cb5eb236422c32b61166c1dabf66ca78632b6782d3e9"
+        "evidence_artifact_sha256": "a4dbce5f7aa4e0f89f85b9bbb5a7feba8a9ae49f4263dc8d85a466eb997768a4"
       },
       "test_environment": {
         "surface": "github_actions_ubuntu_and_windows_plus_local_sandbox",
@@ -1469,7 +1470,8 @@
         "Workflow permission check is a text heuristic, not a YAML/semantic analysis.",
         "Secret-pattern coverage is owned by scripts/secret_scan.py; this package adds no patterns of its own.",
         "Remediation audit log and L4 ledger are unsigned SHA-256 hash chains: a full rewrite with a recomputed chain, or truncation at a record boundary, is not detectable without an external anchor.",
-        "Windows: writes that create a new directory are reported durability_uncertain (directories cannot be fsynced there); the POSIX audit-log lock is advisory."
+        "Windows: writes that create a new directory are reported durability_uncertain (directories cannot be fsynced there); POSIX locks are advisory.",
+        "Remediation writes are serialised per audit log; a process editing a target without a gate can still race the check->replace window. The audit-log identity pin lives for the gate's lifetime (no external anchor)."
       ]
     }
   ]
