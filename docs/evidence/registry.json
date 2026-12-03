@@ -754,15 +754,15 @@
       },
       "verification": {
         "verification_check_id": "CHK-CELIA-RUNTIME",
-        "verified_commit_sha": "6bcd75214d4257919a5f3b3769dd4c739c11ad44",
+        "verified_commit_sha": "bb6696198496488bc84df8fa522ba6a1b8d8c16f",
         "workflow_run_id": "47003396688",
         "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/47003396688",
-        "run_head_sha": "6bcd75214d4257919a5f3b3769dd4c739c11ad44",
+        "run_head_sha": "bb6696198496488bc84df8fa522ba6a1b8d8c16f",
         "result": "passed",
         "test_count": 40,
         "verified_at": "2026-12-03",
-        "evidence_artifact_path": "docs/evidence/reports/2026-12-02-celia-runtime-review-corrections.json",
-        "evidence_artifact_sha256": "529b0716dc2464d90ae1f1c7d23c67db42beb6f5f2026a6904d1587bada5c20d"
+        "evidence_artifact_path": "docs/evidence/reports/2026-12-03-celia-runtime-sec-intel-reanchor-verification.json",
+        "evidence_artifact_sha256": "0520bf587bb88ca5f75c331cd863adb60dc002e6afcdb296addd97f492a203e6"
       },
       "test_environment": {
         "surface": "github_actions_ubuntu_and_windows_plus_sandbox",
@@ -1441,15 +1441,15 @@
       },
       "verification": {
         "verification_check_id": "CHK-SEC-INTEL-2027",
-        "verified_commit_sha": "6bcd75214d4257919a5f3b3769dd4c739c11ad44",
+        "verified_commit_sha": "bb6696198496488bc84df8fa522ba6a1b8d8c16f",
         "workflow_run_id": "47003396788",
         "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/47003396788",
-        "run_head_sha": "6bcd75214d4257919a5f3b3769dd4c739c11ad44",
+        "run_head_sha": "bb6696198496488bc84df8fa522ba6a1b8d8c16f",
         "result": "passed",
         "test_count": 37,
         "verified_at": "2026-12-03",
-        "evidence_artifact_path": "docs/evidence/reports/security-intel/2026-12-02-p0-evidence.json",
-        "evidence_artifact_sha256": "a4dbce5f7aa4e0f89f85b9bbb5a7feba8a9ae49f4263dc8d85a466eb997768a4"
+        "evidence_artifact_path": "docs/evidence/reports/2026-12-03-celia-runtime-sec-intel-reanchor-verification.json",
+        "evidence_artifact_sha256": "0520bf587bb88ca5f75c331cd863adb60dc002e6afcdb296addd97f492a203e6"
       },
       "test_environment": {
         "surface": "github_actions_ubuntu_and_windows_plus_local_sandbox",

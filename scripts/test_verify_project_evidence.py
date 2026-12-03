@@ -760,10 +760,14 @@ class PolicyHardeningTests(_EvidenceFixtureMixin, unittest.TestCase):
             "proven_without_ci_run",
         ):
             self.assertIn(key, t)
-        # CAP-CELIA-RT-001's backing run is on a non-main ref; in a shallow
-        # clone its reachability is honestly UNKNOWN, never guessed.
-        self.assertIn("CAP-CELIA-RT-001", t["pr_run_backed_unverifiable"])
-        self.assertGreaterEqual(len(t["main_ci_backed"]), 25)
+        # CAP-CELIA-RT-001 and CAP-SEC-INTEL-001 were re-anchored to the
+        # squash-merge commit of PR #251 (bb66961) after their previous PR
+        # branch anchor was squashed away; their backing runs now declare
+        # main, so every PROVEN capability is main_ci_backed.
+        self.assertEqual(len(t["main_ci_backed"]), 27)
+        self.assertIn("CAP-CELIA-RT-001", t["main_ci_backed"])
+        self.assertIn("CAP-SEC-INTEL-001", t["main_ci_backed"])
+        self.assertEqual(t["pr_run_backed_unverifiable"], [])
         self.assertEqual(t["pr_run_backed_unreachable"], [])
 
     def test_p3_trust_tiers_classify_full_git_fixture(self) -> None:

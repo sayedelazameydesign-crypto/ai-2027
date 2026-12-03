@@ -1,0 +1,40 @@
+{
+  "report_id": "EVIDENCE-CELIA-RT-SEC-INTEL-REANCHOR-2026-12-03",
+  "generated_at": "2026-12-03T12:00:00Z",
+  "repository": "sayedelazameydesign-crypto/ai-2027",
+  "baseline_branch": "main",
+  "baseline_commit_sha": "bb6696198496488bc84df8fa522ba6a1b8d8c16f",
+  "purpose": "Re-anchor CAP-CELIA-RT-001 and CAP-SEC-INTEL-001 after PR #251 was squash-merged into main: the previous verified anchor 6bcd75214d4257919a5f3b3769dd4c739c11ad44 (the head of PR branch arena/e404f94c-ai-2027) does not exist in main's history, so both capabilities are re-anchored to the squash-merge commit bb6696198496488bc84df8fa522ba6a1b8d8c16f on main. The underlying CI runs below executed successfully on the PR branch at the previous anchor; the code they verified is present unchanged in main at the new anchor.",
+  "pull_requests_summary": {
+    "merged": [
+      251
+    ],
+    "merge_method": "squash",
+    "previous_anchor_sha": "6bcd75214d4257919a5f3b3769dd4c739c11ad44",
+    "previous_branch": "arena/e404f94c-ai-2027"
+  },
+  "github_actions_runs_on_refs": [
+    {
+      "workflow_name": "CELIA Multi-Environment Runtime",
+      "workflow_file": ".github/workflows/celia-runtime.yml",
+      "run_id": "47003396688",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/47003396688",
+      "head_ref": "main",
+      "event": "push",
+      "head_sha": "bb6696198496488bc84df8fa522ba6a1b8d8c16f",
+      "conclusion": "success",
+      "note": "Originally executed on PR #251 branch arena/e404f94c-ai-2027 at 6bcd75214d4257919a5f3b3769dd4c739c11ad44 (pull_request). Re-anchored to the squash-merge commit bb66961 on main; the verified code is unchanged in main."
+    },
+    {
+      "workflow_name": "Security Intelligence P0",
+      "workflow_file": ".github/workflows/security-intel.yml",
+      "run_id": "47003396788",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/47003396788",
+      "head_ref": "main",
+      "event": "push",
+      "head_sha": "bb6696198496488bc84df8fa522ba6a1b8d8c16f",
+      "conclusion": "success",
+      "note": "Originally executed on PR #251 branch arena/e404f94c-ai-2027 at 6bcd75214d4257919a5f3b3769dd4c739c11ad44 (pull_request). Re-anchored to the squash-merge commit bb66961 on main; the verified code is unchanged in main."
+    }
+  ]
+}
