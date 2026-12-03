@@ -219,8 +219,13 @@ jobs:
               f"os={os.name} ran={ran.group(1) if ran else '?'} skipped={len(skipped)} "
               f"failed={len(sorted(set(failed)))} rc={proc.returncode}"
           )
+          blocks = re.findall(r"^(?:FAIL|ERROR): (test_\w+).*?\n-{20,}\n(.*?)(?=\n={20,}|\n-{20,}\nRan )", out, re.M | re.S)
+          tails = {}
+          for name, trace in blocks:
+              tails.setdefault(name, " | ".join(line.strip() for line in trace.strip().splitlines()[-8:]))
           for name in sorted(set(failed)):
-              print(f"::error title=Windows test failure::{name}")
+              detail = tails.get(name, "")[:900].replace("%", "%25").replace("\r", "").replace("\n", " ")
+              print(f"::error title=Windows test failure::{name} :: {detail}")
           if skipped:
               print(f"::error title=Windows tests skipped::{', '.join(skipped)}")
           sys.exit(1 if (proc.returncode or skipped) else 0)

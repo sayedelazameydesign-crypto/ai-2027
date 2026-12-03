@@ -304,9 +304,13 @@ def _win_pin_dir(path: Path) -> tuple[Any, tuple[int, int]]:
     get_info = kernel32.GetFileInformationByHandle
     get_info.argtypes = (wintypes.HANDLE, ctypes.POINTER(_ByHandleFileInformation))
     get_info.restype = wintypes.BOOL
-    file_read_attributes, share_read_write, open_existing = 0x80, 0x1 | 0x2, 3
+    # FILE_LIST_DIRECTORY is required: an open requesting ONLY attribute access
+    # does not take part in NTFS share-mode checks, so it would not block a rename.
+    file_list_directory, file_read_attributes = 0x1, 0x80
+    share_read_write, open_existing = 0x1 | 0x2, 3
     backup_semantics, open_reparse_point = 0x02000000, 0x00200000
-    handle = create_file(str(path), file_read_attributes, share_read_write, None, open_existing,
+    handle = create_file(str(path), file_list_directory | file_read_attributes, share_read_write, None,
+                         open_existing,
                          backup_semantics | open_reparse_point, None)
     if handle is None or handle == wintypes.HANDLE(-1).value:
         err = ctypes.get_last_error()
