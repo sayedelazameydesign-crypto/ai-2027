@@ -428,10 +428,16 @@ class RemediationGateTests(unittest.TestCase):
             env.pop("PA_APPROVAL_SIGNING_PUBKEY", None)
             return RemediationGate(self.root, gw, audit_log_path=self.audit, verification_public_key=key)
 
-    def _fix(self, content: str = "fixed content\n", path: str = "app/notes.txt") -> ProposedFix:
+    def _fix(self, content: str = "fixed content\n", path: str = "app/notes.txt",
+             expected: str | None = "current") -> ProposedFix:
+        """``expected="current"``: bind the approval to the target as it is NOW."""
         finding = _finding(scanner="code_scan", rule_id="eval_or_exec", path="app/notes.txt",
                            line=1, title="eval", redacted_excerpt="")
-        return ProposedFix(finding=finding, path=path, new_content=content, diff_summary="replace line")
+        if expected == "current":
+            target = self.root / path
+            expected = hashlib.sha256(target.read_bytes()).hexdigest() if target.is_file() else None
+        return ProposedFix(finding=finding, path=path, new_content=content, diff_summary="replace line",
+                           expected_original_sha256=expected)
 
     def _assertion(self, fix: ProposedFix, task_id: str, *, approval_id: str = "appr-0001-remediation",
                    decision: str = "grant", action: str = REMEDIATION_ACTION, minutes: int = 10,
@@ -596,7 +602,7 @@ class RemediationGateTests(unittest.TestCase):
 
     # -- two-phase audit ----------------------------------------------------------
     def test_23_write_intent_precedes_effect_and_interrupted_writes_are_reported(self) -> None:
-        real_append = remediation_module._AuditLog.append
+        real_append = remediation_module._AuditTx.append
 
         def failing_on(kind_to_fail: str):
             def _append(log, *, kind, task_id, payload):  # type: ignore[no-untyped-def]
@@ -609,19 +615,21 @@ class RemediationGateTests(unittest.TestCase):
         # Intent cannot be recorded -> no write (approval stays consumed: fail-closed).
         fix = self._fix(content="phase-one\n")
         assertion = self._assertion(fix, "fix-23a", approval_id="appr-23a-intent")
-        with patch.object(remediation_module._AuditLog, "append", failing_on("remediation.write_intent")):
+        with patch.object(remediation_module._AuditTx, "append", failing_on("remediation.write_intent")):
             with self.assertRaises(OSError):
                 self._gate().apply(fix, task_id="fix-23a", assertion=assertion)
         self.assertFalse(target.exists())
         with self.assertRaises(RemediationDenied) as ctx:
             self._gate().apply(fix, task_id="fix-23a", assertion=assertion)
         self.assertEqual(ctx.exception.reason, "approval_already_consumed")
-        # Effect happens but the outcome record cannot be appended -> reported as interrupted.
+        # Effect happens but the outcome record cannot be appended -> the caller
+        # gets durability_uncertain (post-replace) and the intent stays open.
         fix = self._fix(content="phase-two\n")
-        with patch.object(remediation_module._AuditLog, "append", failing_on("remediation.applied")):
-            with self.assertRaises(OSError):
+        with patch.object(remediation_module._AuditTx, "append", failing_on("remediation.applied")):
+            with self.assertRaises(remediation_module.RemediationDurabilityUncertain) as uctx:
                 self._gate().apply(fix, task_id="fix-23b",
                                    assertion=self._assertion(fix, "fix-23b", approval_id="appr-23b-outcome"))
+        self.assertEqual(uctx.exception.reason, "error_after_replace:OSError")
         self.assertEqual(target.read_text(encoding="utf-8"), "phase-two\n")
         interrupted = self._gate().interrupted_writes()
         self.assertEqual([i["approval_id"] for i in interrupted], ["appr-23b-outcome"])
@@ -719,21 +727,26 @@ class RemediationGateTests(unittest.TestCase):
         self.assertEqual(list(elsewhere.iterdir()), [])
 
     def test_29_audit_log_creation_fsyncs_parent_and_fails_closed(self) -> None:
-        calls: list[Path] = []
-        with patch.object(remediation_module, "_fsync_dir", lambda p: calls.append(Path(p))):
+        calls: list[tuple[int, int]] = []
+
+        def record(fd: int) -> None:
+            st = os.fstat(fd)
+            calls.append((st.st_dev, st.st_ino))
+        with patch.object(remediation_module, "_fsync_dir_fd", record):
             log = remediation_module._AuditLog(self.audit)
             log.append(kind="t.one", task_id="t", payload={})
             log.append(kind="t.two", task_id="t", payload={})
         if os.name == "nt":
             self.assertEqual(calls, [])  # documented: POSIX-only (NTFS journals the entry)
             return
-        self.assertEqual(calls, [self.audit.parent.resolve()])  # once, on creation only
+        pst = os.stat(self.audit.parent)
+        self.assertEqual(calls, [(pst.st_dev, pst.st_ino)])  # once, on creation only
         self.audit.unlink()
 
-        def broken(_p: Path) -> None:
+        def broken(_fd: int) -> None:
             raise OSError(5, "injected parent fsync failure")
         fix = self._fix()
-        with patch.object(remediation_module, "_fsync_dir", broken):
+        with patch.object(remediation_module, "_fsync_dir_fd", broken):
             with self.assertRaises(RemediationDenied) as ctx:
                 self._gate().apply(fix, task_id="fix-29", assertion=self._assertion(fix, "fix-29"))
         self.assertEqual(ctx.exception.reason, "audit_log_parent_sync_failed")
@@ -781,6 +794,264 @@ class RemediationGateTests(unittest.TestCase):
             self.assertEqual([p.name for p in target.parent.iterdir()], ["notes.txt"])  # temp removed
             self.assertEqual(self._audit_kinds()[-1], ("remediation.write_failed", "OSError"))
         self.assertEqual(self._gate().interrupted_writes(), [])
+
+    # -- round 4: pinned audit-log directory, lost updates, post-replace errors,
+    #    multi-process L4 replay through apply() ------------------------------------
+    def test_32_audit_log_parent_replaced_by_ordinary_directory_or_log_replaced_is_refused(self) -> None:
+        fix = self._fix()
+        target = self.root / "app" / "notes.txt"
+        state = self.audit.parent
+        # (a) The parent directory is replaced by an ORDINARY directory of the same
+        #     name (realpath is unchanged, so a canonical-path check alone misses it).
+        self._gate_apply_with(self._fix(content="prime\n", path="app/prime.txt"), "fix-32p", "appr-32p-prime")
+        gate = self._gate()
+        state.rename(self.tmp / "state-original")
+        state.mkdir()
+        for call in (lambda: gate.apply(fix, task_id="fix-32a", assertion=self._assertion(fix, "fix-32a")),
+                     gate.interrupted_writes, gate._audit.records):
+            with self.assertRaises(RemediationDenied) as ctx:
+                call()
+            self.assertEqual(ctx.exception.reason, "audit_log_parent_replaced")
+        self.assertEqual(list(state.iterdir()), [])  # nothing written into the impostor
+        self.assertFalse(target.exists())
+        state.rmdir()
+        (self.tmp / "state-original").rename(state)
+        # (b) The log itself deleted after first use: refused, a fresh chain never restarts.
+        log = remediation_module._AuditLog(self.audit)
+        self.audit.unlink()
+        with self.assertRaises(RemediationDenied) as ctx:
+            log.append(kind="t.after_delete", task_id="t", payload={})
+        self.assertEqual(ctx.exception.reason, "audit_log_missing")
+        self.assertFalse(self.audit.exists())
+        # (c) The log replaced by another (valid, empty) regular file: refused.
+        log = remediation_module._AuditLog(self.audit)
+        log.append(kind="t.first", task_id="t", payload={})
+        replacement = self.tmp / "replacement.jsonl"
+        replacement.write_bytes(b"")
+        os.replace(replacement, self.audit)
+        with self.assertRaises(RemediationDenied) as ctx:
+            log.append(kind="t.second", task_id="t", payload={})
+        self.assertEqual(ctx.exception.reason, "audit_log_replaced")
+        self.assertEqual(self.audit.read_bytes(), b"")
+
+    def test_33_parent_directory_swap_during_an_append_cannot_redirect_the_log(self) -> None:
+        state = self.audit.parent
+        state.mkdir(parents=True, exist_ok=True)
+        log = remediation_module._AuditLog(self.audit)  # pins the directory identity
+        moved, events = self.tmp / "state-moved", []
+        real_open = remediation_module._AuditLog._open_file
+
+        def swap_then_open(self_log, pfd, *, create):  # type: ignore[no-untyped-def]
+            if not events:  # race window: AFTER the directory is pinned, BEFORE the log open
+                try:
+                    state.rename(moved)
+                    state.mkdir()
+                    events.append("swapped")
+                except PermissionError:
+                    events.append("rename_blocked")
+            return real_open(self_log, pfd, create=create)
+        with patch.object(remediation_module._AuditLog, "_open_file", swap_then_open):
+            log.append(kind="t.raced", task_id="t", payload={})
+        if os.name == "nt":
+            # The pinned handle (no FILE_SHARE_DELETE) makes the swap itself fail.
+            self.assertEqual(events, ["rename_blocked"])
+            self.assertEqual([r["kind"] for r in log.records()], ["t.raced"])
+            return
+        self.assertEqual(events, ["swapped"])
+        # The append landed in the pinned (original, now renamed) directory via its
+        # dir fd; the impostor directory at the old path got nothing.
+        self.assertEqual(list(state.iterdir()), [])
+        rows = (moved / self.audit.name).read_text(encoding="utf-8").splitlines()
+        self.assertEqual(len(rows), 1)
+        self.assertIn("t.raced", rows[0])
+        with self.assertRaises(RemediationDenied) as ctx:
+            log.append(kind="t.next", task_id="t", payload={})
+        self.assertEqual(ctx.exception.reason, "audit_log_parent_replaced")
+        self.assertEqual(list(state.iterdir()), [])
+
+    def test_34_approval_is_bound_to_the_reviewed_original_content(self) -> None:
+        target = self.root / "app" / "notes.txt"
+        target.write_text("reviewed v1\n", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            self._fix(expected="not-a-digest")
+        modes = (True, False) if remediation_module._DIR_FD_WRITES else (False,)
+        for dirfd in modes:
+            with self.subTest(dir_fd=dirfd), patch.object(remediation_module, "_DIR_FD_WRITES", dirfd):
+                stale = self._fix(content=f"fix-{dirfd}\n")  # approved against "reviewed v1"
+                target.write_text(f"concurrent edit {dirfd}\n", encoding="utf-8")
+                with self.assertRaises(RemediationDenied) as ctx:
+                    self._gate_apply_with(stale, f"fix-34a-{dirfd}", f"appr-34a-{int(dirfd)}-stale")
+                self.assertEqual(ctx.exception.reason, remediation_module.TARGET_CHANGED)
+                self.assertEqual(target.read_text(encoding="utf-8"), f"concurrent edit {dirfd}\n")
+                self.assertEqual(self._audit_kinds()[-1], ("remediation.write_failed", remediation_module.TARGET_CHANGED))
+                # A "create new file" approval (expected None) cannot overwrite an existing file.
+                create_only = self._fix(content="create\n", expected=None)
+                with self.assertRaises(RemediationDenied) as ctx:
+                    self._gate_apply_with(create_only, f"fix-34b-{dirfd}", f"appr-34b-{int(dirfd)}-create")
+                self.assertEqual(ctx.exception.reason, remediation_module.TARGET_CHANGED)
+                # Re-targeting a signed approval to other original content breaks the signature.
+                fresh = self._fix(content=f"ok-{dirfd}\n")
+                retargeted = dataclasses.replace(fresh, expected_original_sha256="0" * 64)
+                with self.assertRaises(RemediationDenied):
+                    self._gate().apply(retargeted, task_id=f"fix-34c-{dirfd}",
+                                       assertion=self._assertion(fresh, f"fix-34c-{dirfd}",
+                                                                 approval_id=f"appr-34c-{int(dirfd)}-retarget"))
+                self.assertEqual(target.read_text(encoding="utf-8"), f"concurrent edit {dirfd}\n")
+                # The approval matching the current content applies.
+                self._gate_apply_with(fresh, f"fix-34d-{dirfd}", f"appr-34d-{int(dirfd)}-fresh")
+                self.assertEqual(target.read_text(encoding="utf-8"), f"ok-{dirfd}\n")
+        self.assertEqual(self._gate().interrupted_writes(), [])
+
+    _CHILD = "\n".join([
+        "import json, sys, time",
+        "from pathlib import Path",
+        "sys.path.insert(0, sys.argv[1])",
+        "from celia_runtime import PermissionGateway, PermissionLevel",
+        "from security_intel import ProposedFix, remediation",
+        "from security_intel.remediation import RemediationDenied, RemediationGate",
+        "from security_intel.test_security_intel import _finding",
+        "spec = json.loads(sys.argv[2])",
+        "real_write_all = remediation._write_all",
+        "def slow_write_all(fd, data, what='remediation target'):",
+        "    if what == 'remediation target':",
+        "        time.sleep(0.4)  # widen the check -> replace window deterministically",
+        "    return real_write_all(fd, data, what)",
+        "remediation._write_all = slow_write_all",
+        "import celia_runtime.permissions as perms",
+        "real_os_write = perms.os.write",
+        "def slow_ledger_write(fd, data):",
+        "    if bytes(data[:3]) == b'v2|':",
+        "        time.sleep(0.4)  # widen the L4 ledger check -> append window too",
+        "    return real_os_write(fd, data)",
+        "if spec.get('slow_ledger'):",
+        "    perms.os.write = slow_ledger_write",
+        "gw = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=Path(spec['ledger']))",
+        "gate = RemediationGate(Path(spec['root']), gw, audit_log_path=Path(spec['audit']),",
+        "                       verification_public_key=spec['pub'])",
+        "finding = _finding(scanner='code_scan', rule_id='eval_or_exec', path='app/notes.txt', line=1,",
+        "                   title='eval', redacted_excerpt='')",
+        "fix = ProposedFix(finding=finding, path=spec['path'], new_content=spec['content'],",
+        "                  diff_summary='replace line', expected_original_sha256=spec['expected'])",
+        "go = Path(spec['go'])",
+        "while not go.exists():",
+        "    time.sleep(0.002)",
+        "try:",
+        "    gate.apply(fix, task_id=spec['task'], assertion=spec['assertion'])",
+        "    print('APPLIED')",
+        "except RemediationDenied as exc:",
+        "    print('DENIED:' + exc.reason)",
+    ])
+
+    def _race(self, specs: list[dict[str, object]], go_name: str) -> list[str]:
+        go = self.tmp / go_name
+        env = dict(os.environ)
+        env.pop("PYTHONPATH", None)
+        env.pop("PA_APPROVAL_SIGNING_PUBKEY", None)
+        base = {"ledger": str(self.ledger), "root": str(self.root), "audit": str(self.audit),
+                "pub": self.pub_hex, "go": str(go)}
+        procs = [subprocess.Popen([sys.executable, "-c", self._CHILD, str(REPO_ROOT), json.dumps({**base, **spec})],
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env,
+                                  encoding="utf-8", errors="replace")
+                 for spec in specs]
+        time.sleep(2.0 if os.name == "nt" else 1.0)  # every child imported and polling
+        go.write_text("go", encoding="utf-8")
+        outs = [p.communicate(timeout=300) for p in procs]
+        self.assertEqual([p.returncode for p in procs], [0] * len(procs), msg=outs)
+        return [o[0].strip() for o in outs]
+
+    def test_35_concurrent_processes_writing_one_target_cannot_lose_an_update(self) -> None:
+        target = self.root / "app" / "notes.txt"
+        target.write_text("reviewed original\n", encoding="utf-8")
+        self._gate_apply_with(self._fix(content="prime\n", path="app/prime.txt"), "fix-35p", "appr-35p-prime")
+        specs = []
+        for n in range(2):
+            fix = self._fix(content=f"update from writer {n}\n")  # both reviewed the same original
+            specs.append({"path": fix.path, "content": fix.new_content, "expected": fix.expected_original_sha256,
+                          "task": f"fix-35-{n}",
+                          "assertion": self._assertion(fix, f"fix-35-{n}", approval_id=f"appr-35-{n}-race")})
+        results = self._race(specs, "go-35")
+        self.assertEqual(sorted(results), ["APPLIED", "DENIED:" + remediation_module.TARGET_CHANGED], results)
+        winner = results.index("APPLIED")
+        self.assertEqual(target.read_text(encoding="utf-8"), f"update from writer {winner}\n")
+        kinds = self._audit_kinds()[-4:]  # serialised: intent, applied, intent, write_failed
+        self.assertEqual([k for k, _ in kinds], ["remediation.write_intent", "remediation.applied",
+                                                 "remediation.write_intent", "remediation.write_failed"])
+        self.assertEqual(kinds[-1][1], remediation_module.TARGET_CHANGED)
+        self.assertEqual(self._gate().interrupted_writes(), [])
+        self.assertEqual([p.name for p in target.parent.iterdir() if p.name.startswith(".")], [])
+
+    def test_36_concurrent_processes_with_one_signed_approval_write_exactly_once(self) -> None:
+        target = self.root / "app" / "notes.txt"
+        self._gate_apply_with(self._fix(content="prime\n", path="app/prime.txt"), "fix-36p", "appr-36p-prime")
+        fix = self._fix(content="single-use\n")
+        assertion = self._assertion(fix, "fix-36", approval_id="appr-36-shared")  # same id + signature
+        spec = {"path": fix.path, "content": fix.new_content, "expected": fix.expected_original_sha256,
+                "task": "fix-36", "assertion": assertion, "slow_ledger": True}
+        results = self._race([spec, spec, spec], "go-36")
+        self.assertEqual(sorted(results), ["APPLIED", "DENIED:approval_already_consumed",
+                                           "DENIED:approval_already_consumed"], results)
+        self.assertEqual(target.read_text(encoding="utf-8"), "single-use\n")
+        kinds = [k for k, _ in self._audit_kinds()]
+        self.assertEqual(kinds.count("remediation.write_intent"), 2)  # prime + the single winner
+        self.assertEqual(kinds.count("remediation.applied"), 2)
+        # Restart: the ledger chain is valid and the approval stays consumed.
+        gw = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=self.ledger)
+        status = gw.replay_ledger_status()
+        self.assertTrue(status["integrity_ok"], status)
+        self.assertEqual(status["consumed_entries_loaded"], 2)
+        with self.assertRaises(RemediationDenied) as ctx:
+            self._gate().apply(fix, task_id="fix-36", assertion=assertion)
+        self.assertEqual(ctx.exception.reason, "approval_already_consumed")
+        self.assertEqual(self._gate().interrupted_writes(), [])
+
+    def test_37_every_exception_after_replace_is_durability_uncertain(self) -> None:
+        self._gate_apply_with(self._fix(content="prime\n", path="app/prime.txt"), "fix-37p", "appr-37p-prime")
+        if os.name == "nt":
+            real = remediation_module._replace_durable_windows
+
+            def moved_then_raised(src: Path, dst: Path) -> None:
+                real(src, dst)
+                raise RuntimeError("injected post-move failure")
+            with patch.object(remediation_module, "_replace_durable_windows", moved_then_raised):
+                self._assert_uncertain(self._fix(content="nt\n"), "fix-37nt", "appr-37nt-move",
+                                       "write_through_move_reported_failure:RuntimeError")
+            return
+        real_replace = os.replace
+
+        def replaced_then_raised(*args, **kwargs):  # type: ignore[no-untyped-def]
+            real_replace(*args, **kwargs)
+            raise OSError(5, "injected EIO after rename")
+        for dirfd in (True, False):
+            with self.subTest(case="rename reported failure", dir_fd=dirfd), \
+                    patch.object(remediation_module, "_DIR_FD_WRITES", dirfd), \
+                    patch.object(remediation_module.os, "replace", replaced_then_raised):
+                self._assert_uncertain(self._fix(content=f"r-{dirfd}\n"), f"fix-37a-{dirfd}",
+                                       f"appr-37a-{int(dirfd)}-rename", "replace_reported_failure_after_move:OSError")
+        # os.close(dfd) failing after the replace (dir-fd path).
+        real_close, fired = os.close, []
+        new_content = b"close-fails\n"
+
+        def close_fails_once(fd: int) -> None:
+            target = self.root / "app" / "notes.txt"
+            if not fired and stat.S_ISDIR(os.fstat(fd).st_mode) and target.exists() \
+                    and target.read_bytes() == new_content:
+                fired.append(fd)
+                real_close(fd)
+                raise OSError(9, "injected close failure")
+            real_close(fd)
+        with self.subTest(case="close after replace"), patch.object(remediation_module, "_DIR_FD_WRITES", True), \
+                patch.object(remediation_module.os, "close", close_fails_once):
+            self._assert_uncertain(self._fix(content=new_content.decode()), "fix-37b", "appr-37b-close",
+                                   "error_after_replace:OSError")
+        self.assertEqual(len(fired), 1)
+        # A non-OSError after the replace (portable path) is uncertain too, not write_failed.
+        def boom(_p: Path) -> None:
+            raise RuntimeError("injected non-OSError after replace")
+        with self.subTest(case="non-OSError after replace"), patch.object(remediation_module, "_DIR_FD_WRITES", False), \
+                patch.object(remediation_module, "_fsync_dir", boom):
+            self._assert_uncertain(self._fix(content="rt\n"), "fix-37c", "appr-37c-runtime",
+                                   "error_after_replace:RuntimeError")
+        self.assertNotIn("remediation.write_failed", [k for k, _ in self._audit_kinds()])
 
 
 class DashboardTests(unittest.TestCase):

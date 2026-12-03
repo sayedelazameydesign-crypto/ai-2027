@@ -11,8 +11,8 @@
 #
 # The `windows-unit` job runs the same hermetic unit suite on windows-latest so
 # the Windows-only remediation code paths (mkstemp + identity re-checks,
-# MoveFileExW write-through, msvcrt audit-log lock, real NTFS symlinks/hard
-# links) are exercised on Windows itself, not simulated on Linux. Symlink tests
+# MoveFileExW write-through, msvcrt audit-log and L4-ledger locks, pinned
+# directory handles, real NTFS symlinks/hard links) are exercised on Windows itself, not simulated on Linux. Symlink tests
 # are REQUIRED there (SECINTEL_REQUIRE_SYMLINKS=1): a skip fails the job.
 
 name: Security Intelligence P0 Scanner
@@ -24,6 +24,7 @@ on:
       - "security_intel/**"
       - "scripts/secret_scan.py"
       - "celia_runtime/permissions.py"
+      - "celia_runtime/filelock.py"
       - "src/executors/**"
       - "kernel-2027/**"
       - ".github/workflows/security-intel.yml"
@@ -33,6 +34,7 @@ on:
       - "security_intel/**"
       - "scripts/secret_scan.py"
       - "celia_runtime/permissions.py"
+      - "celia_runtime/filelock.py"
       - "src/executors/**"
       - "kernel-2027/**"
       - ".github/workflows/security-intel.yml"

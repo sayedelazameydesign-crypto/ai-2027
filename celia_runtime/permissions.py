@@ -40,14 +40,19 @@ Trust-boundary invariants enforced here:
     (``replay_ledger_path=None, durable_required=False``) — the gateway refuses
     to construct silently unprotected.
 
-Known limitation (documented, preserved): the consume lock is an in-process
-``threading.Lock``. CELIA runtime is single-process; two processes sharing one
-ledger are NOT coordinated. Cross-process appends are, however, detected — the
-size check before every append and the hash chain on every load both fail
-closed when the file changed outside this process. Tail truncation exactly at a
-record boundary by an attacker with write access to the ledger file cannot be
-detected without an external anchor; the ledger therefore lives in the user's
-0700-scoped state directory with 0600 permissions.
+Multi-process coordination: every L4 consume runs read-validate-append on the
+ledger under an exclusive inter-process file lock (:mod:`celia_runtime.filelock`
+— ``flock`` on POSIX, a ``msvcrt`` byte-range lock on Windows) plus an
+in-process ``threading.Lock``. Under that lock the WHOLE ledger is re-read and
+re-validated, so records appended by another process are adopted (a key one
+process consumed is a replay for every other process), and the history this
+gateway already validated must still be a prefix of the file — a rewrite that
+drops or edits an earlier record (e.g. to re-enable a consumed approval) fails
+closed. The lock is advisory on POSIX: it coordinates every gateway; a process
+that writes the file directly is detected by the hash chain, not prevented.
+Tail truncation exactly at a record boundary before a gateway has loaded the
+ledger cannot be detected without an external anchor; the ledger therefore
+lives in the user's 0700-scoped state directory with 0600 permissions.
 """
 
 from __future__ import annotations
@@ -62,6 +67,7 @@ from pathlib import Path
 from typing import Any
 
 from . import _kernel_path as _bootstrap_kernel  # noqa: F401
+from .filelock import lock_fd, read_all, unlock_fd
 from kernel2027 import (
     ApprovalDecision,
     ApprovalRequest,
@@ -163,6 +169,52 @@ def _ledger_record(key: str, prev_hash: str) -> tuple[str, bytes]:
     record_hash = _ledger_record_hash(key, prev_hash)
     line = f"{_LEDGER_VERSION}|{key}|{prev_hash}|{record_hash}\n"
     return record_hash, line.encode("utf-8")
+
+
+_O_BINARY = getattr(os, "O_BINARY", 0)
+_O_CLOEXEC = getattr(os, "O_CLOEXEC", 0)
+
+
+class _LedgerInvalid(Exception):
+    """The on-disk ledger failed validation; ``reason`` is short and content-free."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+def _parse_ledger(raw: bytes) -> tuple[set[str], str, dict[int, str]]:
+    """Validate a whole ledger; return ``(keys, head_hash, {end_offset: hash})``."""
+    bounds: dict[int, str] = {0: _LEDGER_GENESIS}
+    if not raw:
+        return set(), _LEDGER_GENESIS, bounds
+    if not raw.endswith(b"\n"):
+        raise _LedgerInvalid("ledger has an incomplete (truncated) final record")
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        raise _LedgerInvalid("ledger is not valid UTF-8") from None
+    prev = _LEDGER_GENESIS
+    keys: set[str] = set()
+    offset = 0
+    for index, line in enumerate(text[:-1].split("\n"), start=1):
+        parts = line.split("|")
+        if len(parts) != 4 or parts[0] != _LEDGER_VERSION:
+            raise _LedgerInvalid(f"ledger record {index} is malformed")
+        _, key, rec_prev, rec_hash = parts
+        if not _LEDGER_KEY_RE.match(key) or not _is_sha256_hex(rec_hash):
+            raise _LedgerInvalid(f"ledger record {index} is malformed")
+        if rec_prev != prev:
+            raise _LedgerInvalid(f"ledger hash chain broken at record {index}")
+        if not hmac.compare_digest(rec_hash, _ledger_record_hash(key, rec_prev)):
+            raise _LedgerInvalid(f"ledger record {index} failed its integrity hash")
+        if key in keys:
+            raise _LedgerInvalid(f"ledger record {index} duplicates a consumed key")
+        keys.add(key)
+        prev = rec_hash
+        offset += len(line.encode("utf-8")) + 1
+        bounds[offset] = rec_hash
+    return keys, prev, bounds
 
 
 @dataclass(frozen=True)
@@ -273,123 +325,135 @@ class PermissionGateway:
         if self._replay_path is not None:
             self._load_replay_ledger()
 
-    # -- durable, crash-consistent single-use (L4) replay ledger ---------------
+    # -- durable, crash-consistent, multi-process single-use (L4) ledger -------
     def _load_replay_ledger(self) -> None:
-        """Load and VALIDATE previously consumed effect keys.
+        """Load and VALIDATE previously consumed effect keys (under the file lock).
 
         Every record must be newline-terminated, parse as
         ``v2|key|prev_sha256|record_sha256`` and continue the hash chain. A
         truncated final record (no trailing newline), a malformed or edited
         line, a reordered/deleted middle record, invalid UTF-8 or an unreadable
         file all mark the ledger UNVALIDATED, which disables Level 4 for this
-        gateway (fail-closed). Nothing from an invalid ledger is trusted.
+        gateway (fail-closed). Nothing from an invalid ledger is trusted. The
+        read happens under the inter-process lock, so a concurrent writer's
+        in-flight record is never mistaken for a truncated one.
         """
         assert self._replay_path is not None
         try:
-            if not self._replay_path.exists():
-                return
-            raw = self._replay_path.read_bytes()
+            fd = os.open(self._replay_path, os.O_RDONLY | _O_BINARY | _O_CLOEXEC)
+        except FileNotFoundError:
+            return
         except OSError as exc:
             self._ledger_error = f"ledger unreadable ({type(exc).__name__})"
             return
-        if not raw:
-            return
-        if not raw.endswith(b"\n"):
-            self._ledger_error = "ledger has an incomplete (truncated) final record"
-            return
         try:
-            text = raw.decode("utf-8")
-        except UnicodeDecodeError:
-            self._ledger_error = "ledger is not valid UTF-8"
+            lock_fd(fd)
+            try:
+                raw = read_all(fd)
+            finally:
+                unlock_fd(fd)
+        except OSError as exc:  # includes TimeoutError
+            self._ledger_error = f"ledger unreadable ({type(exc).__name__})"
             return
-        prev = _LEDGER_GENESIS
-        keys: set[str] = set()
-        for index, line in enumerate(text[:-1].split("\n"), start=1):
-            parts = line.split("|")
-            if len(parts) != 4 or parts[0] != _LEDGER_VERSION:
-                self._ledger_error = f"ledger record {index} is malformed"
-                return
-            _, key, rec_prev, rec_hash = parts
-            if not _LEDGER_KEY_RE.match(key) or not _is_sha256_hex(rec_hash):
-                self._ledger_error = f"ledger record {index} is malformed"
-                return
-            if rec_prev != prev:
-                self._ledger_error = f"ledger hash chain broken at record {index}"
-                return
-            if not hmac.compare_digest(rec_hash, _ledger_record_hash(key, rec_prev)):
-                self._ledger_error = f"ledger record {index} failed its integrity hash"
-                return
-            if key in keys:
-                self._ledger_error = f"ledger record {index} duplicates a consumed key"
-                return
-            keys.add(key)
-            prev = rec_hash
+        finally:
+            os.close(fd)
+        try:
+            keys, head, _bounds = _parse_ledger(raw)
+        except _LedgerInvalid as exc:
+            self._ledger_error = exc.reason
+            return
         self._consumed_effect_keys = keys
-        self._ledger_head = prev
+        self._ledger_head = head
         self._ledger_size = len(raw)
 
-    def _durable_append(self, data: bytes) -> None:
-        """Append ``data`` as one durable record or raise ``OSError``.
+    def _harden_ledger_fd(self, fd: int) -> None:
+        if os.name == "posix":
+            # POSIX: permission bits are the real access model, so a
+            # pre-existing loose ledger is hardened in place and hardening
+            # failures raise (never silently ignored).
+            mode = os.fstat(fd).st_mode
+            if mode & 0o077:
+                os.fchmod(fd, 0o600)
+                mode = os.fstat(fd).st_mode
+            if mode & 0o077:
+                raise PermissionError(
+                    "replay ledger is group/other accessible and could not be hardened to 0600"
+                )
+        # Windows: the emulated POSIX bits do not reflect the NTFS ACL access
+        # model, so bit-level hardening is not enforced here; the ledger lives
+        # under the user's profile-scoped state directory (documented).
 
-        Order matters: permissions are hardened BEFORE any byte is written,
-        the expected file size is checked so out-of-process modification is
-        detected, short writes are retried until the full record is on disk,
-        the file is fsync'd, and on first creation the parent directory is
-        fsync'd (POSIX) so the directory entry itself is durable.
+    def _locked_consume(self, key: str) -> str:
+        """Atomically (across processes) check ``key`` and append it if unseen.
+
+        Under the exclusive file lock: re-read and re-validate the WHOLE
+        ledger, require the previously validated history to be an unchanged
+        prefix, adopt records appended by other processes, and only then
+        append ``key`` (full write + fsync; parent fsync on creation). Raises
+        ``OSError`` / ``_LedgerInvalid``; the caller fails closed.
         """
         assert self._replay_path is not None
         path = self._replay_path
         path.parent.mkdir(parents=True, exist_ok=True)
-        created = not path.exists()
         # O_CREAT with 0o600: the restrictive mode applies at creation.
         # O_BINARY (Windows only; 0 elsewhere): without it the CRT opens in text
-        # mode and rewrites "\n" as "\r\n", which would corrupt the exact
-        # record bytes the hash chain and the size check depend on.
-        flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND | getattr(os, "O_BINARY", 0)
-        fd = os.open(path, flags, 0o600)
+        # mode and rewrites "\n" as "\r\n", corrupting the exact record bytes
+        # the hash chain depends on.
+        flags = os.O_RDWR | os.O_APPEND | _O_BINARY | _O_CLOEXEC
+        created = False
         try:
-            if os.name == "posix":
-                # POSIX: permission bits are the real access model, so a
-                # pre-existing loose ledger is hardened in place and hardening
-                # failures raise (never silently ignored).
-                mode = os.fstat(fd).st_mode
-                if mode & 0o077:
-                    os.fchmod(fd, 0o600)
-                    mode = os.fstat(fd).st_mode
-                if mode & 0o077:
-                    raise PermissionError(
-                        "replay ledger is group/other accessible and could not be hardened to 0600"
-                    )
-            # Windows: the emulated POSIX bits do not reflect the NTFS ACL
-            # access model, so bit-level hardening is not enforced here; the
-            # ledger lives under the user's profile-scoped state directory
-            # (documented limitation).
-            if os.fstat(fd).st_size != self._ledger_size:
-                raise OSError("replay ledger changed outside this gateway since it was validated")
-            view = memoryview(data)
-            while view:
-                written = os.write(fd, view)
-                if written <= 0:
-                    raise OSError("short write to replay ledger")
-                view = view[written:]
-            os.fsync(fd)
+            fd = os.open(path, flags | os.O_CREAT | os.O_EXCL, 0o600)
+            created = True
+        except FileExistsError:
+            fd = os.open(path, flags)
+        try:
+            self._harden_ledger_fd(fd)
+            lock_fd(fd)
+            try:
+                raw = read_all(fd)
+                keys, head, bounds = _parse_ledger(raw)
+                if self._ledger_size and bounds.get(self._ledger_size) != self._ledger_head:
+                    raise _LedgerInvalid("ledger history was rewritten since this gateway validated it")
+                # Adopt records consumed by other processes (history preserved).
+                self._consumed_effect_keys = keys
+                self._ledger_head = head
+                self._ledger_size = len(raw)
+                if key in keys:
+                    return CONSUME_REPLAY
+                record_hash, data = _ledger_record(key, head)
+                view = memoryview(data)
+                while view:
+                    written = os.write(fd, view)
+                    if written <= 0:
+                        raise OSError("short write to replay ledger")
+                    view = view[written:]
+                os.fsync(fd)
+                if created and os.name == "posix":
+                    dir_fd = os.open(path.parent, os.O_RDONLY)
+                    try:
+                        os.fsync(dir_fd)
+                    finally:
+                        os.close(dir_fd)
+                # Only now — after full write + fsync — is the key consumed.
+                self._consumed_effect_keys.add(key)
+                self._ledger_head = record_hash
+                self._ledger_size += len(data)
+                return CONSUME_OK
+            finally:
+                unlock_fd(fd)
         finally:
             os.close(fd)
-        if created and os.name == "posix":
-            dir_fd = os.open(path.parent, os.O_RDONLY)
-            try:
-                os.fsync(dir_fd)
-            finally:
-                os.close(dir_fd)
 
     def _consume_effect_key(self, key: str) -> str:
         """Mark ``key`` consumed. Returns one of the ``CONSUME_*`` outcomes.
 
         The key enters the in-memory consumed set only after the durable
-        append (full write + fsync) has succeeded. Any append failure marks
-        the ledger unavailable for the rest of this process — the on-disk
-        file may now hold a partial record, which the next load detects — so
-        no consumption ever exists only in memory.
+        append (full write + fsync) has succeeded under the inter-process
+        lock. Any append failure or invalid ledger marks the ledger
+        unavailable for the rest of this process — the on-disk file may now
+        hold a partial record, which the next load detects — so no
+        consumption ever exists only in memory. A lock timeout fails closed
+        for that call only.
         """
         with self._lock:
             if self._ledger_error is not None:
@@ -402,16 +466,16 @@ class PermissionGateway:
                 return CONSUME_OK
             if not _LEDGER_KEY_RE.match(key):
                 return CONSUME_LEDGER_UNAVAILABLE
-            record_hash, data = _ledger_record(key, self._ledger_head)
             try:
-                self._durable_append(data)
+                return self._locked_consume(key)
+            except TimeoutError:
+                return CONSUME_LEDGER_UNAVAILABLE
+            except _LedgerInvalid as exc:
+                self._ledger_error = exc.reason
+                return CONSUME_LEDGER_UNAVAILABLE
             except OSError as exc:  # includes PermissionError
                 self._ledger_error = f"ledger append failed ({type(exc).__name__})"
                 return CONSUME_LEDGER_UNAVAILABLE
-            self._consumed_effect_keys.add(key)
-            self._ledger_head = record_hash
-            self._ledger_size += len(data)
-            return CONSUME_OK
 
     def consume_single_use(self, *, namespace: str, operation: str, scope: dict[str, Any]) -> str:
         """Consume a single-use effect key in THIS gateway's durable ledger.

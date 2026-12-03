@@ -26,6 +26,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 import threading
 from typing import Any
 import unittest
@@ -1137,16 +1138,104 @@ class L4LedgerCrashConsistencyTests(unittest.TestCase):
             # Intact ledger still validates.
             self.assertTrue(self._gateway(ledger, self._step("s_new")).replay_ledger_status()["integrity_ok"])
 
-    def test_08_external_modification_after_load_fails_closed(self) -> None:
+    def test_08_other_process_appends_are_adopted_but_rewrites_and_garbage_fail_closed(self) -> None:
+        from celia_runtime.permissions import _LEDGER_GENESIS, _ledger_record
+
         with tempfile.TemporaryDirectory(prefix="celia-l4-ext-") as tmp:
             ledger = Path(tmp) / "ledger.log"
-            step = self._step()
+            step, other = self._step(), self._step("s_other")
             gw = self._gateway(ledger, step)
-            # Another writer (e.g. a second process) appends after validation.
-            other = self._step("s_other")
+            # Another gateway (e.g. a second process) consumes a key after gw loaded.
             self.assertTrue(self._gateway(ledger, other, nonce="nonce-ext-0001").evaluate(task_id="t1", step=other).approved)
-            self._assert_unavailable(gw.evaluate(task_id="t1", step=step))
-            self.assertEqual(len(ledger.read_bytes().splitlines()), 1)
+            # gw adopts that record under the lock instead of failing closed...
+            self.assertTrue(gw.evaluate(task_id="t1", step=step).approved)
+            self.assertEqual(gw.replay_ledger_status()["consumed_entries_loaded"], 2)
+            # ...so the other process's approval is a replay for gw as well.
+            gw.register_privileged_grant(PrivilegedGrant(
+                task_id="t1", step_id=other.step_id, environment=other.environment, operation=other.operation,
+                approver="sayed", reason="cross-process replay probe", nonce="nonce-ext-0001",
+                request_digest=compute_request_digest("t1", other)))
+            replay = gw.evaluate(task_id="t1", step=other)
+            self.assertFalse(replay.approved)
+            self.assertIn("replay blocked", replay.note)
+            lines = ledger.read_bytes().splitlines(keepends=True)
+            self.assertEqual(len(lines), 2)
+            # History rewrite: a VALID chain that drops gw's consumed key (would
+            # re-enable that approval) must fail closed, not be adopted.
+            first_key = lines[0].split(b"|")[1].decode()
+            _h, rebuilt = _ledger_record(first_key, _LEDGER_GENESIS)
+            ledger.write_bytes(rebuilt)
+            third = self._step("s_third")
+            gw.register_privileged_grant(PrivilegedGrant(
+                task_id="t1", step_id=third.step_id, environment=third.environment, operation=third.operation,
+                approver="sayed", reason="rewrite probe", nonce="nonce-ext-0003",
+                request_digest=compute_request_digest("t1", third)))
+            self._assert_unavailable(gw.evaluate(task_id="t1", step=third))
+            self.assertFalse(gw.replay_ledger_status()["integrity_ok"])
+            # Garbage appended by another writer also fails closed.
+            g2 = self._gateway(ledger, self._step("s_fourth"), nonce="nonce-ext-0004")
+            with ledger.open("ab") as fh:
+                fh.write(b"not-a-record\n")
+            self._assert_unavailable(g2.evaluate(task_id="t1", step=self._step("s_fourth")))
+
+    def test_10_concurrent_processes_consume_one_approval_exactly_once(self) -> None:
+        """Independent processes, same approval, released together: exactly one wins."""
+        with tempfile.TemporaryDirectory(prefix="celia-l4-mp-") as tmp:
+            tmp_dir = Path(tmp)
+            ledger = tmp_dir / "ledger.log"
+            child = tmp_dir / "consume_child.py"
+            child.write_text(
+                "\n".join([
+                    "import os, sys, time",
+                    "from pathlib import Path",
+                    "sys.path.insert(0, sys.argv[2])",
+                    "from celia_runtime import (EnvironmentKind, PermissionGateway, PermissionLevel,",
+                    "    PrivilegedGrant, TaskStep, compute_request_digest)",
+                    "import celia_runtime.permissions as perms",
+                    "step_id, nonce, go = sys.argv[3], sys.argv[4], Path(sys.argv[5])",
+                    "step = TaskStep(step_id, EnvironmentKind.LINUX, 'install_pkg',",
+                    "    required_level=PermissionLevel.PRIVILEGED_OPS, params={'package': 'x'})",
+                    "gw = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=Path(sys.argv[1]))",
+                    "gw.register_privileged_grant(PrivilegedGrant(task_id='t1', step_id=step_id,",
+                    "    environment=step.environment, operation=step.operation, approver='sayed',",
+                    "    reason='multi-process replay probe', nonce=nonce,",
+                    "    request_digest=compute_request_digest('t1', step)))",
+                    "real_write = os.write",
+                    "def slow_write(fd, data):",
+                    "    if bytes(data[:3]) == b'v2|':",
+                    "        time.sleep(0.4)  # widen the check->append window deterministically",
+                    "    return real_write(fd, data)",
+                    "perms.os.write = slow_write",
+                    "while not go.exists():",
+                    "    time.sleep(0.002)",
+                    "print('APPROVED' if gw.evaluate(task_id='t1', step=step).approved else 'DENIED')",
+                ]),
+                encoding="utf-8",
+            )
+            env = dict(os.environ)
+            env.pop("PYTHONPATH", None)
+            rounds = [("s_mp0", "nonce-mp-0000", 2), ("s_mp1", "nonce-mp-0001", 2), ("s_mp2", "nonce-mp-0002", 4)]
+            for step_id, nonce, n in rounds:
+                go = tmp_dir / f"go-{step_id}"
+                procs = [
+                    subprocess.Popen(
+                        [sys.executable, str(child), str(ledger), str(REPO_ROOT), step_id, nonce, str(go)],
+                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8", errors="replace", env=env,
+                    )
+                    for _ in range(n)
+                ]
+                time.sleep(1.5 if os.name == "nt" else 0.6)  # all children past import, polling
+                go.write_text("go", encoding="utf-8")
+                outs = [p.communicate(timeout=180) for p in procs]
+                self.assertEqual([p.returncode for p in procs], [0] * n, msg=outs)
+                verdicts = sorted(o[0].strip() for o in outs)
+                self.assertEqual(verdicts, ["APPROVED"] + ["DENIED"] * (n - 1), msg=(step_id, outs))
+            # Restart: one valid chain, exactly one consumed key per approval.
+            restarted = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=ledger)
+            status = restarted.replay_ledger_status()
+            self.assertTrue(status["integrity_ok"])
+            self.assertEqual(status["consumed_entries_loaded"], len(rounds))
+            self.assertEqual(len(ledger.read_bytes().splitlines()), len(rounds))
 
     def test_09_unknown_operations_fail_closed(self) -> None:
         with tempfile.TemporaryDirectory(prefix="celia-unknown-op-") as tmp:
