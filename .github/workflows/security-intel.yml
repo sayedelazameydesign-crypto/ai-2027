@@ -1,0 +1,231 @@
+# AI-2027 Security Intelligence P0 scanner — additive, read-only, $0.
+#
+# Runs the zero-dependency security_intel package (which delegates secret
+# scanning to the existing scripts/secret_scan.py engine) on every PR touching
+# it, runs its hermetic unit suite, guards the generated artifacts with the same
+# secret engine, and only then uploads the findings bundle as an artifact.
+# All findings are heuristic CANDIDATES, not verified vulnerabilities. This
+# workflow is additive: it does not modify any existing workflow, so it cannot
+# break existing checks. It never publishes findings content beyond the
+# masked/redacted form and never runs anything networked or paid.
+#
+# The `windows-unit` job runs the same hermetic unit suite on windows-latest so
+# the Windows-only remediation code paths (mkstemp + identity re-checks,
+# MoveFileExW write-through, msvcrt audit-log and L4-ledger locks, pinned
+# directory handles, real NTFS symlinks/hard links) are exercised on Windows itself, not simulated on Linux. Symlink tests
+# are REQUIRED there (SECINTEL_REQUIRE_SYMLINKS=1): a skip fails the job.
+
+name: Security Intelligence P0 Scanner
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "security_intel/**"
+      - "scripts/secret_scan.py"
+      - "celia_runtime/permissions.py"
+      - "celia_runtime/filelock.py"
+      - "src/executors/**"
+      - "kernel-2027/**"
+      - ".github/workflows/security-intel.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "security_intel/**"
+      - "scripts/secret_scan.py"
+      - "celia_runtime/permissions.py"
+      - "celia_runtime/filelock.py"
+      - "src/executors/**"
+      - "kernel-2027/**"
+      - ".github/workflows/security-intel.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-intel-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  p0-scan:
+    name: P0 heuristic scan + unit suite (ubuntu-latest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6
+        with:
+          python-version: "3.11"
+
+      - name: Compile security_intel package
+        run: python -m compileall -q security_intel
+
+      - name: Hermetic Security Intelligence unit suite
+        env:
+          SECINTEL_REQUIRE_SYMLINKS: "1"
+        run: python3 security_intel/test_security_intel.py -v
+
+      - name: Run P0 read-only scan and seal the bundle digest
+        run: |
+          python3 -m security_intel scan --root . \
+            --out security-intel-p0-bundle.json \
+            --dashboard security-intel-dashboard.html
+          python3 - <<'PY'
+          import hashlib, json
+          payload = json.load(open("security-intel-p0-bundle.json", encoding="utf-8"))
+          raw = open("security-intel-p0-bundle.json", "rb").read()
+          print(json.dumps({
+              "bundle_sha256_in_payload": payload["bundle_sha256"],
+              "file_sha256": hashlib.sha256(raw).hexdigest(),
+              "count_by_status": payload["count_by_status"],
+              "cost_usd": 0,
+              "network": False,
+          }, indent=2))
+          # Belt-and-braces artifact-level checks (the model already forbids these):
+          #  * a non-CANDIDATE finding must carry a structured verification record;
+          #  * a CANDIDATE must carry none (no auto-rejections);
+          #  * dangerous-construct findings carry no source excerpt at all.
+          for f in payload["findings"]:
+              if f["status"] == "CANDIDATE":
+                  assert f.get("verification") is None, f["finding_id"]
+              else:
+                  v = f.get("verification") or {}
+                  assert v.get("kind") and v.get("reference"), f["finding_id"]
+              if f["scanner"] == "code_scan":
+                  assert f["redacted_excerpt"] == "", f["finding_id"]
+          assert payload["scan_context"]["auto_rejections_applied"] == 0
+          # Surface the exact counts + digests as a check-run annotation so they
+          # are verifiable from the GitHub API without downloading the artifact.
+          total = sum(payload["count_by_status"].values())
+          print(
+              "::notice title=Security Intelligence bundle::"
+              f"total={total} count_by_status={json.dumps(payload['count_by_status'], sort_keys=True)} "
+              f"known_fixture_candidates={payload['known_fixture_candidates']} "
+              f"bundle_sha256={payload['bundle_sha256']} "
+              f"file_sha256={hashlib.sha256(raw).hexdigest()}"
+          )
+          PY
+
+      - name: Guard artifacts against secret-shaped content before upload
+        run: |
+          python3 -m security_intel guard-artifacts \
+            security-intel-p0-bundle.json security-intel-dashboard.html
+
+      - name: Upload P0 findings bundle (masked only)
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6
+        with:
+          name: security-intel-p0-${{ github.sha }}
+          path: |
+            security-intel-p0-bundle.json
+            security-intel-dashboard.html
+          if-no-files-found: error
+
+  windows-unit:
+    name: Unit suite incl. remediation write paths (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6
+        with:
+          python-version: "3.11"
+
+      # Same approach as celia-runtime.yml: materialize only the needed subtrees
+      # from the exact commit, SHA-1 verified, byte-exact (no CRLF conversion).
+      - name: Materialize verified Security Intelligence files without full checkout
+        shell: python
+        env:
+          GIT_TERMINAL_PROMPT: "0"
+        run: |
+          import hashlib
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+          from tempfile import TemporaryDirectory
+
+          revision = os.environ["GITHUB_SHA"]
+          url = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}.git"
+          workspace = Path(os.environ["GITHUB_WORKSPACE"])
+          subtrees = (
+              "security_intel",
+              "celia_runtime",
+              "kernel-2027",
+              "src/executors",
+              "scripts/secret_scan.py",
+              "scripts/test_setup_windows_environment.Tests.ps1",
+          )
+          entry_pattern = re.compile(
+              rb"100(?:644|755) blob ([0-9a-f]{40})\t"
+              rb"((?:security_intel|celia_runtime|kernel-2027|src|scripts)/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*)"
+          )
+          with TemporaryDirectory(dir=os.environ["RUNNER_TEMP"]) as store:
+              def git(*args):
+                  return subprocess.check_output(["git", "-C", store, *args], stdin=subprocess.DEVNULL)
+
+              stage = "Initialize bare object store"
+              try:
+                  git("init", "--bare", "--quiet")
+                  stage = "Fetch exact workflow commit"
+                  git("-c", "credential.helper=", "fetch", "--quiet", "--no-tags", "--depth=1", url, revision)
+                  stage = "Verify commit SHA"
+                  fetched = git("rev-parse", "--verify", "FETCH_HEAD^{commit}").strip().decode("ascii")
+                  if fetched != revision:
+                      raise ValueError("Fetched commit differs from GITHUB_SHA")
+                  stage = "Materialize and SHA-1 verify blobs"
+                  entries = git("ls-tree", "-r", revision, "--", *subtrees).splitlines()
+                  if not entries:
+                      raise ValueError("Empty tree")
+                  for entry in entries:
+                      match = entry_pattern.fullmatch(entry)
+                      if match is None:
+                          raise ValueError(f"Unexpected tree entry: {entry!r}")
+                      blob_id, relative_path = (part.decode("ascii") for part in match.groups())
+                      data = git("cat-file", "blob", blob_id)
+                      output = workspace / relative_path
+                      output.parent.mkdir(parents=True, exist_ok=True)
+                      with output.open("wb") as handle:
+                          handle.write(data)
+                      written = output.read_bytes()
+                      digest = hashlib.sha1(f"blob {len(written)}\0".encode("ascii") + written).hexdigest()
+                      if digest != blob_id:
+                          raise ValueError("Materialized bytes differ from Git blob")
+              except (OSError, subprocess.CalledProcessError, ValueError) as exc:
+                  print(f"::error title=Windows source::{stage} failed ({type(exc).__name__})", flush=True)
+                  raise
+          print(f"::notice title=Windows source::Verified {len(entries)} files from {revision}")
+
+      - name: Hermetic Security Intelligence unit suite on Windows (symlinks required)
+        shell: python
+        env:
+          SECINTEL_REQUIRE_SYMLINKS: "1"
+          PYTHONUTF8: "1"
+        run: |
+          import os, re, subprocess, sys
+          proc = subprocess.run(
+              [sys.executable, "security_intel/test_security_intel.py", "-v"],
+              capture_output=True, text=True, encoding="utf-8", errors="replace",
+          )
+          out = proc.stdout + proc.stderr
+          print(out)
+          ran = re.search(r"^Ran (\d+) tests?", out, re.M)
+          skipped = re.findall(r"^(test_\w+) .*\.\.\. skipped", out, re.M)
+          failed = re.findall(r"^(?:FAIL|ERROR): (test_\w+)", out, re.M)
+          print(
+              "::notice title=Security Intelligence Windows suite::"
+              f"os={os.name} ran={ran.group(1) if ran else '?'} skipped={len(skipped)} "
+              f"failed={len(sorted(set(failed)))} rc={proc.returncode}"
+          )
+          blocks = re.findall(r"^(?:FAIL|ERROR): (test_\w+).*?\n-{20,}\n(.*?)(?=\n={20,}|\n-{20,}\nRan )", out, re.M | re.S)
+          tails = {}
+          for name, trace in blocks:
+              tails.setdefault(name, " | ".join(line.strip() for line in trace.strip().splitlines()[-8:]))
+          for name in sorted(set(failed)):
+              detail = tails.get(name, "")[:900].replace("%", "%25").replace("\r", "").replace("\n", " ")
+              print(f"::error title=Windows test failure::{name} :: {detail}")
+          if skipped:
+              print(f"::error title=Windows tests skipped::{', '.join(skipped)}")
+          sys.exit(1 if (proc.returncode or skipped) else 0)

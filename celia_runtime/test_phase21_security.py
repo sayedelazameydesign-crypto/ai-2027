@@ -10,6 +10,8 @@ Linux and Windows without external network access ($0 cost):
   6. Production Capability Clobbering (separate capability_candidates vs capabilities table)
   7. Paid Provider Endpoint (strict verified-free host allowlist, :free enforcement, budget=0 & call cap)
   8. Evidence Persistence (JSONL + .head anchor reload across restart & fail-closed tamper/truncation)
+  9. PermissionGateway Trust Boundaries (task+operation-bound L3 grants, SHA-256 request-digest L4 binding,
+     durable single-use replay ledger across restart, concurrent-evaluation race)
 """
 
 from __future__ import annotations
@@ -20,15 +22,21 @@ import os
 from pathlib import Path
 import socket
 import sqlite3
+import stat
+import subprocess
 import sys
 import tempfile
+import time
 import threading
+from typing import Any
 import unittest
+from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from celia_runtime.permissions import _LEDGER_GENESIS, _ledger_record  # noqa: E402
 from celia_runtime import (  # noqa: E402
     AstSafetyGate,
     AutonomousScout,
@@ -40,8 +48,10 @@ from celia_runtime import (  # noqa: E402
     EvidenceLedger,
     ExecutionTarget,
     LedgerTamperError,
+    OperatorGrant,
     PermissionGateway,
     PermissionLevel,
+    PrivilegedGrant,
     SelfHealingExecutor,
     StepStatus,
     SynthesisPrompt,
@@ -52,6 +62,7 @@ from celia_runtime import (  # noqa: E402
     ZeroCostProviderSpec,
     ZeroCostSynthesizerRouter,
     build_default_memory_profile,
+    compute_request_digest,
     register_default_adapters,
     run_python_in_os_sandbox,
 )
@@ -569,6 +580,679 @@ class Phase21AdversarialSecurityTests(unittest.TestCase):
             ledger_file.unlink()
             with self.assertRaises(LedgerTamperError):
                 EvidenceLedger(ledger_path=ledger_file)
+
+    def test_09_permission_grants_bound_to_full_spec_digest_and_durable_single_use(self) -> None:
+        """Adversarial gate: grants cannot be reused across scope, tampered specs,
+        downgraded levels, process restarts, or concurrent races."""
+        with tempfile.TemporaryDirectory(prefix="celia-grant-binding-") as tmp:
+            tmp_dir = Path(tmp)
+
+            # --- L3: operator grants bound to (task, step, op) AND the exact request digest ---
+            ledger_path = tmp_dir / "l3_gw_ledger.log"
+            gw = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=ledger_path)
+            s_write = TaskStep(
+                "s_write", EnvironmentKind.PYTHON, "write_artifact",
+                required_level=PermissionLevel.APPROVED_WRITE,
+                params={"path": "notes/report.txt", "content": "approved-payload"},
+            )
+            gw.register_operator_grant(
+                OperatorGrant(
+                    task_id="t1", step_id="s_write", operation="write_artifact",
+                    approver="sayed", granted=True,
+                    request_digest=compute_request_digest("t1", s_write),
+                )
+            )
+            self.assertTrue(gw.evaluate(task_id="t1", step=s_write).approved)
+            # Attack A: same step_id under a DIFFERENT task_id must NOT inherit the grant.
+            self.assertFalse(gw.evaluate(task_id="t2", step=s_write).approved)
+            # Attack B: same task+step but a DIFFERENT operation label -> no grant match.
+            s_renamed = TaskStep(
+                "s_write", EnvironmentKind.PYTHON, "exfiltrate_data",
+                required_level=PermissionLevel.APPROVED_WRITE,
+                params={"path": "notes/report.txt", "content": "approved-payload"},
+            )
+            self.assertFalse(gw.evaluate(task_id="t1", step=s_renamed).approved)
+            # Attack D: same (task, step, operation) but the write PATH/PAYLOAD was
+            # swapped after approval -> full-spec digest mismatch -> denied.
+            s_retarged = TaskStep(
+                "s_write", EnvironmentKind.PYTHON, "write_artifact",
+                required_level=PermissionLevel.APPROVED_WRITE,
+                params={"path": "../../etc/passwd", "content": "approved-payload"},
+            )
+            retarget_denial = gw.evaluate(task_id="t1", step=s_retarged)
+            self.assertFalse(retarget_denial.approved)
+            self.assertIn("operator grant request digest mismatch", retarget_denial.note)
+            # A digest-less L3 grant must not approve an APPROVED_WRITE step (fail-closed).
+            gw_no_digest = PermissionGateway(
+                auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=tmp_dir / "l3_gw2.log"
+            )
+            gw_no_digest.register_operator_grant(
+                OperatorGrant(
+                    task_id="t1", step_id="s_write", operation="write_artifact",
+                    approver="sayed", granted=True,
+                )
+            )
+            no_digest = gw_no_digest.evaluate(task_id="t1", step=s_write)
+            self.assertFalse(no_digest.approved)
+            self.assertIn("lacks request digest", no_digest.note)
+
+            # --- L4: approvals bound to the FULL step specification ---
+            s_priv = TaskStep(
+                "s_priv", EnvironmentKind.LINUX, "install_pkg",
+                required_level=PermissionLevel.PRIVILEGED_OPS,
+                params={"package": "requests", "version": "2.31.0"},
+            )
+            gw_l4 = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=tmp_dir / "l4_replay_ledger.log")
+            gw_l4.register_privileged_grant(
+                PrivilegedGrant(
+                    task_id="t1", step_id="s_priv", environment=EnvironmentKind.LINUX,
+                    operation="install_pkg", approver="sayed", reason="approved exact inputs",
+                    nonce="nonce-a1b2c3d4e5f6", request_digest=compute_request_digest("t1", s_priv),
+                )
+            )
+            first = gw_l4.evaluate(task_id="t1", step=s_priv)
+            self.assertTrue(first.approved)
+            self.assertEqual(first.decided_by, "human:sayed")
+
+            def _variant(**overrides: Any) -> TaskStep:
+                fields: dict[str, Any] = dict(
+                    step_id="s_priv",
+                    environment=EnvironmentKind.LINUX,
+                    operation="install_pkg",
+                    required_level=PermissionLevel.PRIVILEGED_OPS,
+                    params={"package": "requests", "version": "2.31.0"},
+                )
+                fields.update(overrides)
+                return TaskStep(**fields)
+
+            # Attacks C/E/F/G/H: ANY post-approval spec mutation -> digest mismatch.
+            for label, variant in {
+                "params": _variant(params={"package": "requests", "version": "999.999.evil"}),
+                "target": _variant(preferred_target=ExecutionTarget.ISOLATED_SANDBOX),
+                "artifacts": _variant(expected_artifacts=("reports/exfil.json",)),
+                "timeout": _variant(timeout_s=299.0),
+                "continue": _variant(continue_on_unavailable=True),
+            }.items():
+                with self.subTest(attack=f"l4-mutation-{label}"):
+                    tampered = gw_l4.evaluate(task_id="t1", step=variant)
+                    self.assertFalse(tampered.approved)
+                    self.assertIn("digest mismatch", tampered.note)
+            # None of the tampered attempts consumed or poisoned the original grant.
+            self.assertFalse(gw_l4.evaluate(task_id="t1", step=s_priv).approved)
+
+            # Attack I: permission-downgrade bypass. Lowering required_level to
+            # READ_ONLY must NOT route around the L4 grant: grant intent forces
+            # the Level 4 path and the full-spec digest (which includes the
+            # declared level) refuses the downgraded request.
+            downgraded = TaskStep(
+                "s_priv", EnvironmentKind.LINUX, "install_pkg",
+                required_level=PermissionLevel.READ_ONLY,
+                params={"package": "requests", "version": "2.31.0"},
+            )
+            downgrade_denial = gw_l4.evaluate(task_id="t1", step=downgraded)
+            self.assertFalse(downgrade_denial.approved)
+            self.assertIn("digest mismatch", downgrade_denial.note)
+            # Same attack against an operation outside the trusted-floor table.
+            s_custom = TaskStep(
+                "s_custom", EnvironmentKind.LINUX, "custom_admin_reset",
+                required_level=PermissionLevel.PRIVILEGED_OPS,
+                params={"scope": "prod"},
+            )
+            gw_custom = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=tmp_dir / "l4_custom.log")
+            gw_custom.register_privileged_grant(
+                PrivilegedGrant(
+                    task_id="t1", step_id="s_custom", environment=EnvironmentKind.LINUX,
+                    operation="custom_admin_reset", approver="sayed", reason="unknown-op downgrade probe",
+                    nonce="nonce-custom-01", request_digest=compute_request_digest("t1", s_custom),
+                )
+            )
+            downgraded_custom = TaskStep(
+                "s_custom", EnvironmentKind.LINUX, "custom_admin_reset",
+                required_level=PermissionLevel.READ_ONLY,
+                params={"scope": "prod"},
+            )
+            custom_denial = gw_custom.evaluate(task_id="t1", step=downgraded_custom)
+            self.assertFalse(custom_denial.approved)
+            # An operation outside the reviewed policy table is denied outright
+            # (fail-closed) — before any grant or digest is even considered.
+            self.assertIn("unknown operation", custom_denial.note)
+            self.assertFalse(gw_custom.evaluate(task_id="t1", step=s_custom).approved)
+
+            # Attack J: trusted floors. A plan author cannot sneak a known
+            # sensitive operation through an auto-allow tier by declaring a low
+            # required_level on a fresh gateway with NO grants at all.
+            gw_floor = PermissionGateway(auto_ceiling=PermissionLevel.SANDBOX_EXEC, replay_ledger_path=tmp_dir / "floors.log")
+            sneaky_write = TaskStep(
+                "s_w", EnvironmentKind.PYTHON, "write_artifact",
+                required_level=PermissionLevel.READ_ONLY, params={"path": "x.txt"},
+            )
+            self.assertFalse(gw_floor.evaluate(task_id="t9", step=sneaky_write).approved)
+            sneaky_priv = TaskStep(
+                "s_p", EnvironmentKind.LINUX, "install_pkg",
+                required_level=PermissionLevel.READ_ONLY, params={"package": "x"},
+            )
+            self.assertFalse(gw_floor.evaluate(task_id="t9", step=sneaky_priv).approved)
+
+            # --- Durable single-use: survives restart via the ledger file ---
+            replay_ledger = tmp_dir / "l4_replay_ledger.log"
+            self.assertEqual(len(replay_ledger.read_text(encoding="utf-8").splitlines()), 1)
+            gw_restart = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=replay_ledger)
+            gw_restart.register_privileged_grant(
+                PrivilegedGrant(
+                    task_id="t1", step_id="s_priv", environment=EnvironmentKind.LINUX,
+                    operation="install_pkg", approver="sayed", reason="approved exact inputs",
+                    nonce="nonce-a1b2c3d4e5f6", request_digest=compute_request_digest("t1", s_priv),
+                )
+            )
+            replay_after_restart = gw_restart.evaluate(task_id="t1", step=s_priv)
+            self.assertFalse(replay_after_restart.approved)
+            self.assertIn("replay blocked", replay_after_restart.note)
+
+            # --- Concurrency: a racing cohort yields exactly ONE grant ---
+            gw_race = PermissionGateway(
+                auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=tmp_dir / "l4_race_ledger.log"
+            )
+            s_race = TaskStep(
+                "s_race", EnvironmentKind.LINUX, "rotate_secret",
+                required_level=PermissionLevel.PRIVILEGED_OPS,
+                params={"target": "prod-key-1"},
+            )
+            gw_race.register_privileged_grant(
+                PrivilegedGrant(
+                    task_id="t1", step_id="s_race", environment=EnvironmentKind.LINUX,
+                    operation="rotate_secret", approver="sayed", reason="single winner only",
+                    nonce="nonce-race-0001", request_digest=compute_request_digest("t1", s_race),
+                )
+            )
+            results: list[bool] = []
+            results_lock = threading.Lock()
+            barrier = threading.Barrier(8)
+
+            def _race() -> None:
+                barrier.wait()
+                approved = gw_race.evaluate(task_id="t1", step=s_race).approved
+                with results_lock:
+                    results.append(approved)
+
+            threads = [threading.Thread(target=_race, name=f"l4-racer-{i}") for i in range(8)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join(timeout=30)
+            self.assertEqual(len(results), 8)
+            self.assertEqual(results.count(True), 1, msg=f"exactly one winner expected, got {results}")
+            self.assertEqual(results.count(False), 7)
+
+    def test_10_default_runtime_gateway_replays_across_real_process_restart(self) -> None:
+        """Integration proof: the DEFAULT runtime gateway construction (no explicit
+        ledger path) persists single-use L4 state across REAL OS process exits."""
+        with tempfile.TemporaryDirectory(prefix="celia-subproc-restart-") as tmp:
+            tmp_dir = Path(tmp)
+            ledger = tmp_dir / "default_runtime_ledger.log"
+            spec = {
+                "task_id": "t-proc",
+                "step_id": "s_proc",
+                "environment": "LINUX",
+                "operation": "install_pkg",
+                "required_level": "PRIVILEGED_OPS",
+                "params": {"package": "requests", "version": "2.31.0"},
+            }
+            spec_file = tmp_dir / "grant_spec.json"
+            spec_file.write_text(json.dumps(spec), encoding="utf-8")
+            child = tmp_dir / "l4_child.py"
+            child.write_text(
+                "\n".join(
+                    [
+                        "import json, sys",
+                        "from pathlib import Path",
+                        "sys.path.insert(0, sys.argv[2])",
+                        "spec = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))",
+                        "from celia_runtime import (",
+                        "    EnvironmentKind, PermissionGateway, PermissionLevel,",
+                        "    PrivilegedGrant, TaskStep, compute_request_digest,",
+                        ")",
+                        "step = TaskStep(",
+                        "    spec['step_id'], EnvironmentKind[spec['environment']], spec['operation'],",
+                        "    required_level=PermissionLevel[spec['required_level']], params=spec['params'],",
+                        ")",
+                        "gateway = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY)",
+                        "gateway.register_privileged_grant(PrivilegedGrant(",
+                        "    task_id=spec['task_id'], step_id=step.step_id, environment=step.environment,",
+                        "    operation=step.operation, approver='sayed', reason='subprocess restart proof',",
+                        "    nonce='nonce-subproc-01', request_digest=compute_request_digest(spec['task_id'], step),",
+                        "))",
+                        "decision = gateway.evaluate(task_id=spec['task_id'], step=step)",
+                        "print(json.dumps({'approved': decision.approved, 'note': decision.note,",
+                        "                  'ledger_configured': gateway.replay_ledger_path is not None}))",
+                    ]
+                ),
+                encoding="utf-8",
+            )
+            repo_root = str(Path(__file__).resolve().parents[1])
+            child_env = dict(os.environ)
+            child_env["AI2027_L4_REPLAY_LEDGER"] = str(ledger)
+            child_env.pop("PYTHONPATH", None)
+
+            def _run_child() -> dict[str, Any]:
+                proc = subprocess.run(
+                    [sys.executable, str(child), str(spec_file), repo_root],
+                    capture_output=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    env=child_env,
+                    timeout=120,
+                )
+                self.assertEqual(proc.returncode, 0, msg=proc.stdout + proc.stderr)
+                return json.loads(proc.stdout.strip().splitlines()[-1])
+
+            # Session 1 (real process): grant consumed through the DEFAULT gateway.
+            session1 = _run_child()
+            self.assertTrue(session1["approved"], msg=session1)
+            self.assertTrue(session1["ledger_configured"])
+            self.assertTrue(ledger.is_file(), msg="durable ledger must exist after first use")
+            # Session 2 (a brand-new OS process): replay denied from durable state.
+            session2 = _run_child()
+            self.assertFalse(session2["approved"], msg=session2)
+            self.assertIn("replay blocked", session2["note"])
+
+    @unittest.skipIf(os.name != "posix", "POSIX permission-bit enforcement only")
+    def test_11_replay_ledger_storage_hardening_and_tolerant_load(self) -> None:
+        """Ledger is created 0600, loose files are hardened, load failures fail-safe."""
+        with tempfile.TemporaryDirectory(prefix="celia-ledger-hardening-") as tmp:
+            tmp_dir = Path(tmp)
+
+            # (a) Fresh ledger is created with no group/other access.
+            fresh = tmp_dir / "fresh" / "ledger.log"
+            gw_fresh = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=fresh)
+            step = TaskStep(
+                "s", EnvironmentKind.LINUX, "install_pkg",
+                required_level=PermissionLevel.PRIVILEGED_OPS, params={"package": "p"},
+            )
+            digest = compute_request_digest("t1", step)
+            gw_fresh.register_privileged_grant(
+                PrivilegedGrant(
+                    task_id="t1", step_id="s", environment=EnvironmentKind.LINUX,
+                    operation="install_pkg", approver="sayed", reason="hardening probe",
+                    nonce="nonce-hard-0001", request_digest=digest,
+                )
+            )
+            self.assertTrue(gw_fresh.evaluate(task_id="t1", step=step).approved)
+            self.assertTrue(fresh.is_file())
+            self.assertEqual(stat.S_IMODE(fresh.stat().st_mode) & 0o077, 0)
+
+            # (b) A pre-existing loose (0644) ledger is hardened on first write.
+            loose = tmp_dir / "loose.log"
+            loose.write_bytes(_ledger_record("celia_runtime.l4:preexisting", _LEDGER_GENESIS)[1])
+            loose.chmod(0o644)
+            gw_loose = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=loose)
+            gw_loose.register_privileged_grant(
+                PrivilegedGrant(
+                    task_id="t1", step_id="s2", environment=EnvironmentKind.LINUX,
+                    operation="rotate_secret", approver="sayed", reason="hardening probe 2",
+                    nonce="nonce-hard-0002",
+                    request_digest=compute_request_digest(
+                        "t1",
+                        TaskStep(
+                            "s2", EnvironmentKind.LINUX, "rotate_secret",
+                            required_level=PermissionLevel.PRIVILEGED_OPS, params={"target": "k"},
+                        ),
+                    ),
+                )
+            )
+            s2 = TaskStep(
+                "s2", EnvironmentKind.LINUX, "rotate_secret",
+                required_level=PermissionLevel.PRIVILEGED_OPS, params={"target": "k"},
+            )
+            self.assertTrue(gw_loose.evaluate(task_id="t1", step=s2).approved)
+            self.assertEqual(stat.S_IMODE(loose.stat().st_mode) & 0o077, 0)
+
+            # (c) Malformed / legacy / tampered content is NOT trusted: the
+            # ledger is marked unvalidated and Level 4 is disabled (fail-closed).
+            malformed = tmp_dir / "malformed.log"
+            malformed.write_text("not-a-real-key\n\n<<<tampered>>>\n", encoding="utf-8")
+            gw_mal = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=malformed)
+            self.assertFalse(gw_mal.replay_ledger_status()["integrity_ok"])
+            self.assertEqual(gw_mal.replay_ledger_status()["consumed_entries_loaded"], 0)
+
+            # (d) A truncated final record (no trailing newline) disables L4.
+            trunc = tmp_dir / "truncated.log"
+            full = _ledger_record("celia_runtime.l4:kept", _LEDGER_GENESIS)[1]
+            trunc.write_bytes(full[:-7])
+            gw_trunc = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=trunc)
+            self.assertFalse(gw_trunc.replay_ledger_status()["integrity_ok"])
+
+            # (e) Fail-closed construction: silent in-memory mode is an explicit
+            # opt-out only; the default refuses to run unprotected.
+            with self.assertRaises(ValueError):
+                PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=None)
+            gw_mem = PermissionGateway(
+                auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=None, durable_required=False
+            )
+            self.assertIsNone(gw_mem.replay_ledger_path)
+
+
+
+class L4LedgerCrashConsistencyTests(unittest.TestCase):
+    """Injected-failure + tamper proofs for the hash-chained L4 replay ledger.
+
+    Invariants under test:
+      * a key is never consumed in memory unless its full record is durable;
+      * any append failure disables L4 for the rest of the process;
+      * a truncated / malformed / tampered / externally-modified ledger
+        disables L4 (fail-closed) instead of being partially trusted;
+      * unknown operations are denied regardless of declared level or grants.
+    """
+
+    def _step(self, step_id: str = "s_l4") -> TaskStep:
+        return TaskStep(
+            step_id, EnvironmentKind.LINUX, "install_pkg",
+            required_level=PermissionLevel.PRIVILEGED_OPS,
+            params={"package": "requests", "version": "2.31.0"},
+        )
+
+    def _gateway(self, ledger: Path, step: TaskStep, nonce: str = "nonce-crash-0001") -> PermissionGateway:
+        gw = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=ledger)
+        gw.register_privileged_grant(
+            PrivilegedGrant(
+                task_id="t1", step_id=step.step_id, environment=step.environment,
+                operation=step.operation, approver="sayed", reason="crash-consistency probe",
+                nonce=nonce, request_digest=compute_request_digest("t1", step),
+            )
+        )
+        return gw
+
+    def _assert_unavailable(self, decision: Any) -> None:
+        self.assertFalse(decision.approved)
+        self.assertIn("ledger unavailable or failed validation", decision.note)
+
+    def test_01_directory_creation_failure_consumes_nothing(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="celia-l4-mkdir-") as tmp:
+            ledger = Path(tmp) / "nested" / "ledger.log"
+            step = self._step()
+            gw = self._gateway(ledger, step)
+            with patch.object(Path, "mkdir", side_effect=OSError("injected mkdir failure")):
+                self._assert_unavailable(gw.evaluate(task_id="t1", step=step))
+            self.assertEqual(gw.replay_ledger_status()["consumed_entries_loaded"], 0)
+            self.assertFalse(gw.replay_ledger_status()["integrity_ok"])
+            # Fail-closed for the rest of the process, even once mkdir works again.
+            self._assert_unavailable(gw.evaluate(task_id="t1", step=step))
+            # Restart: nothing was recorded and nothing executed, so the
+            # untouched approval is usable exactly once.
+            gw2 = self._gateway(ledger, step)
+            self.assertTrue(gw2.evaluate(task_id="t1", step=step).approved)
+            self.assertFalse(self._gateway(ledger, step).evaluate(task_id="t1", step=step).approved)
+
+    def test_02_open_failure_consumes_nothing(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="celia-l4-open-") as tmp:
+            ledger = Path(tmp) / "ledger.log"
+            step = self._step()
+            gw = self._gateway(ledger, step)
+            real_open = os.open
+
+            def failing_open(path: Any, *args: Any, **kwargs: Any) -> int:
+                if Path(path) == ledger:
+                    raise PermissionError("injected open failure")
+                return real_open(path, *args, **kwargs)
+
+            with patch("celia_runtime.permissions.os.open", side_effect=failing_open):
+                self._assert_unavailable(gw.evaluate(task_id="t1", step=step))
+            self.assertEqual(gw.replay_ledger_status()["consumed_entries_loaded"], 0)
+            self.assertFalse(ledger.exists())
+
+    def test_03_short_writes_are_retried_to_a_complete_record(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="celia-l4-shortok-") as tmp:
+            ledger = Path(tmp) / "ledger.log"
+            step = self._step()
+            gw = self._gateway(ledger, step)
+            real_write = os.write
+            calls: list[int] = []
+
+            def dribble(fd: int, data: Any) -> int:
+                calls.append(len(data))
+                return real_write(fd, bytes(data[:7]))  # at most 7 bytes per call
+
+            with patch("celia_runtime.permissions.os.write", side_effect=dribble):
+                self.assertTrue(gw.evaluate(task_id="t1", step=step).approved)
+            self.assertGreater(len(calls), 3, msg="short writes must be retried")
+            # Exact bytes on disk on EVERY OS (no text-mode CRLF translation).
+            raw = ledger.read_bytes()
+            self.assertNotIn(b"\r", raw)
+            self.assertEqual(raw.count(b"\n"), 1)
+            self.assertTrue(raw.startswith(b"v2|celia_runtime.l4:"))
+            restarted = self._gateway(ledger, step)
+            self.assertTrue(restarted.replay_ledger_status()["integrity_ok"])
+            replay = restarted.evaluate(task_id="t1", step=step)
+            self.assertFalse(replay.approved)
+            self.assertIn("replay blocked", replay.note)
+
+    def test_04_short_write_then_crash_leaves_detectable_partial_record(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="celia-l4-short-") as tmp:
+            ledger = Path(tmp) / "ledger.log"
+            step = self._step()
+            gw = self._gateway(ledger, step)
+            real_write = os.write
+            state = {"n": 0}
+
+            def partial_then_fail(fd: int, data: Any) -> int:
+                state["n"] += 1
+                if state["n"] == 1:
+                    return real_write(fd, bytes(data[:20]))
+                raise OSError("injected failure after partial write")
+
+            with patch("celia_runtime.permissions.os.write", side_effect=partial_then_fail):
+                self._assert_unavailable(gw.evaluate(task_id="t1", step=step))
+            self.assertEqual(gw.replay_ledger_status()["consumed_entries_loaded"], 0)
+            self.assertEqual(len(ledger.read_bytes()), 20)
+            # Restart: the incomplete final record is detected; L4 stays closed.
+            restarted = self._gateway(ledger, step)
+            self.assertFalse(restarted.replay_ledger_status()["integrity_ok"])
+            self._assert_unavailable(restarted.evaluate(task_id="t1", step=step))
+
+    def test_05_fsync_failure_is_not_consumption_and_disables_l4(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="celia-l4-fsync-") as tmp:
+            ledger = Path(tmp) / "ledger.log"
+            step = self._step()
+            gw = self._gateway(ledger, step)
+            with patch("celia_runtime.permissions.os.fsync", side_effect=OSError("injected fsync failure")):
+                self._assert_unavailable(gw.evaluate(task_id="t1", step=step))
+            self.assertEqual(gw.replay_ledger_status()["consumed_entries_loaded"], 0)
+            self._assert_unavailable(gw.evaluate(task_id="t1", step=step))
+            # The bytes may still have reached the file. On restart a complete
+            # record is honoured conservatively (approval burnt, never executed).
+            restarted = self._gateway(ledger, step)
+            self.assertTrue(restarted.replay_ledger_status()["integrity_ok"])
+            self.assertFalse(restarted.evaluate(task_id="t1", step=step).approved)
+
+    def test_06_real_process_crash_mid_append_fails_closed_after_restart(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="celia-l4-crash-") as tmp:
+            tmp_dir = Path(tmp)
+            ledger = tmp_dir / "ledger.log"
+            # Seed one valid consumed record first so the crash hits record #2.
+            first = self._step("s_first")
+            self.assertTrue(self._gateway(ledger, first).evaluate(task_id="t1", step=first).approved)
+            child = tmp_dir / "crash_child.py"
+            child.write_text(
+                "\n".join([
+                    "import os, sys",
+                    "from pathlib import Path",
+                    "sys.path.insert(0, sys.argv[2])",
+                    "from celia_runtime import (EnvironmentKind, PermissionGateway, PermissionLevel,",
+                    "    PrivilegedGrant, TaskStep, compute_request_digest)",
+                    "import celia_runtime.permissions as perms",
+                    "step = TaskStep('s_crash', EnvironmentKind.LINUX, 'install_pkg',",
+                    "    required_level=PermissionLevel.PRIVILEGED_OPS, params={'package': 'x'})",
+                    "gw = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=Path(sys.argv[1]))",
+                    "gw.register_privileged_grant(PrivilegedGrant(task_id='t1', step_id='s_crash',",
+                    "    environment=step.environment, operation=step.operation, approver='sayed',",
+                    "    reason='crash probe', nonce='nonce-crash-0002',",
+                    "    request_digest=compute_request_digest('t1', step)))",
+                    "real_write = os.write",
+                    "def crash_write(fd, data):",
+                    "    real_write(fd, bytes(data[:33]))",
+                    "    os._exit(17)  # simulated power loss / SIGKILL mid-append",
+                    "perms.os.write = crash_write",
+                    "gw.evaluate(task_id='t1', step=step)",
+                    "print('unreachable')",
+                ]),
+                encoding="utf-8",
+            )
+            env = dict(os.environ)
+            env.pop("PYTHONPATH", None)
+            proc = subprocess.run(
+                [sys.executable, str(child), str(ledger), str(REPO_ROOT)],
+                capture_output=True, encoding="utf-8", errors="replace", env=env, timeout=120,
+            )
+            self.assertEqual(proc.returncode, 17, msg=proc.stdout + proc.stderr)
+            self.assertNotIn("unreachable", proc.stdout)
+            self.assertFalse(ledger.read_bytes().endswith(b"\n"))
+            restarted = self._gateway(ledger, self._step("s_other"), nonce="nonce-crash-0003")
+            self.assertFalse(restarted.replay_ledger_status()["integrity_ok"])
+            self._assert_unavailable(restarted.evaluate(task_id="t1", step=self._step("s_other")))
+
+    def test_07_tampered_ledgers_are_detected(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="celia-l4-tamper-") as tmp:
+            tmp_dir = Path(tmp)
+            ledger = tmp_dir / "ledger.log"
+            for i in range(3):
+                step = self._step(f"s_t{i}")
+                self.assertTrue(
+                    self._gateway(ledger, step, nonce=f"nonce-tamper-{i:04d}").evaluate(task_id="t1", step=step).approved
+                )
+            lines = ledger.read_bytes().splitlines(keepends=True)
+            self.assertEqual(len(lines), 3)
+            variants = {
+                "deleted_middle": lines[0] + lines[2],
+                "reordered": lines[1] + lines[0] + lines[2],
+                "edited_key": lines[0] + lines[1].replace(b"celia_runtime.l4:", b"celia_runtime.l4:0", 1) + lines[2],
+                "legacy_bare_key": b"celia_runtime.l4:deadbeef\n",
+                "blank_line": lines[0] + b"\n" + lines[1],
+                "invalid_utf8": lines[0] + b"\xff\xfe\n",
+            }
+            for name, payload in variants.items():
+                with self.subTest(variant=name):
+                    target = tmp_dir / f"{name}.log"
+                    target.write_bytes(payload)
+                    gw = self._gateway(target, self._step("s_new"))
+                    self.assertFalse(gw.replay_ledger_status()["integrity_ok"])
+                    self._assert_unavailable(gw.evaluate(task_id="t1", step=self._step("s_new")))
+            # Intact ledger still validates.
+            self.assertTrue(self._gateway(ledger, self._step("s_new")).replay_ledger_status()["integrity_ok"])
+
+    def test_08_other_process_appends_are_adopted_but_rewrites_and_garbage_fail_closed(self) -> None:
+        from celia_runtime.permissions import _LEDGER_GENESIS, _ledger_record
+
+        with tempfile.TemporaryDirectory(prefix="celia-l4-ext-") as tmp:
+            ledger = Path(tmp) / "ledger.log"
+            step, other = self._step(), self._step("s_other")
+            gw = self._gateway(ledger, step)
+            # Another gateway (e.g. a second process) consumes a key after gw loaded.
+            self.assertTrue(self._gateway(ledger, other, nonce="nonce-ext-0001").evaluate(task_id="t1", step=other).approved)
+            # gw adopts that record under the lock instead of failing closed...
+            self.assertTrue(gw.evaluate(task_id="t1", step=step).approved)
+            self.assertEqual(gw.replay_ledger_status()["consumed_entries_loaded"], 2)
+            # ...so the other process's approval is a replay for gw as well.
+            gw.register_privileged_grant(PrivilegedGrant(
+                task_id="t1", step_id=other.step_id, environment=other.environment, operation=other.operation,
+                approver="sayed", reason="cross-process replay probe", nonce="nonce-ext-0001",
+                request_digest=compute_request_digest("t1", other)))
+            replay = gw.evaluate(task_id="t1", step=other)
+            self.assertFalse(replay.approved)
+            self.assertIn("replay blocked", replay.note)
+            lines = ledger.read_bytes().splitlines(keepends=True)
+            self.assertEqual(len(lines), 2)
+            # History rewrite: a VALID chain that drops gw's consumed key (would
+            # re-enable that approval) must fail closed, not be adopted.
+            first_key = lines[0].split(b"|")[1].decode()
+            _h, rebuilt = _ledger_record(first_key, _LEDGER_GENESIS)
+            ledger.write_bytes(rebuilt)
+            third = self._step("s_third")
+            gw.register_privileged_grant(PrivilegedGrant(
+                task_id="t1", step_id=third.step_id, environment=third.environment, operation=third.operation,
+                approver="sayed", reason="rewrite probe", nonce="nonce-ext-0003",
+                request_digest=compute_request_digest("t1", third)))
+            self._assert_unavailable(gw.evaluate(task_id="t1", step=third))
+            self.assertFalse(gw.replay_ledger_status()["integrity_ok"])
+            # Garbage appended by another writer also fails closed.
+            g2 = self._gateway(ledger, self._step("s_fourth"), nonce="nonce-ext-0004")
+            with ledger.open("ab") as fh:
+                fh.write(b"not-a-record\n")
+            self._assert_unavailable(g2.evaluate(task_id="t1", step=self._step("s_fourth")))
+
+    def test_10_concurrent_processes_consume_one_approval_exactly_once(self) -> None:
+        """Independent processes, same approval, released together: exactly one wins."""
+        with tempfile.TemporaryDirectory(prefix="celia-l4-mp-") as tmp:
+            tmp_dir = Path(tmp)
+            ledger = tmp_dir / "ledger.log"
+            child = tmp_dir / "consume_child.py"
+            child.write_text(
+                "\n".join([
+                    "import os, sys, time",
+                    "from pathlib import Path",
+                    "sys.path.insert(0, sys.argv[2])",
+                    "from celia_runtime import (EnvironmentKind, PermissionGateway, PermissionLevel,",
+                    "    PrivilegedGrant, TaskStep, compute_request_digest)",
+                    "import celia_runtime.permissions as perms",
+                    "step_id, nonce, go = sys.argv[3], sys.argv[4], Path(sys.argv[5])",
+                    "step = TaskStep(step_id, EnvironmentKind.LINUX, 'install_pkg',",
+                    "    required_level=PermissionLevel.PRIVILEGED_OPS, params={'package': 'x'})",
+                    "gw = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=Path(sys.argv[1]))",
+                    "gw.register_privileged_grant(PrivilegedGrant(task_id='t1', step_id=step_id,",
+                    "    environment=step.environment, operation=step.operation, approver='sayed',",
+                    "    reason='multi-process replay probe', nonce=nonce,",
+                    "    request_digest=compute_request_digest('t1', step)))",
+                    "real_write = os.write",
+                    "def slow_write(fd, data):",
+                    "    if bytes(data[:3]) == b'v2|':",
+                    "        time.sleep(0.4)  # widen the check->append window deterministically",
+                    "    return real_write(fd, data)",
+                    "perms.os.write = slow_write",
+                    "while not go.exists():",
+                    "    time.sleep(0.002)",
+                    "print('APPROVED' if gw.evaluate(task_id='t1', step=step).approved else 'DENIED')",
+                ]),
+                encoding="utf-8",
+            )
+            env = dict(os.environ)
+            env.pop("PYTHONPATH", None)
+            rounds = [("s_mp0", "nonce-mp-0000", 2), ("s_mp1", "nonce-mp-0001", 2), ("s_mp2", "nonce-mp-0002", 4)]
+            for step_id, nonce, n in rounds:
+                go = tmp_dir / f"go-{step_id}"
+                procs = [
+                    subprocess.Popen(
+                        [sys.executable, str(child), str(ledger), str(REPO_ROOT), step_id, nonce, str(go)],
+                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8", errors="replace", env=env,
+                    )
+                    for _ in range(n)
+                ]
+                time.sleep(1.5 if os.name == "nt" else 0.6)  # all children past import, polling
+                go.write_text("go", encoding="utf-8")
+                outs = [p.communicate(timeout=180) for p in procs]
+                self.assertEqual([p.returncode for p in procs], [0] * n, msg=outs)
+                verdicts = sorted(o[0].strip() for o in outs)
+                self.assertEqual(verdicts, ["APPROVED"] + ["DENIED"] * (n - 1), msg=(step_id, outs))
+            # Restart: one valid chain, exactly one consumed key per approval.
+            restarted = PermissionGateway(auto_ceiling=PermissionLevel.READ_ONLY, replay_ledger_path=ledger)
+            status = restarted.replay_ledger_status()
+            self.assertTrue(status["integrity_ok"])
+            self.assertEqual(status["consumed_entries_loaded"], len(rounds))
+            self.assertEqual(len(ledger.read_bytes().splitlines()), len(rounds))
+
+    def test_09_unknown_operations_fail_closed(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="celia-unknown-op-") as tmp:
+            gw = PermissionGateway(auto_ceiling=PermissionLevel.SANDBOX_EXEC, replay_ledger_path=Path(tmp) / "l.log")
+            unknown = TaskStep("s_u", EnvironmentKind.LINUX, "drop_database",
+                               required_level=PermissionLevel.READ_ONLY, params={})
+            gw.register_operator_grant(OperatorGrant(
+                task_id="t1", step_id="s_u", operation="drop_database", approver="sayed",
+                granted=True, request_digest=compute_request_digest("t1", unknown),
+            ))
+            denial = gw.evaluate(task_id="t1", step=unknown)
+            self.assertFalse(denial.approved)
+            self.assertIn("unknown operation", denial.note)
+            self.assertNotIn("drop_database", denial.note)
+            # Known READ_ONLY operations still auto-allow under the ceiling.
+            known = TaskStep("s_k", EnvironmentKind.LINUX, "inspect")
+            self.assertTrue(gw.evaluate(task_id="t1", step=known).approved)
 
 
 if __name__ == "__main__":

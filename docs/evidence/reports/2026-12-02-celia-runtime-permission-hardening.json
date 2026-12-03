@@ -1,0 +1,30 @@
+{
+  "report_id": "EVIDENCE-CELIA-RT-001-2026-12-02-REVIEW-FIXES-FINAL",
+  "generated_at": "2026-12-02T21:25:00Z",
+  "repository": "sayedelazameydesign-crypto/ai-2027",
+  "purpose": "Final re-verification of CAP-CELIA-RT-001 after completing every review blocker on PR #250 and closing the CodeQL clear-text-logging findings: full-spec request-digest grant binding via kernel canonical_json, trusted minimum-level floors plus PrivilegedGrant intent forcing, durable-by-default fail-closed L4 replay ledger wired into the default runtime gateway, hardened 0600 ledger storage, real two-subprocess restart integration test, and an authority diagnostic view that emits only policy constants and argv-derived explicit-ledger detail (no environment-derived values, no CodeQL secret-shaped identifiers). Evidence from the real GitHub Actions pull_request run below plus hermetic local runs.",
+  "github_actions_runs_on_refs": [
+    {
+      "workflow_name": "CELIA Multi-Environment Runtime",
+      "workflow_file": ".github/workflows/celia-runtime.yml",
+      "run_id": "46972690325",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46972690325",
+      "head_ref": "arena/d6f831a0-ai-2027",
+      "event": "pull_request",
+      "pull_request": 250,
+      "head_sha": "5e8121d3eabef525b5d98f68bcb68bda1a55e00c",
+      "conclusion": "success",
+      "note": "pull_request run on the feature branch (not main); ubuntu-latest and windows-latest both green on this exact commit."
+    }
+  ],
+  "test_counts_at_head_sha": {
+    "celia_runtime/test_runtime.py": 8,
+    "celia_runtime/test_self_healing.py": 11,
+    "celia_runtime/test_phase21_security.py": 11,
+    "total": 30
+  },
+  "additional_local_evidence": {
+    "connectors_hub_mock_suite": "30/30 OK in a clean venv (python -m unittest discover -s tests)",
+    "hermetic_local_runs": "all three CELIA suites passed offline, AI2027_MAX_SPEND_USD=0"
+  }
+}

@@ -1,0 +1,265 @@
+{
+  "report_id": "EVIDENCE-SEC-INTEL-P0-2026-12-03-REVIEW-CORRECTIONS-4",
+  "generated_at": "2026-12-03T00:50:00Z",
+  "repository": "sayedelazameydesign-crypto/ai-2027",
+  "purpose": "CI-proven run of AI-2027 Security Intelligence P0 after the fourth review (PR #251, round 4 'final security hardening'): (1) concurrent processes presenting ONE signed approval write exactly once — the CELIA L4 ledger now does a locked read-validate-append with its own inter-process lock (separate from the audit-log lock); (2) the audit-log parent directory and the log itself are identity-pinned (POSIX dev/ino with a dir_fd-relative open; Windows volume serial + file index with a directory handle held without FILE_SHARE_DELETE), so replacement by an ordinary directory or a swap mid-append is refused or cannot redirect the log; (3) each approval is bound to the SHA-256 of the reviewed original content and the compare-and-replace runs inside one locked audit transaction, so concurrent approvals for one file cannot silently lose an update; (4) every exception after the replace is reported durability_uncertain, never write_failed. Every scan result is a heuristic CANDIDATE, not a verified vulnerability. 37-test hermetic suite on ubuntu-latest and windows-latest. Remediation remains inert (no PA_APPROVAL_SIGNING_PUBKEY). Zero cost, no network.",
+  "supersedes": "EVIDENCE-SEC-INTEL-P0-2026-12-03-REVIEW-CORRECTIONS-3 (code head 603fa26, 31 tests)",
+  "github_actions_runs_on_refs": [
+    {
+      "workflow_name": "Security Intelligence P0 Scanner",
+      "workflow_file": ".github/workflows/security-intel.yml",
+      "run_id": "47003396788",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/47003396788",
+      "head_ref": "arena/e404f94c-ai-2027",
+      "event": "pull_request",
+      "pull_request": 251,
+      "head_sha": "6bcd75214d4257919a5f3b3769dd4c739c11ad44",
+      "conclusion": "success",
+      "note": "pull_request run on the feature branch (not main). GITHUB_SHA was the PR merge ref 98ef8813c75dfcd7c72439cf530fcf90d6474ac4 (main 4048b3a + this head; main unchanged). The Windows job materialized 58 SHA-1-verified files from that ref (57 + celia_runtime/filelock.py).",
+      "jobs": {
+        "P0 heuristic scan + unit suite (ubuntu-latest)": "success",
+        "Unit suite incl. remediation write paths (windows-latest)": "success"
+      },
+      "windows_annotation": "os=nt ran=37 skipped=0 failed=0 rc=0 (SECINTEL_REQUIRE_SYMLINKS=1: a skip would fail the job)"
+    },
+    {
+      "workflow_name": "Security Intelligence P0 Scanner",
+      "workflow_file": ".github/workflows/security-intel.yml",
+      "run_id": "47002880202",
+      "run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/47002880202",
+      "head_ref": "arena/e404f94c-ai-2027",
+      "event": "pull_request",
+      "pull_request": 251,
+      "head_sha": "635a0a2d5ffeb18a53830c301ef9cdf29351432d",
+      "conclusion": "failure",
+      "note": "First round-4 code head. ubuntu job passed; real Windows FAILED test_33 (os=nt ran=37 skipped=0 failed=1): the directory pin opened with FILE_READ_ATTRIBUTES only, which NTFS excludes from share-mode checks, so the rename was not blocked. Fixed in 6bcd752 by also requesting FILE_LIST_DIRECTORY. Kept here as evidence that the Windows job tests behaviour Linux cannot."
+    }
+  ],
+  "codeql": {
+    "this_head": "github-advanced-security 'CodeQL' check-run on 6bcd752: success — 'No new alerts in code changed by this pull request'",
+    "workflow_run_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/47003396683",
+    "limitation": "A successful check-run is not a statement that the repository has no alerts. The code-scanning alerts API returns 403 to this integration; alert state is taken from the check-run summary, not from the alerts endpoint."
+  },
+  "ci_attested_scan": {
+    "source": "check-run annotation 'Security Intelligence bundle' emitted by the workflow itself",
+    "total_candidates": 128,
+    "count_by_status": {
+      "CANDIDATE": 128
+    },
+    "known_fixture_candidates": 3,
+    "auto_rejections_applied": 0,
+    "bundle_sha256": "ab997c92301da1d4d21fc54e46a8af5b7cecd7b36bc7c3053e18c2fc80e8467c",
+    "artifact_json_file_sha256": "ea486d59891c81adc39f627a596b25240ae655c88e761a112927f0e0bff3fc0c",
+    "artifact_name": "security-intel-p0-98ef8813c75dfcd7c72439cf530fcf90d6474ac4",
+    "artifact_zip_digest": "sha256:d25c6ebc2c72e8ec96ee889a1f515748c2e3fb1b5798f190f9e92902f73805c5",
+    "artifact_secret_guard": "passed (0 secret-shaped hits) — job would fail before upload otherwise",
+    "history": {
+      "5600480": 475,
+      "49a01e3": 407,
+      "fd655bd": 407,
+      "e4f75bf": 557,
+      "7fc096c": 559,
+      "19595ab": 128,
+      "603fa26": 128,
+      "c8ff06d": 128,
+      "635a0a2": 128,
+      "6bcd752": 128
+    }
+  },
+  "committed_baseline_scan": {
+    "path": "docs/evidence/reports/security-intel/2026-12-02-p0-baseline-scan.json",
+    "sha256": "faabae0f4b7487e99037dc8b9182ac842f113530f41f3768261fabe85c117832",
+    "count_by_status": {
+      "CANDIDATE": 128
+    },
+    "known_fixture_candidates": 3,
+    "findings_on_security_intel_reports": 0,
+    "count_by_rule": {
+      "code_scan:eval_or_exec": 80,
+      "code_scan:tls_verify_disabled": 26,
+      "secret_scan:assigned_secret": 10,
+      "code_scan:subprocess_shell_true": 5,
+      "code_scan:pickle_loads": 4,
+      "secret_scan:jwt": 1,
+      "secret_scan:private_key_block": 1,
+      "code_scan:yaml_unsafe_load": 1
+    },
+    "snapshot_label": "local snapshot of tree 6bcd752 (scanner code 6bcd752), 2026-12-03 — NOT the live CI result; CI-attested counts are in the 'Security Intelligence bundle' annotation of the run named in docs/evidence/registry.json CAP-SEC-INTEL-001",
+    "fixed_point": "regenerated twice in place on this tree with identical totals; test_26 enforces the property.",
+    "note": "The dashboard docs/security-intel/dashboard.html carries the same snapshot label. Digests differ run-to-run because each finding records its own created_at timestamp."
+  },
+  "adversarial_tests_added": {
+    "test_21_symlink_planted_at_temp_target_or_parent_never_escapes_root": "symlink pre-planted at the old predictable temp name -> outside file untouched, target replaced as a regular file; symlinked target refused (target_is_symlink); symlinked parent dir refused (parent_component_not_a_directory)",
+    "test_22_portable_fallback_write_path_resists_the_same_symlink_attacks": "same attacks against the no-dir_fd (Windows) code path, forced on Linux",
+    "test_23_write_intent_precedes_effect_and_interrupted_writes_are_reported": "intent append failure -> no write, approval stays consumed; outcome append failure -> interrupted_writes() reports the approval id",
+    "test_24_evidence_repository_is_pinned_not_caller_supplied": "repo= kwarg -> TypeError; other-repo review/ci_run/commit URLs refused; dataclasses.replace and smuggled attribute refused",
+    "test_25_committed_snapshot_is_labelled_with_its_source": "--snapshot-label is recorded in the bundle scan_context and the dashboard",
+    "test_26_generated_report_does_not_re_detect_its_own_rule_text": "3 successive scan+regenerate cycles: stable total, no code_scan finding on generated files; no rule title/description matches any rule pattern",
+    "test_27_failed_directory_fsync_is_durability_uncertain_never_applied": "POSIX (dir-fd and portable paths): injected directory fsync failure after replace -> durability_uncertain, file content new, interrupted_writes state durability_uncertain with matching new_content_sha256; new nested directory -> new_directory_fsync_failed. Windows: new directory -> new_directory_not_synced_on_windows; write-through move reporting failure after moving -> uncertain",
+    "test_28_audit_log_path_symlink_hardlink_directory_and_parent_swap_refused": "symlink / hard link / directory at the audit path and a parent swapped for a symlink after construction are refused; the outside file and the swap target stay untouched; no remediation write",
+    "test_29_audit_log_creation_fsyncs_parent_and_fails_closed": "parent fsynced exactly once on creation (POSIX); injected failure -> audit_log_parent_sync_failed, half-created log removed, no write",
+    "test_30_concurrent_processes_cannot_fork_the_audit_chain": "4 processes x 25 appends released together -> 100 records, one valid chain",
+    "test_31_injected_write_failure_leaves_target_and_directory_clean": "short write + ENOSPC during the temp-file write -> write_failed audited, target unchanged, no temp file left (both write paths)",
+    "test_32_audit_log_parent_replaced_by_ordinary_directory_or_log_replaced_is_refused": "parent dir renamed away and an ordinary empty dir created at the same path (realpath unchanged) -> apply / interrupted_writes / records refuse with audit_log_parent_replaced, impostor stays empty, target untouched; log deleted after first use -> audit_log_missing (no fresh chain); log replaced by another regular file -> audit_log_replaced",
+    "test_33_parent_directory_swap_during_an_append_cannot_redirect_the_log": "swap injected AFTER the directory is pinned and BEFORE the log open. POSIX: the record lands in the pinned (renamed) directory via its dir fd, the impostor gets nothing, the next append is refused. Windows: the rename itself fails (pinned handle without FILE_SHARE_DELETE)",
+    "test_34_approval_is_bound_to_the_reviewed_original_content": "both write paths: stale approval after a concurrent edit -> target_changed_since_approval (write_failed, file untouched); create-only approval (expected None) cannot overwrite; re-targeting expected_original_sha256 breaks the signed payload hash; malformed digest rejected at construction",
+    "test_35_concurrent_processes_writing_one_target_cannot_lose_an_update": "2 processes, 2 different signed approvals for the same original, released together with a widened check->replace window -> exactly one APPLIED, the other target_changed_since_approval; audit shows intent/applied/intent/write_failed (serialised); no temp files left",
+    "test_36_concurrent_processes_with_one_signed_approval_write_exactly_once": "3 processes, the SAME approval_id + signature, released together with a widened L4 ledger check->append window -> exactly one APPLIED, two approval_already_consumed; one write_intent; after restart the ledger chain validates with 2 entries and the approval stays consumed",
+    "test_37_every_exception_after_replace_is_durability_uncertain": "rename that moves then raises (both POSIX paths), os.close(dfd) failing after the replace, a non-OSError after the replace, and (Windows) a write-through move that moves then raises -> durability_uncertain with the error class in the reason, never write_failed",
+    "test_23 (updated)": "a failed 'applied' append after the replace now surfaces as RemediationDurabilityUncertain(error_after_replace:OSError); the intent stays open in interrupted_writes()",
+    "celia test_08 (rewritten)": "records appended by another gateway are adopted (its key becomes a replay here); a valid-looking chain that DROPS this gateway's consumed key (history rewrite) fails closed; appended garbage fails closed",
+    "celia test_10 (new)": "2, 2 and 4 child processes consume the same L4 approval concurrently (barrier file + widened append window) -> exactly one approved per approval; restart: integrity_ok, one ledger record per approval"
+  },
+  "mutation_checks": [
+    {
+      "mutation": "restore predictable temp-file write (write_text + os.replace)",
+      "failing_tests": [
+        "test_21",
+        "test_22"
+      ]
+    },
+    {
+      "mutation": "caller-supplied repo field and per-instance URL patterns",
+      "failing_tests": [
+        "test_24"
+      ]
+    },
+    {
+      "mutation": "drop write_intent before the effect",
+      "failing_tests": [
+        "test_15",
+        "test_23"
+      ]
+    },
+    {
+      "mutation": "remove symlink checks on target and parent",
+      "failing_tests": [
+        "test_21",
+        "test_22"
+      ]
+    },
+    {
+      "mutation": "restore the old TLS rule description (which contained its own pattern) and drop the import-time check",
+      "failing_tests": [
+        "test_26"
+      ]
+    },
+    {
+      "mutation": "ignore a failed directory fsync after replace",
+      "failing_tests": [
+        "test_27"
+      ]
+    },
+    {
+      "mutation": "open audit log without O_NOFOLLOW and drop the regular-file / single-link check",
+      "failing_tests": [
+        "test_28"
+      ]
+    },
+    {
+      "mutation": "drop the audit-log parent re-check",
+      "failing_tests": [
+        "test_28"
+      ]
+    },
+    {
+      "mutation": "drop the inter-process audit-log lock",
+      "failing_tests": [
+        "test_30"
+      ],
+      "note": "caught in 3/3 runs"
+    },
+    {
+      "mutation": "drop the parent fsync on audit-log creation",
+      "failing_tests": [
+        "test_29"
+      ]
+    },
+    {
+      "mutation": "M15 L4 ledger without the inter-process lock",
+      "failing_tests": [
+        "celia test_10",
+        "test_36"
+      ],
+      "runs": "3/3"
+    },
+    {
+      "mutation": "M16 L4 ledger without the validated-history prefix check",
+      "failing_tests": [
+        "celia test_08"
+      ],
+      "runs": "3/3"
+    },
+    {
+      "mutation": "M17 audit-log parent identity not pinned",
+      "failing_tests": [
+        "test_32",
+        "test_33"
+      ],
+      "runs": "3/3"
+    },
+    {
+      "mutation": "M18 audit log opened by path instead of the pinned dir fd",
+      "failing_tests": [
+        "test_33"
+      ],
+      "runs": "3/3"
+    },
+    {
+      "mutation": "M19 no expected-original digest check",
+      "failing_tests": [
+        "test_34",
+        "test_35"
+      ],
+      "runs": "3/3"
+    },
+    {
+      "mutation": "M20 audit transaction without the inter-process lock",
+      "failing_tests": [
+        "test_35",
+        "test_30"
+      ],
+      "runs": "3/3 (test_35), 1/1 (test_30)"
+    },
+    {
+      "mutation": "M21 post-replace write errors not classified uncertain",
+      "failing_tests": [
+        "test_37"
+      ],
+      "runs": "3/3"
+    },
+    {
+      "mutation": "M22 audit-log file identity not pinned",
+      "failing_tests": [
+        "test_32"
+      ],
+      "runs": "3/3"
+    },
+    {
+      "mutation": "M23 outer post-replace catch removed (failed outcome append)",
+      "failing_tests": [
+        "test_23"
+      ],
+      "runs": "1/1"
+    }
+  ],
+  "tests_at_head_sha": {
+    "security_intel/test_security_intel.py (ubuntu-latest)": 37,
+    "security_intel/test_security_intel.py (windows-latest)": 37,
+    "celia_runtime suites (ubuntu-latest local + CI; windows-latest CI exit 0)": 40
+  },
+  "residual_limits": [
+    "Remediation audit chain and L4 ledger are unsigned SHA-256 hash chains: they detect partial/accidental edits but not a full rewrite with a recomputed chain, nor truncation at a record boundary made before a process has loaded the file, without an external anchor.",
+    "The audit-log identity pin lives for the gate's lifetime: a directory or log replaced BEFORE a gate starts is indistinguishable from a fresh state directory without an external anchor.",
+    "Remediation writes are serialised per audit log. Gates configured with different audit logs for one root are not serialised with each other (the expected-original digest still refuses a target that changed before the check). A process editing the target without a gate can still race the check->replace window; POSIX locks are advisory.",
+    "The L4 ledger lock and the audit-log lock are separate mechanisms on separate files; neither one's tests prove the other.",
+    "The no-dir_fd (Windows) write path narrows but does not eliminate a race with a local process concurrently modifying the target directory.",
+    "Windows: a directory created on the way to a new target cannot be fsynced, so such writes are reported durability_uncertain; the parent fsync on audit-log / ledger creation is POSIX-only.",
+    "Remediation stays inert until PA_APPROVAL_SIGNING_PUBKEY is configured (not configured in this PR)."
+  ],
+  "cost_and_network": {
+    "cost_usd": 0,
+    "network": false,
+    "spend_cap": "AI2027_MAX_SPEND_USD=0"
+  }
+}

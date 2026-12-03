@@ -68,6 +68,7 @@ TRUSTED_CHECK_IDS = frozenset(
         "CHK-APPROVAL-BOT-SCHEDULED",
         "CHK-PAGES-BUILD",
         "CHK-PAGES-PUBLIC-HTTP",
+        "CHK-SEC-INTEL-2027",
         "CHK-ARCHIVE-48-AUDIT",
     }
 )
@@ -224,10 +225,20 @@ def _load_evidence_artifact_runs(
         return actual_digest, {}, [f"evidence artifact {art_rel!r} root must be a JSON object"]
 
     _scan_forbidden_keys(parsed_art, f"artifact({art_rel})", art_errors)
-    raw_runs = parsed_art.get("github_actions_runs_on_main")
-    if not isinstance(raw_runs, list):
+    # Ref-scoped runs (preferred): each entry names the git ref it ran on.
+    # 'github_actions_runs_on_main' remains accepted for legacy artifacts whose
+    # runs verifiably targeted main.
+    legacy_runs = parsed_art.get("github_actions_runs_on_main")
+    raw_runs = parsed_art.get("github_actions_runs_on_refs")
+    if isinstance(raw_runs, list):
+        runs_key = "github_actions_runs_on_refs"
+    elif isinstance(legacy_runs, list):
+        raw_runs = legacy_runs
+        runs_key = "github_actions_runs_on_main"
+    else:
         art_errors.append(
-            f"evidence artifact {art_rel!r} must contain list 'github_actions_runs_on_main'"
+            f"evidence artifact {art_rel!r} must contain list 'github_actions_runs_on_refs' "
+            "(or legacy 'github_actions_runs_on_main')"
         )
         return actual_digest, {}, art_errors
 
@@ -235,20 +246,34 @@ def _load_evidence_artifact_runs(
     for r_idx, r in enumerate(raw_runs):
         if not isinstance(r, dict):
             art_errors.append(
-                f"evidence artifact {art_rel!r} github_actions_runs_on_main[{r_idx}] must be an object"
+                f"evidence artifact {art_rel!r} {runs_key}[{r_idx}] must be an object"
             )
             continue
         rid = str(r.get("run_id", ""))
         rsha = str(r.get("head_sha", ""))
         rconc = r.get("conclusion")
-        if (
-            not RUN_ID_RE.match(rid)
-            or not SHA40_RE.match(rsha)
-            or not isinstance(rconc, str)
-            or not rconc.strip()
-        ):
+        entry_ok = (
+            RUN_ID_RE.match(rid)
+            and SHA40_RE.match(rsha)
+            and isinstance(rconc, str)
+            and bool(rconc.strip())
+        )
+        if runs_key == "github_actions_runs_on_refs":
+            # Ref-scoped entries must honestly name where the run happened.
+            head_ref = r.get("head_ref")
+            event = r.get("event", "manual_or_other")
+            entry_ok = (
+                entry_ok
+                and isinstance(head_ref, str)
+                and bool(head_ref.strip())
+                and isinstance(event, str)
+                and bool(event.strip())
+            )
+        if not entry_ok:
             art_errors.append(
-                f"evidence artifact {art_rel!r} github_actions_runs_on_main[{r_idx}] missing valid run_id/head_sha/conclusion"
+                f"evidence artifact {art_rel!r} {runs_key}[{r_idx}] missing valid "
+                "run_id/head_sha/conclusion"
+                + (" (plus head_ref/event)" if runs_key == "github_actions_runs_on_refs" else "")
             )
             continue
         if rid in run_map:
