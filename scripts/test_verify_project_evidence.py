@@ -11,6 +11,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from scripts import verify_project_evidence as vpe
 
@@ -461,6 +462,145 @@ class ProjectMemoryEvidenceTests(unittest.TestCase):
         )
         self.assertFalse(shallow_refused["ok"])
         self.assertTrue(any("shallow_git_clone_refused" in e for e in shallow_refused["errors"]))
+
+
+class GitDriftErrorVsDriftTests(unittest.TestCase):
+    """The evidence gateway must separate genuine code drift from git tooling
+    failures. A git error (missing binary, timeout, non-diff exit code) must
+    still fail closed, but must never be reported as if content had drifted."""
+
+    ANCHOR = "661b656b8630b299c6fc915d24ffceda2c79da70"
+
+    def _cap(self, requires_zero: bool = True) -> dict[str, object]:
+        return {
+            "verification": {
+                "verified_at": "2026-11-29",
+                "run_head_sha": self.ANCHOR,
+                "verified_commit_sha": self.ANCHOR,
+            },
+            "freshness_policy": {
+                "mode": "CODE_COUPLED",
+                "max_age_days": 90,
+                "requires_zero_code_drift": requires_zero,
+            },
+            "source": {"watched_paths": ["scripts/kernel_guard.py"]},
+        }
+
+    def _fake_run(self, diff_rc: int = 0, status_rc: int = 0, status_out: str = ""):
+        def run(args, *, cwd=None, capture_output=False, text=False, timeout=None, check=False):
+            sub = args[1] if len(args) > 1 else ""
+            if sub == "diff":
+                return subprocess.CompletedProcess(args, diff_rc, "", "")
+            if sub == "status":
+                return subprocess.CompletedProcess(args, status_rc, status_out, "")
+            return subprocess.CompletedProcess(args, 0, "", "")
+
+        return run
+
+    def _evaluate(self, **run_patch: object):
+        with mock.patch.object(vpe.subprocess, "run", side_effect=self._fake_run(**run_patch)):
+            return vpe.evaluate_freshness(
+                self._cap(), repo_root=ROOT, as_of=dt.date(2026, 11, 29),
+                check_git=True, target_ref="HEAD",
+            )
+
+    def test_clean_diff_and_status_yields_fresh(self) -> None:
+        fresh, reason = self._evaluate(diff_rc=0, status_rc=0, status_out="")
+        self.assertEqual(fresh, "FRESH")
+        self.assertEqual(reason, "within_policy_and_zero_drift")
+
+    def test_committed_content_drift_reports_code_drift_reason(self) -> None:
+        fresh, reason = self._evaluate(diff_rc=1)
+        self.assertEqual(fresh, "STALE")
+        self.assertTrue(reason.startswith("code_drift_since_"))
+
+    def test_working_tree_drift_reports_code_drift_reason(self) -> None:
+        fresh, reason = self._evaluate(
+            diff_rc=0, status_rc=0, status_out=" M scripts/kernel_guard.py\n"
+        )
+        self.assertEqual(fresh, "STALE")
+        self.assertTrue(reason.startswith("code_drift_since_"))
+
+    def test_git_error_exit_code_is_distinct_from_drift(self) -> None:
+        fresh, reason = self._evaluate(diff_rc=128)
+        self.assertEqual(fresh, "STALE")
+        self.assertTrue(reason.startswith("git_error_during_drift_check("))
+        self.assertFalse(reason.startswith("code_drift_since_"))
+
+    def test_git_timeout_is_distinct_from_drift(self) -> None:
+        with mock.patch.object(
+            vpe.subprocess, "run", side_effect=subprocess.TimeoutExpired(["git"], 15)
+        ):
+            fresh, reason = vpe.evaluate_freshness(
+                self._cap(), repo_root=ROOT, as_of=dt.date(2026, 11, 29),
+                check_git=True, target_ref="HEAD",
+            )
+        self.assertEqual(fresh, "STALE")
+        self.assertTrue(reason.startswith("git_error_during_drift_check("))
+        self.assertFalse(reason.startswith("code_drift_since_"))
+
+    def test_git_binary_missing_is_distinct_from_drift(self) -> None:
+        with mock.patch.object(
+            vpe.subprocess, "run", side_effect=FileNotFoundError("git not found")
+        ):
+            fresh, reason = vpe.evaluate_freshness(
+                self._cap(), repo_root=ROOT, as_of=dt.date(2026, 11, 29),
+                check_git=True, target_ref="HEAD",
+            )
+        self.assertEqual(fresh, "STALE")
+        self.assertTrue(reason.startswith("git_error_during_drift_check("))
+        self.assertFalse(reason.startswith("code_drift_since_"))
+
+    def test_git_invoke_wraps_infrastructure_failures(self) -> None:
+        with mock.patch.object(vpe.subprocess, "run", side_effect=FileNotFoundError("no git")):
+            with self.assertRaises(vpe.GitInvocationError):
+                vpe._git_invoke(ROOT, ["diff", "--quiet", "a", "b"])
+        with mock.patch.object(
+            vpe.subprocess, "run", side_effect=subprocess.TimeoutExpired(["git"], 15)
+        ):
+            with self.assertRaises(vpe.GitInvocationError):
+                vpe._git_invoke(ROOT, ["diff", "--quiet", "a", "b"])
+
+    def test_git_has_code_drift_returns_tristate(self) -> None:
+        # Ill-formed anchor => DRIFT (fail-closed), no git call needed.
+        self.assertIs(
+            vpe._git_has_code_drift(ROOT, "zzz", "HEAD", ["scripts/kernel_guard.py"]),
+            vpe.DriftVerdict.DRIFT,
+        )
+        # Empty watched paths => CLEAN (nothing to compare).
+        self.assertIs(
+            vpe._git_has_code_drift(ROOT, self.ANCHOR, "HEAD", []),
+            vpe.DriftVerdict.CLEAN,
+        )
+        with mock.patch.object(vpe.subprocess, "run", side_effect=self._fake_run(diff_rc=1)):
+            self.assertIs(
+                vpe._git_has_code_drift(ROOT, self.ANCHOR, "HEAD", ["scripts/kernel_guard.py"]),
+                vpe.DriftVerdict.DRIFT,
+            )
+        with mock.patch.object(vpe.subprocess, "run", side_effect=self._fake_run(diff_rc=128)):
+            self.assertIs(
+                vpe._git_has_code_drift(ROOT, self.ANCHOR, "HEAD", ["scripts/kernel_guard.py"]),
+                vpe.DriftVerdict.ERROR,
+            )
+        with mock.patch.object(
+            vpe.subprocess, "run", side_effect=subprocess.TimeoutExpired(["git"], 15)
+        ):
+            self.assertIs(
+                vpe._git_has_code_drift(ROOT, self.ANCHOR, "HEAD", ["scripts/kernel_guard.py"]),
+                vpe.DriftVerdict.ERROR,
+            )
+
+    def test_requires_zero_code_drift_false_skips_probe(self) -> None:
+        # When zero-drift is not required, git must not even be invoked.
+        cap = self._cap(requires_zero=False)
+        with mock.patch.object(
+            vpe.subprocess, "run", side_effect=AssertionError("git must not run")
+        ):
+            fresh, reason = vpe.evaluate_freshness(
+                cap, repo_root=ROOT, as_of=dt.date(2026, 11, 29),
+                check_git=True, target_ref="HEAD",
+            )
+        self.assertEqual(fresh, "FRESH")
 
 
 if __name__ == "__main__":
