@@ -1,0 +1,2319 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-12-03T10:56:51.303523+00:00",
+  "scope": "Read-only repository-scoped GitHub readiness review plus local docs/evidence. No code/workflow/config/remote mutation or deployment.",
+  "user_source": "Pasted textual screenshot description/roadmap; original image not independently inspected. Numeric screenshot labels are not live evidence.",
+  "branch": "arena/55bbadd7-ai-2027",
+  "local_head_sha": "4048b3af305da42169dc17f2baed1f39a36ea613",
+  "remote_main_sha": "bb6696198496488bc84df8fa522ba6a1b8d8c16f",
+  "remote_main_committer_date": "2026-12-03T10:47:26Z",
+  "remote_main_summary": "Security review corrections merged from PR #251; this session did not perform merge.",
+  "source_state": "Local branch remains at4048b3a with existing uncommitted work; remote main now bb66961. No fetch/rebase/checkout/cherry-pick/integration performed. No claim that historical local gates verify the new remote main.",
+  "timing_limit": "Sequential multi-endpoint API observation, not atomic snapshot. Recorded-at is report creation time; API payload creation/update timestamps retained where relevant.",
+  "access": {
+    "interface": "GitHub connector discovery unsupported; existing authenticated gh CLI read only",
+    "repository_scope": "sayedelazameydesign-crypto/ai-2027",
+    "private": false,
+    "network": "Only GitHub repository metadata/jobs/check annotations read. No provider/billing/account/secret/configuration-value reads, artifact/log downloads or public endpoint probes.",
+    "methods": "REST GET; GraphQL POST contains read-only repository counts query, no mutation.",
+    "security_endpoints": {
+      "dependabot_open": {
+        "state": "unknown",
+        "http_status": 403,
+        "reason": "api_denied_or_unavailable"
+      },
+      "code_scanning_open": {
+        "state": "unknown",
+        "http_status": 403,
+        "reason": "api_denied_or_unavailable"
+      },
+      "secret_scanning_open": {
+        "state": "unknown",
+        "http_status": 403,
+        "reason": "api_denied_or_unavailable"
+      },
+      "main_protection": {
+        "state": "unknown",
+        "http_status": 403,
+        "reason": "api_denied_or_unavailable"
+      }
+    },
+    "denied_endpoints_retried": false,
+    "secret_request": "No tokens, credentials, OAuth grants or secrets requested/read."
+  },
+  "repository_observed": {
+    "public": true,
+    "description": null,
+    "homepage": null,
+    "topics": [],
+    "license_key": "mit",
+    "license_limit": "Root MIT does not relicense all archives.",
+    "default_branch": "main",
+    "protected_flag": true,
+    "main_history_commit_count": 623,
+    "branches": 129,
+    "tags": 3,
+    "open_pr_count": 1,
+    "open_prs": [
+      {
+        "number": 250,
+        "head_ref": "arena/d6f831a0-ai-2027",
+        "head_sha": "9e127db2a51b16dac35a6a90967cb3ddd7fc4ed7",
+        "base_ref": "main",
+        "url": "https://github.com/sayedelazameydesign-crypto/ai-2027/pull/250"
+      }
+    ],
+    "open_issue_count_excluding_prs": 4,
+    "issue_numbers_excluding_prs": [
+      23,
+      7,
+      6,
+      5
+    ],
+    "rest_issues_endpoint_rows_including_prs": 5,
+    "latest_release": {
+      "tag_name": "v1.0.1",
+      "published_at": "2026-11-17T19:07:45Z",
+      "draft": false,
+      "prerelease": false,
+      "html_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/releases/tag/v1.0.1"
+    },
+    "packages_count": "NOT_CHECKED",
+    "security_label_134": "UNKNOWN: API403, no alert count/severity established"
+  },
+  "pagination": {
+    "branches": {
+      "complete": true,
+      "pages": [
+        {
+          "page": 1,
+          "state": "observed",
+          "http_status": null
+        },
+        {
+          "page": 2,
+          "state": "observed",
+          "http_status": null
+        }
+      ],
+      "records": 129,
+      "limit": 5
+    },
+    "tags": {
+      "complete": true,
+      "pages": [
+        {
+          "page": 1,
+          "state": "observed",
+          "http_status": null
+        }
+      ],
+      "records": 3,
+      "limit": 5
+    },
+    "all_prs": {
+      "complete": true,
+      "pages": [
+        {
+          "page": 1,
+          "state": "observed",
+          "http_status": null
+        },
+        {
+          "page": 2,
+          "state": "observed",
+          "http_status": null
+        },
+        {
+          "page": 3,
+          "state": "observed",
+          "http_status": null
+        }
+      ],
+      "records": 226,
+      "limit": 5
+    },
+    "issues_open": {
+      "complete": true,
+      "pages": [
+        {
+          "page": 1,
+          "state": "observed",
+          "http_status": null
+        }
+      ],
+      "records": 5,
+      "limit": 5
+    }
+  },
+  "ruleset_observed": {
+    "id": 27819411,
+    "name": "Protect main",
+    "enforcement": "active",
+    "conditions": {
+      "ref_name": {
+        "exclude": [],
+        "include": [
+          "~DEFAULT_BRANCH"
+        ]
+      }
+    },
+    "required_review_count": 0,
+    "required_review_thread_resolution": true,
+    "allowed_merge_methods": [
+      "squash"
+    ],
+    "bypass_actor_count": 0,
+    "current_user_can_bypass": "never",
+    "required_status_checks": {
+      "strict_required_status_checks_policy": true,
+      "do_not_enforce_on_create": true,
+      "required_status_checks": [
+        {
+          "context": "Deployment configs · must parse, must start, must cap the disk",
+          "integration_id": 15368
+        },
+        {
+          "context": "Command HUD · real kernel + 100-attack gate + 48-project audit",
+          "integration_id": 15368
+        },
+        {
+          "context": "Cloudflare Workers · Contract Tests + Wrangler Dry-Run ($0)",
+          "integration_id": 15368
+        },
+        {
+          "context": "BrowserSkill local handoff · Windows ACL and process lock (simulated browser)",
+          "integration_id": 15368
+        },
+        {
+          "context": "Analyze (python)",
+          "integration_id": 15368
+        },
+        {
+          "context": "Analyze (javascript-typescript)",
+          "integration_id": 15368
+        },
+        {
+          "context": "One-command recovery + real task under 60 s (T4 + T6)"
+        },
+        {
+          "context": "Measured benchmarks + regression guard"
+        }
+      ]
+    },
+    "code_scanning_rule": {
+      "code_scanning_tools": [
+        {
+          "tool": "CodeQL",
+          "security_alerts_threshold": "high_or_higher",
+          "alerts_threshold": "errors"
+        }
+      ]
+    },
+    "limits": "Single effective listed ruleset inspected; legacy branch-protection API403; no guarantee of all org/policy interactions or writes permitted. No settings changed."
+  },
+  "deployment_window": {
+    "limit": 15,
+    "records": [
+      {
+        "id": 8230861920,
+        "environment": "github-pages",
+        "sha": "4048b3af305da42169dc17f2baed1f39a36ea613",
+        "ref": "main",
+        "created_at": "2026-12-02T15:40:00Z",
+        "latest_status": {
+          "state": "success",
+          "created_at": "2026-12-02T15:40:16Z",
+          "environment_url": "https://sayedelazameydesign-crypto.github.io/ai-2027/",
+          "log_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46917301736/job/143588980419"
+        }
+      },
+      {
+        "id": 8230617085,
+        "environment": "production",
+        "sha": "e45d30e1398c551d2103ad80e01ed35f199035cf",
+        "ref": "main",
+        "created_at": "2026-12-02T15:30:56Z",
+        "latest_status": {
+          "state": "failure",
+          "created_at": "2026-12-02T15:31:12Z",
+          "environment_url": "",
+          "log_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46915511134/job/143582272838"
+        }
+      },
+      {
+        "id": 8230589665,
+        "environment": "production",
+        "sha": "e45d30e1398c551d2103ad80e01ed35f199035cf",
+        "ref": "main",
+        "created_at": "2026-12-02T15:29:56Z",
+        "latest_status": {
+          "state": "failure",
+          "created_at": "2026-12-02T15:30:09Z",
+          "environment_url": "",
+          "log_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46915293130/job/143581532901"
+        }
+      },
+      {
+        "id": 8230079460,
+        "environment": "production",
+        "sha": "0afc6855b6de01d88c49a44b95ae26e6a2c75e09",
+        "ref": "main",
+        "created_at": "2026-12-02T15:11:47Z",
+        "latest_status": {
+          "state": "failure",
+          "created_at": "2026-12-02T15:12:00Z",
+          "environment_url": "",
+          "log_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46911602077/job/143568256348"
+        }
+      },
+      {
+        "id": 8176410681,
+        "environment": "production",
+        "sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "ref": "main",
+        "created_at": "2026-11-30T19:42:46Z",
+        "latest_status": {
+          "state": "failure",
+          "created_at": "2026-11-30T19:42:57Z",
+          "environment_url": "",
+          "log_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46498207309/job/142128742654"
+        }
+      },
+      {
+        "id": 8170904169,
+        "environment": "production",
+        "sha": "661b656b8630b299c6fc915d24ffceda2c79da70",
+        "ref": "main",
+        "created_at": "2026-11-30T15:56:35Z",
+        "latest_status": {
+          "state": "failure",
+          "created_at": "2026-11-30T15:56:49Z",
+          "environment_url": "",
+          "log_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46456090508/job/141979372570"
+        }
+      },
+      {
+        "id": 8146612242,
+        "environment": "github-pages",
+        "sha": "909be52805b4bb802cc976ae7e69104a8a18696c",
+        "ref": "main",
+        "created_at": "2026-11-29T14:40:29Z",
+        "latest_status": {
+          "state": "inactive",
+          "created_at": "2026-12-02T15:43:11Z",
+          "environment_url": "",
+          "log_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46274107869/job/141381398331"
+        }
+      },
+      {
+        "id": 8127052206,
+        "environment": "github-pages",
+        "sha": "d5d2a19a0a92d8d9484cbf9c5ac7116c91b2efb0",
+        "ref": "main",
+        "created_at": "2026-11-28T08:52:17Z",
+        "latest_status": {
+          "state": "inactive",
+          "created_at": "2026-11-29T14:40:53Z",
+          "environment_url": "",
+          "log_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46127793900/job/140926185320"
+        }
+      },
+      {
+        "id": 8113498612,
+        "environment": "production",
+        "sha": "1d268595c02641e998018a474514fe003932cce8",
+        "ref": "arena/23919461-ai-2027",
+        "created_at": "2026-11-27T15:29:58Z",
+        "latest_status": {
+          "state": "success",
+          "created_at": "2026-11-27T15:30:06Z",
+          "environment_url": "",
+          "log_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46025429779/job/140595505773"
+        }
+      },
+      {
+        "id": 8067647191,
+        "environment": "github-pages",
+        "sha": "7b739e7ff0eac2035b613c4fb056097538ce06d2",
+        "ref": "arena/de047a78-ai-2027",
+        "created_at": "2026-11-25T19:40:09Z",
+        "latest_status": {
+          "state": "failure",
+          "created_at": "2026-11-25T19:40:12Z",
+          "environment_url": "",
+          "log_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/45687412426/job/139463711281"
+        }
+      },
+      {
+        "id": 8067415854,
+        "environment": "github-pages",
+        "sha": "86c5eae9c58b19e0921ba97fff010bc1c4987a80",
+        "ref": "main",
+        "created_at": "2026-11-25T19:29:35Z",
+        "latest_status": {
+          "state": "inactive",
+          "created_at": "2026-11-28T08:52:58Z",
+          "environment_url": "",
+          "log_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/45685681351/job/139457662426"
+        }
+      },
+      {
+        "id": 8066604078,
+        "environment": "production",
+        "sha": "86c5eae9c58b19e0921ba97fff010bc1c4987a80",
+        "ref": "main",
+        "created_at": "2026-11-25T18:52:37Z",
+        "latest_status": {
+          "state": "failure",
+          "created_at": "2026-11-25T18:52:48Z",
+          "environment_url": "",
+          "log_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/45679557887/job/139436160703"
+        }
+      },
+      {
+        "id": 7960980395,
+        "environment": "github-pages",
+        "sha": "1f8621eedfaa36222415f49f0267f5ae3d057b47",
+        "ref": "main",
+        "created_at": "2026-11-21T08:40:17Z",
+        "latest_status": {
+          "state": "inactive",
+          "created_at": "2026-11-25T19:29:54Z",
+          "environment_url": "",
+          "log_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/44885950127/job/136791186672"
+        }
+      },
+      {
+        "id": 7932463398,
+        "environment": "github-pages",
+        "sha": "31329d7be7535cf086135db094fbe8badb49a676",
+        "ref": "main",
+        "created_at": "2026-11-20T03:27:52Z",
+        "latest_status": {
+          "state": "inactive",
+          "created_at": "2026-11-21T08:40:35Z",
+          "environment_url": "",
+          "log_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/44667870775/job/136061559682"
+        }
+      },
+      {
+        "id": 7908048361,
+        "environment": "github-pages",
+        "sha": "47c3fe9ec053f0921f6629ba035507ad66eaf69f",
+        "ref": "main",
+        "created_at": "2026-11-19T08:31:35Z",
+        "latest_status": {
+          "state": "inactive",
+          "created_at": "2026-11-20T03:28:12Z",
+          "environment_url": "",
+          "log_url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/44488312861/job/135437326136"
+        }
+      }
+    ],
+    "live_http_content": "NOT_CHECKED",
+    "latest_production_diagnosis": {
+      "deployment_id": 8230617085,
+      "run_id": 46915511134,
+      "job_id": 143582272838,
+      "source_sha": "e45d30e1398c551d2103ad80e01ed35f199035cf",
+      "annotation_check_id": 143582272838,
+      "observed_failure_step": "Judge the run by the measured verdict",
+      "classification": "SERVICE_CREATE_FAILED_HTTP402_PAYMENT_INFORMATION_REQUIRED",
+      "authority": "GitHub check annotations, not independent access to Render billing or infrastructure",
+      "external_request_not_followed": "Provider error asked to add payment information/card; did not follow it, open billing, request credentials or retry provisioning.",
+      "agent_action": "READ_ONLY; ZERO_SPEND holds",
+      "limits": "Do not infer missing secrets/port/container bug. Wrapper mutations_sent label is not an independent side-effect receipt."
+    }
+  },
+  "diagnosed_runs": [
+    {
+      "id": 46915511134,
+      "name": "Deploy to Render",
+      "path": ".github/workflows/deploy.yml",
+      "sha": "e45d30e1398c551d2103ad80e01ed35f199035cf",
+      "event": "workflow_dispatch",
+      "conclusion": "failure",
+      "url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/46915511134",
+      "jobs": [
+        {
+          "id": 143582272838,
+          "name": "Gate → deploy → verify (one service)",
+          "conclusion": "failure",
+          "failed_steps": [
+            "Judge the run by the measured verdict"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 47089569891,
+      "name": "Project Memory & Evidence Verification",
+      "path": ".github/workflows/evidence-verification.yml",
+      "sha": "bb6696198496488bc84df8fa522ba6a1b8d8c16f",
+      "event": "push",
+      "conclusion": "failure",
+      "url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/47089569891",
+      "jobs": [
+        {
+          "id": 144194590858,
+          "name": "Verify Project Memory & Evidence Registry · Python 3.12",
+          "conclusion": "failure",
+          "failed_steps": [
+            "Strict Project Memory & Evidence Registry validation (with full git drift check)"
+          ]
+        },
+        {
+          "id": 144194591479,
+          "name": "Verify Project Memory & Evidence Registry · Python 3.10",
+          "conclusion": "failure",
+          "failed_steps": [
+            "Strict Project Memory & Evidence Registry validation (with full git drift check)"
+          ]
+        },
+        {
+          "id": 144194591580,
+          "name": "Verify Project Memory & Evidence Registry · Python 3.11",
+          "conclusion": "failure",
+          "failed_steps": [
+            "Strict Project Memory & Evidence Registry validation (with full git drift check)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 47089569886,
+      "name": "CELIA Multi-Environment Runtime",
+      "path": ".github/workflows/celia-runtime.yml",
+      "sha": "bb6696198496488bc84df8fa522ba6a1b8d8c16f",
+      "event": "push",
+      "conclusion": "failure",
+      "url": "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/47089569886",
+      "jobs": [
+        {
+          "id": 144194590893,
+          "name": "Linux + Browser + Python runtime (ubuntu-latest)",
+          "conclusion": "success",
+          "failed_steps": []
+        },
+        {
+          "id": 144194591813,
+          "name": "Windows + PowerShell + Browser + Python runtime (windows-latest)",
+          "conclusion": "failure",
+          "failed_steps": [
+            "Run CELIA Runtime test suite on Windows"
+          ]
+        }
+      ]
+    }
+  ],
+  "remote_main_failures": [
+    {
+      "run_id": 47089569891,
+      "sha": "bb6696198496488bc84df8fa522ba6a1b8d8c16f",
+      "finding": "Strict Project Memory & Evidence Registry validation with full-git drift check fails across Python3.10/3.11/3.12",
+      "root_cause": "UNKNOWN: annotations exit1 only, validator detailed output not read",
+      "next_gate": "Read sanitized validator result on exact remote SHA; independently rerun affected evidence, do not silently repin."
+    },
+    {
+      "run_id": 47089569886,
+      "sha": "bb6696198496488bc84df8fa522ba6a1b8d8c16f",
+      "finding": "Windows runtime suite fails test_cli_probe_and_verify_multi_env_commands, rc_verify=1 rather than0; Linux job success",
+      "root_cause": "UNKNOWN beyond named test/return-code assertion",
+      "next_gate": "Windows reproducer and sanitized command result, red-to-green independent regression."
+    }
+  ],
+  "branch_classification": {
+    "method": "Match remote branch name/head SHA to PR head ref/SHA only when PR head.repo.full_name equals this repo. State/merged_at is provider metadata, not branch ancestry.",
+    "counts": {
+      "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY": 106,
+      "NO_MATCHING_PR_UNCLASSIFIED": 6,
+      "MERGED_PR_SAME_HEAD_REVIEW_ONLY": 10,
+      "CLOSED_UNMERGED_REVIEW_ONLY": 5,
+      "OPEN_PR_KEEP": 1,
+      "DEFAULT_KEEP": 1
+    },
+    "all_deletion_authorized_false": true,
+    "branches": [
+      {
+        "name": "arena/a3a7b005-ai-2027",
+        "head_sha": "638064ea633b7e1f4dc30bb88c9bbbc3afd99300",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          50
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/a27f522a-ai-2027",
+        "head_sha": "a3a788b7eab360d2b059af402cdb420c218ba167",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          20
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/a724e420-ai-2027",
+        "head_sha": "6a27c573e618363abf19c4940ea08b480f675648",
+        "protected": false,
+        "classification": "NO_MATCHING_PR_UNCLASSIFIED",
+        "matched_pr_numbers": [],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/a5406d42-ai-2027",
+        "head_sha": "6c2b109373030e35651188e1648059bfa3317992",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          9
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/aab25694-ai-2027",
+        "head_sha": "36ba694a150bcfb71a27cebba2a450de3942768a",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          1
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/ae2eb540-ai-2027",
+        "head_sha": "1f7d237205045a8179139b31461048e2ec5213ec",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          127,
+          126
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/ae4c0ce1-ai-2027",
+        "head_sha": "6c2ebf9baa3bcd5de723c8937d968da73d216d75",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          167
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/b39e7f1d-ai-2027",
+        "head_sha": "913aa7f444203916e1d09d5fb9bd4b5c292c5c13",
+        "protected": false,
+        "classification": "MERGED_PR_SAME_HEAD_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          154
+        ],
+        "exact_head_pr_numbers": [
+          154
+        ],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/b65e6857-ai-2027",
+        "head_sha": "ef210b5f8cff8be84af7d3454e7b7e1b3ec0ba94",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          107,
+          106,
+          105,
+          104,
+          103,
+          102,
+          101,
+          100,
+          99,
+          98
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/ba030fd3-ai-2027",
+        "head_sha": "1c92d3224f7cf54159a0525f4ffc3eb12d7b3edb",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          15
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/bb73b523-ai-2027",
+        "head_sha": "c254c9c51cfbf61dfdcc669e5867c8b0327b8454",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          56
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/bfb6a3b8-ai-2027",
+        "head_sha": "a31f716b436fe6bbc1ebfb91eb335798a613b10f",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          150
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/bfecbb0e-ai-2027",
+        "head_sha": "cf90da8ca90f2c1b2eae44507d9aabf86c830303",
+        "protected": false,
+        "classification": "NO_MATCHING_PR_UNCLASSIFIED",
+        "matched_pr_numbers": [],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/c2faf9c1-ai-2027",
+        "head_sha": "cc1211b2e9fe968a58f4c0710a29826514f4830a",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          44
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/c3a1f823-ai-2027",
+        "head_sha": "ec9a97926816e3589ac22e8170c4d5ba473fb7e5",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          52
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/c5efe967-ai-2027",
+        "head_sha": "6bc3a3e9650134959a589f7e16158244a852aa42",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          115,
+          114,
+          113
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/c45e87d7-ai-2027",
+        "head_sha": "b6217a1c9efa2058d117167c8e5499e7f9dfc99c",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          140
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/c34530b1-ai-2027",
+        "head_sha": "35d7abbdee46fb6077b1329a247e46bc2dba2d64",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          142
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/cb59fa85-ai-2027",
+        "head_sha": "bae40c75ccb1aa8f11573bdb1cd173a1e5a29cdb",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          85
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/cc7d6f6a-ai-2027",
+        "head_sha": "364af93d793bec24b2dd93ade631de463de47d91",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          139
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/ccee6f58-ai-2027",
+        "head_sha": "a5dfb6765b0a52ac8afe4104ac1dda8ab49aa86c",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          66
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/ce461ba2-ai-2027",
+        "head_sha": "06dcf663d1e68dc5ea1a4557135b12c021422b0d",
+        "protected": false,
+        "classification": "MERGED_PR_SAME_HEAD_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          207
+        ],
+        "exact_head_pr_numbers": [
+          207
+        ],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/d0b5943e-ai-2027",
+        "head_sha": "aab49c8766893bb9eb0781140cf20e7d867688e5",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          60
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/d01bbe11-ai-2027",
+        "head_sha": "c6bc34707da07522a6aaeb80699afcb7039bb345",
+        "protected": false,
+        "classification": "CLOSED_UNMERGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          216,
+          215,
+          214,
+          213,
+          212,
+          211,
+          210,
+          209,
+          208
+        ],
+        "exact_head_pr_numbers": [
+          216
+        ],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/d6f831a0-ai-2027",
+        "head_sha": "9e127db2a51b16dac35a6a90967cb3ddd7fc4ed7",
+        "protected": false,
+        "classification": "OPEN_PR_KEEP",
+        "matched_pr_numbers": [
+          250
+        ],
+        "exact_head_pr_numbers": [
+          250
+        ],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/d143b7a9-ai-2027",
+        "head_sha": "11370128747e6355dde1c544748d12d87fb8c14c",
+        "protected": false,
+        "classification": "MERGED_PR_SAME_HEAD_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          203
+        ],
+        "exact_head_pr_numbers": [
+          203
+        ],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/d4204ddd-ai-2027",
+        "head_sha": "d16eff14aa2ea43b683379a57c442854f6c1223a",
+        "protected": false,
+        "classification": "MERGED_PR_SAME_HEAD_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          204
+        ],
+        "exact_head_pr_numbers": [
+          204
+        ],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/d4758ab1-ai-2027",
+        "head_sha": "a60b511c015dc92d3165d17f3149068cb8bd2238",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          57
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/db9a5208-ai-2027",
+        "head_sha": "08901ef328fbba8eedababe90ecab6342b665bda",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          37,
+          36,
+          35
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/db125274-ai-2027",
+        "head_sha": "b7ce286342696a4f47a0670c487d9757efcd1211",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          73
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/dbbcb5dc-ai-2027",
+        "head_sha": "0c2853936cf74c31934a4f9d627560dddf05a907",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          70,
+          69
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/dbff28c4-ai-2027",
+        "head_sha": "110e9ac1eb921485c64b4718e96118fc71c569a0",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          147
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/de047a78-ai-2027",
+        "head_sha": "7b739e7ff0eac2035b613c4fb056097538ce06d2",
+        "protected": false,
+        "classification": "MERGED_PR_SAME_HEAD_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          185,
+          174,
+          173
+        ],
+        "exact_head_pr_numbers": [
+          185
+        ],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/e1d83a26-ai-2027",
+        "head_sha": "195f7eaa5dc689d7c7173621528c3ef4a2fcf666",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          19
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/e5bc0247-ai-2027",
+        "head_sha": "1683dd67150d9a6ccc24194f2fca63b5c19ed8b0",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          62
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/e82be7d1-ai-2027",
+        "head_sha": "4048b3af305da42169dc17f2baed1f39a36ea613",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          249,
+          248,
+          247,
+          246,
+          244
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/e4523d43-ai-2027",
+        "head_sha": "6839bed59bfa1145592ebab82db7c0ac22b92aeb",
+        "protected": false,
+        "classification": "MERGED_PR_SAME_HEAD_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          186
+        ],
+        "exact_head_pr_numbers": [
+          186
+        ],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/e6303bd7-ai-2027",
+        "head_sha": "a6f9d1cc0b66203e69312be14dfb12347640261a",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          71
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/ee311089-ai-2027",
+        "head_sha": "d841597f8eabfc6c2f0d410c256a250454583c04",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          58
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/ef22892d-ai-2027",
+        "head_sha": "92ef481ecae9fa4e60478c105887e300eefc11f1",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          86
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/f4eb1141-ai-2027",
+        "head_sha": "f66b8f7e334b7f7fd6690fbcc73fb2197e67c0af",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          80
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/f5af2efb-ai-2027",
+        "head_sha": "97b42d4c07b926a71f7232c438578582d65b9202",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          83
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/f8f03521-ai-2027",
+        "head_sha": "11a3f95d89623b1378a9718225929212659cf049",
+        "protected": false,
+        "classification": "MERGED_PR_SAME_HEAD_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          197,
+          196
+        ],
+        "exact_head_pr_numbers": [
+          197
+        ],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/fda9ae01-ai-2027",
+        "head_sha": "312fda166326fdf46da3fe0707a96600a99f0098",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          46
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/fe59b84b-ai-2027",
+        "head_sha": "13b9eb4cad6c73470308adfea1015af3c4214af1",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          13
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/0b5753d7-ai-2027",
+        "head_sha": "7956fcf9cd8c61b6a4ac87f4f8b53a94e22a7a10",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          27,
+          26,
+          25
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/0c4ea391-ai-2027",
+        "head_sha": "704060576b6658952045525d3cac1a2ba605665d",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          169
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/1da664d0-ai-2027",
+        "head_sha": "da8e01031548b7cc5020d3e6828724c708328082",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          82
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/1e6efcb1-ai-2027",
+        "head_sha": "716f31f41dde4a7272eae392a3e41d5b97f115f2",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          165
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/1f41fef0-ai-2027",
+        "head_sha": "7026c9a860ab203f1ddd6c3db375b9b20bc13af4",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          65
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/2aa38dab-ai-2027",
+        "head_sha": "71b2400c8d0816f34e9ee93f995484f45385c0af",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          48
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/2b8e0106-ai-2027",
+        "head_sha": "be1199e51428b82db04be7d27399c2b25e4af085",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          41,
+          40,
+          38
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/2be8268e-ai-2027",
+        "head_sha": "16c850b7b7d9f1b5d5af8be6cdcf40a2f584c357",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          144
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/2c06e37d-ai-2027",
+        "head_sha": "15608bd910c345dba736e3d72fb7d5990b2de068",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          17,
+          16
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/2c8e842d-ai-2027",
+        "head_sha": "4b6daded2ba03bd25c81e25c56129a958b20b59e",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          67
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/3b297604-ai-2027",
+        "head_sha": "9be6eff2e729090164ab885b9b67572870f36d62",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          14
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/3f6f062f-ai-2027",
+        "head_sha": "dbd708b237d68bc14014283b6f077872858cf91a",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          151
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/3f776d9f-ai-2027",
+        "head_sha": "601b7651374c389db20c3accd402dad5ed5bf7b8",
+        "protected": false,
+        "classification": "MERGED_PR_SAME_HEAD_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          189,
+          188
+        ],
+        "exact_head_pr_numbers": [
+          189,
+          188
+        ],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/4bc5d055-ai-2027",
+        "head_sha": "2f829f5387957c5175f6a4abc4ddc917bc66680a",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          79
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/5c3f2a4a-ai-2027",
+        "head_sha": "9ef051e198306e032e8cde6574063dba22488482",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          47
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/5e5d5ceb-ai-2027",
+        "head_sha": "a28bb06fc080ccc7931fd1930261863be7b2ede0",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          78
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/6ba5f34f-ai-2027",
+        "head_sha": "2a3e6af04f004e1e477b43ce3d707a388bbaad36",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          18
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/6e52403a-ai-2027",
+        "head_sha": "1951fc50abf6f0182f946972944445ec432efa5b",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          112,
+          111,
+          110,
+          109,
+          108
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/6ed19bb2-ai-2027",
+        "head_sha": "6f966168d5afaa40d786c396a3afa817ac3214f4",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          135,
+          134,
+          133
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/8c765ae0-ai-2027",
+        "head_sha": "c005bc55b74cfa0c54e6d196a54e3023fa1e2ade",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          12,
+          11,
+          10
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/08e22857-ai-2027",
+        "head_sha": "d01aa5b0f017ab0dbed87833fc91f9f5b0dc13f8",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          121,
+          120,
+          119,
+          118,
+          117
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/08e93154-ai-2027",
+        "head_sha": "a4e6ad1fa5d632119970ac7209bc1186a0c5b1bc",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          72
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/9d8c59ab-ai-2027",
+        "head_sha": "dcfd9e86381f56ead96ab230e9666dbffd53115c",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          76
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/9e9ef156-ai-2027",
+        "head_sha": "78e9acdca081a07df82249a2b6e1b4a9fca7ecba",
+        "protected": false,
+        "classification": "CLOSED_UNMERGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          195
+        ],
+        "exact_head_pr_numbers": [
+          195
+        ],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/22cda106-ai-2027",
+        "head_sha": "c9c25046c84789253e861c6a8310f5bc634f008d",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          2
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/24da253f-ai-2027",
+        "head_sha": "0713bfcceddcf2418528ecbb7532a66a78da7b58",
+        "protected": false,
+        "classification": "MERGED_PR_SAME_HEAD_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          187
+        ],
+        "exact_head_pr_numbers": [
+          187
+        ],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/25c2a155-ai-2027",
+        "head_sha": "b9d77c6ddd0c8a58af89b8834dfda993a077f7e8",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          146
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/29a7b529-ai-2027",
+        "head_sha": "832883633fa167fcb18488c11133bf0fde86d26e",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          77
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/31a4c9a3-ai-2027",
+        "head_sha": "f13843141aa2b7bedc16eac8679da2c1891bf33e",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          55
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/33c28f59-ai-2027",
+        "head_sha": "57a1c6abeb53d441bbd94878762748ca7fa66338",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          31
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/38db8707-ai-2027",
+        "head_sha": "71602166ce5c8c19abfc3b8c65ab1ae8a421ddb8",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          138,
+          137,
+          136
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/42e00376-ai-2027",
+        "head_sha": "bbd0fec3322935bd43db1854709de76e7f2d33da",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          152
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/52befb8b-ai-2027",
+        "head_sha": "862cbb316a798087947f46edc808d5b9c7144dec",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          116
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/54d9e1ec-ai-2027",
+        "head_sha": "039e314c1c13639cfe32db6d0e4fd26fe6202d7a",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          125,
+          124,
+          123,
+          122
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/72de35ce-ai-2027",
+        "head_sha": "ccc0a8fb2a08f0cffed9c25755ba783a5a7f9539",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          8
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/079c1b71-ai-2027",
+        "head_sha": "5b65c9127d4885bbac6e2127f588332e188adaaa",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          24
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/91c26efc-ai-2027",
+        "head_sha": "de45a9f779aed7792ecf05300a7d5e9603a8c2bc",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          143
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/93acd5e3-ai-2027",
+        "head_sha": "db462a26eea22e6a6256815189a43ea377d91e98",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          243,
+          242,
+          241,
+          240,
+          239,
+          238,
+          237,
+          236,
+          235
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/94d334d9-ai-2027",
+        "head_sha": "053f75586f69f4180bafd470b9df429ae11da4e0",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          29
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/115d4087-ai-2027",
+        "head_sha": "a9ce678594f302f93446c839fb4f55f17da09a67",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          64
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/300c4cbc-ai-2027",
+        "head_sha": "af2dc3f5e7b435fde831df2a45974d88fa2d7fe6",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          63
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/377b1be7-ai-2027",
+        "head_sha": "13d6ba11cc99e349676a70f5c745fb7dd2e52dee",
+        "protected": false,
+        "classification": "NO_MATCHING_PR_UNCLASSIFIED",
+        "matched_pr_numbers": [],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/378cc461-ai-2027",
+        "head_sha": "847fd03c11c50ce5af052c5ef89e3942e3946a64",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          74
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/449de9ad-ai-2027",
+        "head_sha": "744288247fbe0a0ad38f80a6c95275baeeb26ced",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          28
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/454fb1d1-ai-2027",
+        "head_sha": "fbc3ae87b31ad0d88fd5e87d6a0fc31183f69530",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          33,
+          32
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/557d33a3-ai-2027",
+        "head_sha": "e9aa654be5848171f70f2f24aabcf3721208bad0",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          141
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/577f283e-ai-2027",
+        "head_sha": "e7c211bfc8059fc029987b0358fe941cbe218ccd",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          149
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/588a1f8b-ai-2027",
+        "head_sha": "edbc5ba661151eb4b66f88546018421926536519",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          172,
+          171,
+          170
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/678b3548-ai-2027",
+        "head_sha": "023bc9125d3af5bdf0ef7a0d1e7dc857becc2763",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          53
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/701ef23c-ai-2027",
+        "head_sha": "a5ff0d5dc61571be80967d3d53b598c3722a7c7e",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          30
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/815d11c4-ai-2027",
+        "head_sha": "0b06f0cb40e85263953ee5c7fb9f43f5282eb347",
+        "protected": false,
+        "classification": "CLOSED_UNMERGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          217
+        ],
+        "exact_head_pr_numbers": [
+          217
+        ],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/875e28f5-ai-2027",
+        "head_sha": "c7173cc2b36a5753c80945eb966ddbab2e307bc6",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          148
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/985e83f8-ai-2027",
+        "head_sha": "5c2fd0300849e24e5b3b6e58dc94cbf8f89f86c2",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          61
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/1556ef91-ai-2027",
+        "head_sha": "481982ebfb52f0f943879eb204d354dbbed9e1c5",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          153
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/2420baac-ai-2027",
+        "head_sha": "496f8b3be42ed686e21414e22a4913eb430df245",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          81
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/3446ba79-ai-2027",
+        "head_sha": "e0ff45afda7d14953e396ebc29b73c3803262870",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          68
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/3964ec40-ai-2027",
+        "head_sha": "64c59aa18428f8b954f4812a15ee85662aafe8a4",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          75
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/5496ae10-ai-2027",
+        "head_sha": "a26992e6b0aed09b84241df481647cc688294149",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          97,
+          96,
+          95,
+          94,
+          93,
+          92,
+          91,
+          90,
+          89,
+          88
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/09129cce-ai-2027",
+        "head_sha": "87ee490d779d44674a4fdeef32f7b757dddb7bcd",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          166
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/9592bc5a-ai-2027",
+        "head_sha": "fd84a763214c923227bf00106772a80c234081ad",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          3
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/9776fe24-ai-2027",
+        "head_sha": "346cf856759dc3f4876970866d87446275277e37",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          164
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/10463d58-ai-2027",
+        "head_sha": "b938923591f46f60c0874052354e937c1c03564d",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          4
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/47473a4e-ai-2027",
+        "head_sha": "0440bbd4bc0df539317b937f94c9de44865d0e56",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          59
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/50409e70-ai-2027",
+        "head_sha": "27cd13907a2c0c6b093d2c06bd261f2f9556808d",
+        "protected": false,
+        "classification": "MERGED_PR_SAME_HEAD_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          202,
+          201,
+          200,
+          199,
+          198
+        ],
+        "exact_head_pr_numbers": [
+          202
+        ],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/66374e6e-ai-2027",
+        "head_sha": "7e788ce11ab81932b257141c835ab17fb4e9d203",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          51
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/183100bd-ai-2027",
+        "head_sha": "ea1fde6e5957dfb99995da91df3559109625c2ae",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          49
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/201869b5-ai-2027",
+        "head_sha": "99978698369a88a11a77b658c8fcb1e2f80ad19c",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          87
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/7963404d-ai-2027",
+        "head_sha": "9d7b35738469a936fe1ef89ad11e1c263649585c",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          132,
+          131,
+          130,
+          129,
+          128
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/9787903e-ai-2027",
+        "head_sha": "2a0d174774cde0e09788b7a92937a73716215122",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          43,
+          42
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/23919461-ai-2027",
+        "head_sha": "0627be680796ffb307899e1c39f9bb4eeb0d2b6f",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          194,
+          193,
+          192,
+          191,
+          190
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "arena/73713047-ai-2027",
+        "head_sha": "6c89dc979a08908c2999a3b9afbe508191322c1b",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          145
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "ci/open-source-full-suite-nonblocking",
+        "head_sha": "1d0efd0d1ebdf502f558ae591a396e947115684c",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          162
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "dependabot/github_actions/github/codeql-action/init-4.39.5",
+        "head_sha": "4fe8409a7323e09e903ae5361fde7b55f8d9a705",
+        "protected": false,
+        "classification": "CLOSED_UNMERGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          219
+        ],
+        "exact_head_pr_numbers": [
+          219
+        ],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "docs/mcp-setup-and-ci-coverage",
+        "head_sha": "ba197f35bdfd10a4b53b80caa11b039b832223df",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          161
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "docs/record-fleet-flake-recurrence",
+        "head_sha": "703c0ecbb53dd25c4e9a7bcac50b7604c7ec7088",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          163
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "feat/deploy-studio-ui",
+        "head_sha": "04c3588cd110dbdd7e92e134674bc2d2e52483f6",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          158
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "feat/omnirouters-provider-fail-closed",
+        "head_sha": "fbce8ade715fcef3c48aaf2901085e4071abda5f",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          157
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "feat/studio-free-model-and-runbook",
+        "head_sha": "fa6711152edae80a0d78bbadb532a7299cdc6c45",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          159
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "feat/studio-instance-verifier",
+        "head_sha": "c8019d5ffc68b209dcc457bc3fa1dcc376170280",
+        "protected": false,
+        "classification": "PR_HISTORY_HEAD_CHANGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          160
+        ],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "heartbeat",
+        "head_sha": "b3cf6b7495c80d610972fde88482390d4136f406",
+        "protected": false,
+        "classification": "NO_MATCHING_PR_UNCLASSIFIED",
+        "matched_pr_numbers": [],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "live-egress",
+        "head_sha": "2ecaa12ec2c484823959cb5dbbdcb69bd3e26efe",
+        "protected": false,
+        "classification": "NO_MATCHING_PR_UNCLASSIFIED",
+        "matched_pr_numbers": [],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "main",
+        "head_sha": "bb6696198496488bc84df8fa522ba6a1b8d8c16f",
+        "protected": true,
+        "classification": "DEFAULT_KEEP",
+        "matched_pr_numbers": [],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "recover-session-stash",
+        "head_sha": "fe5414b39f63a9062593cda8be313e1793a30236",
+        "protected": false,
+        "classification": "NO_MATCHING_PR_UNCLASSIFIED",
+        "matched_pr_numbers": [],
+        "exact_head_pr_numbers": [],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      },
+      {
+        "name": "work/manus-inspired-ai2027-ui-20261202",
+        "head_sha": "73a05e4ef7a80f1518b7062db3e9e034ab16ae8e",
+        "protected": false,
+        "classification": "CLOSED_UNMERGED_REVIEW_ONLY",
+        "matched_pr_numbers": [
+          245
+        ],
+        "exact_head_pr_numbers": [
+          245
+        ],
+        "owner_activity_age": "NOT_ESTABLISHED",
+        "deletion_authorized": false
+      }
+    ],
+    "limits": [
+      "No age/owner/activity proof, no full deployment-reference scan, no dependencies or reflog/rollback review.",
+      "Merged PR at exact head does not prove no useful branch content after squash/cherry-picks or authorize deletion.",
+      "Branch with historical PR but changed head is not classified merged or abandoned."
+    ]
+  },
+  "local_commands": [
+    {
+      "command": "python3 -m unittest scripts.test_github_free_audit -v",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_denied_never_means_disabled_and_error_is_sanitized (scripts.test_github_free_audit.FreeAuditTests.test_denied_never_means_disabled_and_error_is_sanitized) ... ok\ntest_empty_still_queries_settings_not_files (scripts.test_github_free_audit.FreeAuditTests.test_empty_still_queries_settings_not_files) ... ok\ntest_failed_or_capped_listing_not_complete (scripts.test_github_free_audit.FreeAuditTests.test_failed_or_capped_listing_not_complete) ... ok\ntest_get_uses_explicit_get (scripts.test_github_free_audit.FreeAuditTests.test_get_uses_explicit_get) ... ok\ntest_invalid_json_stays_unknown (scripts.test_github_free_audit.FreeAuditTests.test_invalid_json_stays_unknown) ... ok\ntest_invalid_owner_or_repository_rejected (scripts.test_github_free_audit.FreeAuditTests.test_invalid_owner_or_repository_rejected) ... ok\ntest_metadata_truncation_and_observed_false_are_explicit (scripts.test_github_free_audit.FreeAuditTests.test_metadata_truncation_and_observed_false_are_explicit) ... ok\ntest_mismatched_owner_refuses_probes (scripts.test_github_free_audit.FreeAuditTests.test_mismatched_owner_refuses_probes) ... ok\ntest_names_filter_drops_file_content_and_arbitrary_paths (scripts.test_github_free_audit.FreeAuditTests.test_names_filter_drops_file_content_and_arbitrary_paths) ... ok\ntest_null_plan_2fa_remain_unknown (scripts.test_github_free_audit.FreeAuditTests.test_null_plan_2fa_remain_unknown) ... ok\ntest_private_snapshot_is_refused_before_probes (scripts.test_github_free_audit.FreeAuditTests.test_private_snapshot_is_refused_before_probes) ... ok\ntest_timeout_stays_unknown (scripts.test_github_free_audit.FreeAuditTests.test_timeout_stays_unknown) ... ok\ntest_unexpected_settings_shapes_are_not_observations (scripts.test_github_free_audit.FreeAuditTests.test_unexpected_settings_shapes_are_not_observations) ... ok\ntest_unknown_directory_does_not_become_missing_config (scripts.test_github_free_audit.FreeAuditTests.test_unknown_directory_does_not_become_missing_config) ... ok\n\n----------------------------------------------------------------------\nRan 14 tests in 0.006s\n\nOK\n"
+    },
+    {
+      "command": "python3 scripts/ci_guard.py imports",
+      "exit_code": 0,
+      "stdout": "AST-scanned 18 Python files for third-party imports (Python 3.11.2).\nConditional stdlib allowed across the 3.10+ matrix: tomllib\nPASS: stdlib only (zero third-party imports).\n",
+      "stderr": ""
+    },
+    {
+      "command": "python3 scripts/kernel_guard.py",
+      "exit_code": 0,
+      "stdout": "kernel-2027 adoption: 6/12 engines import the kernel\n  adopting: browser_skill_adapter, celia_runtime, fleet-2027, python-2027, render_control_adapter, scripts\n  not yet:  command-hud, connectors-hub, deployment, live-agent, memory, monitoring\n  4 accepted duplicate(s) still visible:\n    · browser_skill_adapter/adapter.py:668 audit chain (this log's row schema (prev_hash/entry_hash, hash over the whole body) is a published on-disk format already consumed by existing adapter runs; adopting kernel2027.verify_chain would invalidate them. The hashing and canonicalisation *are* the kernel's, below.)\n    · fleet-2027/fleet2027/store.py:672 idempotency key (the digest input is a persisted row format (\"task::step\"), not the kernel's canonical-JSON effect_key shape. Changing it would strand every key already written to the ledger, so the kernel's *hash function* is used (via sha256_text, itself kernel-backed) and the format is kept.)\n    · python-2027/src/ai2027_protocol/bridges.py:437 approval decision (this is the persistence layer for a human decision that has already been made — it writes the proposal and its audit row. The *policy* (what may be auto-approved, what must never be) is kernel2027.decide, called by the approval service; re-implementing it here would be the bug.)\n    · python-2027/src/ai2027_protocol/studio.py:446 approval decision (HTTP transport only — read-only guard, delegate, translate errors to status codes. It holds no approval policy of its own.)\n\nPASS: no promoted primitive is re-implemented outside kernel-2027.\n",
+      "stderr": ""
+    },
+    {
+      "command": "python3 scripts/verify_project_evidence.py --strict",
+      "exit_code": 0,
+      "stdout": "{\n  \"ok\": true,\n  \"as_of\": \"2026-12-03\",\n  \"git_shallow_clone\": true,\n  \"baseline_commit_sha\": \"661b656b8630b299c6fc915d24ffceda2c79da70\",\n  \"capability_count\": 29,\n  \"status_counts\": {\n    \"STALE\": 0,\n    \"PROVEN\": 26,\n    \"FAILED\": 1,\n    \"DECLARED\": 1,\n    \"SIMULATED\": 1\n  },\n  \"errors\": [],\n  \"warnings\": []\n}\n",
+      "stderr": ""
+    },
+    {
+      "command": "python3 scripts/secret_scan.py --all",
+      "exit_code": 0,
+      "stdout": "SECRET SCAN — tracked (code) · 0 blocking · 3 warning(s)\n  ? scripts/test_setup_windows_environment.Tests.ps1:202  assigned_secret  CANARY…(27 chars)   (possible fixture — review, not blocking)\n  ? scripts/test_setup_windows_environment.Tests.ps1:203  assigned_secret  CANARY…(31 chars)   (possible fixture — review, not blocking)\n  ? scripts/test_setup_windows_environment.Tests.ps1:206  assigned_secret  rnd_CA…(30 chars)   (possible fixture — review, not blocking)\n  … 11 more inside projects/ (byte-mirror; fix upstream, not here)\n    · projects/ai-store2/env.local:0  forbidden_file  env.local (never belongs in a commit)\n    · projects/cela.nimna/tests/conftest.py:15  assigned_secret  test-k…(41 chars)\n    · projects/celia.sh/tests/metrics.test.ts:9  assigned_secret  gsk_te…(34 chars)\n    · projects/easy-ai/tests/test_redact.py:37  jwt  eyJhbG…(49 chars)\n    · projects/easy-ai/tests/test_redact.py:64  private_key_block  -----B…(27 chars)\n  ✓ no blocking credential found.\n",
+      "stderr": ""
+    },
+    {
+      "command": "python3 scripts/secret_scan.py --path docs/REPOSITORY-READINESS-REVIEW-2026-12-03.md --path docs/PROJECT_STATUS.md",
+      "exit_code": 0,
+      "stdout": "SECRET SCAN — tracked (code) · 0 blocking · 0 warning(s)\n  ✓ clean\n",
+      "stderr": ""
+    },
+    {
+      "command": "python3 scripts/workflow_pipe_guard.py",
+      "exit_code": 0,
+      "stdout": "OK every tee pipeline in 35 workflow file(s) is guarded by pipefail/PIPESTATUS.\n",
+      "stderr": ""
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "existing_audit_helper_tests": 14,
+  "historical_pin_references_verified": 191,
+  "full_python_gate_this_turn": "NOT_RUN: docs/evidence only. Prior1672/92.66% applies to previous local additions on base4048b3a, not remote bb66961.",
+  "errors_and_corrections": [
+    {
+      "stage": "Initial paginated API collection",
+      "error": "Installed gh has --paginate but lacks --slurp; helper safely returned unknown/no data.",
+      "correction": "Explicit bounded GET pages1..5; stop on first short page. Branches2 pages, PRs3, tags/issues1; all completed."
+    },
+    {
+      "stage": "Scope/auth ambiguity",
+      "error": "Legacy protection and three alert APIs403.",
+      "correction": "Recorded UNKNOWN, no repeat/escalation. Read already-listed ruleset detail only; did not infer zero/disabled alerts."
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/REPOSITORY-READINESS-REVIEW-2026-12-03.md",
+      "sha256": "8816ca6bf8abcaa09cde56cb7296d7bcb6e6e23c971fa78e042a2659dd4576c9",
+      "size_bytes": 14883
+    },
+    {
+      "path": "scripts/github_free_audit.py",
+      "sha256": "8c1ca64ce7e61fdb97360ed10d507ef12910490985441e3e065a4e6d9d003036",
+      "size_bytes": 10685
+    },
+    {
+      "path": "scripts/test_github_free_audit.py",
+      "sha256": "df8998c446b088d260248c414f5b93699735a2f4d10b1e23bacf0d7ed5737a88",
+      "size_bytes": 7166
+    },
+    {
+      "path": ".github/workflows/deploy.yml",
+      "sha256": "447f33e04d1cf207da4c1b9960be3fc8b90905d6135ed5d44b7894afa2be0001",
+      "size_bytes": 10849
+    },
+    {
+      "path": ".github/workflows/evidence-verification.yml",
+      "sha256": "3479424924b85ab62dba74ff333990e3cf4ef9834bd5b4167cd34d50df436254",
+      "size_bytes": 2279
+    },
+    {
+      "path": ".github/workflows/celia-runtime.yml",
+      "sha256": "cad33346473fa0fb3b2bbade0fb3365fa58dd74b167afaf2f67d47999d29c549",
+      "size_bytes": 9915
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "sha256": "8496a3927f828d130be914baa7d2f2a950b7180de83672caffa960c6405bf974",
+      "size_bytes": 68678
+    },
+    {
+      "path": ".github/workflows/ember.yml",
+      "sha256": "3694b1ebe0c3a73ccf7277f4c7187e17af5901f1ec1f15dc06ce1ea74efdcae1",
+      "size_bytes": 18763
+    },
+    {
+      "path": "connectors-hub/README.md",
+      "sha256": "8116b6a1dfdce3808ab700342c7af71a7bd290c8f1641f54d185e95fbb0615f7",
+      "size_bytes": 13858
+    }
+  ],
+  "registry_policy": "Local evidence baseline unchanged; no new claim promotion or reanchoring to remote main. New remote failures documented separately from local verification pass.",
+  "limitations": [
+    "This review does not repair deployment, main CI, security alerts, backend integration or branch hygiene.",
+    "No branch/tag/release deletion/creation, PR/issue close/merge, workflow dispatch, settings mutation, credentials/billing activation or external notifications.",
+    "No production liveness/auth/readiness/restore/multi-user claim from deployment success or green CodeQL.",
+    "No public access added to local connectors-hub/Command HUD. /health alone does not prove authorized connector access.",
+    "No24x7/SLA from scheduled Actions; no automatic rollback authority implied by a roadmap.",
+    "No new code/dependency/workflow changes. Old reports and review bundle bytes preserved."
+  ]
+}
