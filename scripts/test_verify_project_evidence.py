@@ -42,7 +42,9 @@ def _live_as_of() -> dt.date:
     return max(dt.date(2026, 11, 29), newest)
 
 
-class ProjectMemoryEvidenceTests(unittest.TestCase):
+class _EvidenceFixtureMixin:
+    """Shared hermetic fixture builder for the evidence-policy test classes."""
+
     def _build_fixture_repo(self) -> tuple[tempfile.TemporaryDirectory[str], Path, dict[str, object]]:
         tmp = tempfile.TemporaryDirectory()
         base = Path(tmp.name)
@@ -64,6 +66,8 @@ class ProjectMemoryEvidenceTests(unittest.TestCase):
                         target.write_text("# fixture\n", encoding="utf-8")
         return tmp, base, reg
 
+
+class ProjectMemoryEvidenceTests(_EvidenceFixtureMixin, unittest.TestCase):
     def test_live_repository_passes_strict_validation_with_git_drift_checks(self) -> None:
         report = vpe.validate_repository(
             ROOT,
@@ -461,6 +465,371 @@ class ProjectMemoryEvidenceTests(unittest.TestCase):
         )
         self.assertFalse(shallow_refused["ok"])
         self.assertTrue(any("shallow_git_clone_refused" in e for e in shallow_refused["errors"]))
+
+
+class PolicyHardeningTests(_EvidenceFixtureMixin, unittest.TestCase):
+    """P1–P5 policy hardening for scripts/verify_project_evidence.py.
+
+    P1: run_map carries (head_sha, conclusion, head_ref, event); PROVEN claims
+        backed by non-main runs require mainline reachability of the verified
+        commit (fail-closed in full-history repos).
+    P2: _git_commit_presence tri-state (PRESENT / ABSENT / UNKNOWN) replaces the
+        binary check; shallow clones report UNKNOWN instead of false ABSENT.
+    P3: capability_trust_tiers is a read-only onboarding view wired into
+        build_onboarding_brief.
+    P4: every new policy check is gated by effective_check_git.
+    P5: the class itself is the comprehensive coverage layer for P1–P5.
+    """
+
+    P1_REPORT_REL = "docs/evidence/reports/p1-policy-hardening-fixture.json"
+    P1_RUN_ID = "90000000001"
+    P1_RUN_URL = "https://github.com/sayedelazameydesign-crypto/ai-2027/actions/runs/90000000001"
+    P1_FEATURE_REF = "feature/p1-hardening"
+    SCRATCH_REL = "p1_hardening_scratch.txt"
+
+    def _git(self, *args: str, cwd: Path) -> str:
+        proc = subprocess.run(
+            ["git", *args], cwd=cwd, capture_output=True, text=True, check=True
+        )
+        return proc.stdout.strip()
+
+    def _build_p1_fixture(
+        self, *, merge_feature: bool = False
+    ) -> tuple[tempfile.TemporaryDirectory[str], Path, dict[str, object], str, str]:
+        """Full-git fixture: c1 on main, c2 on an unmerged feature branch.
+
+        CAP-KERNEL-001 is re-anchored to a PROVEN claim backed by a
+        pull_request run on the feature ref at c2. Every other artifact run is
+        pinned to c1 so the rest of the registry validates cleanly.
+        """
+        tmp, base, reg = self._build_fixture_repo()
+        self.addCleanup(tmp.cleanup)
+
+        def git(*args: str) -> str:
+            return self._git(*args, cwd=base)
+
+        git("init")
+        git("config", "user.email", "test@example.com")
+        git("config", "user.name", "Test")
+        git("add", ".")
+        git("commit", "-m", "initial")
+        git("branch", "-M", "main")
+        c1 = git("rev-parse", "HEAD")
+
+        report_rels = _registry_artifact_paths(reg)
+        digests: dict[str, str] = {}
+        for report_rel in report_rels:
+            report_path = base / report_rel
+            rep_obj = json.loads(report_path.read_text(encoding="utf-8"))
+            runs = rep_obj.get(
+                "github_actions_runs_on_refs", rep_obj.get("github_actions_runs_on_main")
+            )
+            self.assertIsInstance(runs, list, msg=report_rel)
+            for r in runs:
+                r["head_sha"] = c1
+            report_path.write_text(json.dumps(rep_obj, indent=2), encoding="utf-8")
+            digests[report_rel] = vpe.sha256_file(report_path)
+
+        # Feature branch c2: touches only a scratch file no capability watches.
+        git("checkout", "-b", self.P1_FEATURE_REF)
+        (base / self.SCRATCH_REL).write_text("# feature work\n", encoding="utf-8")
+        git("add", self.SCRATCH_REL)
+        git("commit", "-m", "feature work")
+        c2 = git("rev-parse", "HEAD")
+        git("checkout", "main")
+
+        # P1 evidence artifact: a ref-scoped run on the feature ref at c2.
+        p1_report = {
+            "report_id": "EVIDENCE-P1-POLICY-HARDENING-FIXTURE",
+            "generated_at": "2026-11-29T00:00:00Z",
+            "repository": "sayedelazameydesign-crypto/ai-2027",
+            "purpose": "P1 fixture: PROVEN claim backed by a pull_request run on a non-main ref.",
+            "github_actions_runs_on_refs": [
+                {
+                    "workflow_name": "P1 Policy Hardening Fixture",
+                    "workflow_file": ".github/workflows/p1-fixture.yml",
+                    "run_id": self.P1_RUN_ID,
+                    "run_url": self.P1_RUN_URL,
+                    "head_ref": self.P1_FEATURE_REF,
+                    "event": "pull_request",
+                    "head_sha": c2,
+                    "conclusion": "success",
+                }
+            ],
+        }
+        p1_path = base / self.P1_REPORT_REL
+        p1_path.parent.mkdir(parents=True, exist_ok=True)
+        p1_path.write_text(json.dumps(p1_report, indent=2), encoding="utf-8")
+        p1_digest = vpe.sha256_file(p1_path)
+
+        mutated = copy.deepcopy(reg)
+        mutated["baseline_commit_sha"] = c1
+        for cap in mutated["capabilities"]:  # type: ignore[union-attr]
+            ver = cap["verification"]  # type: ignore[index]
+            ver["verified_commit_sha"] = c1
+            ver["verified_at"] = "2026-11-29"
+            art = ver.get("evidence_artifact_path") or BASELINE_REPORT_REL
+            ver["evidence_artifact_sha256"] = digests[art]
+            if ver.get("workflow_run_id") is not None:
+                ver["run_head_sha"] = c1
+
+        target = next(
+            c for c in mutated["capabilities"] if c["id"] == "CAP-KERNEL-001"  # type: ignore[union-attr]
+        )
+        tv = target["verification"]  # type: ignore[index]
+        tv["verified_commit_sha"] = c2
+        tv["workflow_run_id"] = self.P1_RUN_ID
+        tv["workflow_run_url"] = self.P1_RUN_URL
+        tv["run_head_sha"] = c2
+        tv["result"] = "passed"
+        tv["test_count"] = 152
+        tv["verified_at"] = "2026-11-29"
+        tv["evidence_artifact_path"] = self.P1_REPORT_REL
+        tv["evidence_artifact_sha256"] = p1_digest
+        target["claim_status"] = "PROVEN"
+
+        (base / "docs/evidence/registry.json").write_text(json.dumps(mutated), encoding="utf-8")
+        # Commit EVERYTHING under docs/evidence (registry + all mutated reports +
+        # the new P1 report): git clone only carries committed content, so any
+        # mutated report left uncommitted would silently revert to its original
+        # head_sha inside the shallow clone and break digest/run cross-checks.
+        git("add", "docs/evidence")
+        git("commit", "-m", "pin registry and P1 fixture report")
+
+        if merge_feature:
+            git("merge", "--no-ff", self.P1_FEATURE_REF, "-m", "merge feature into main")
+        return tmp, base, mutated, c1, c2
+
+    # -- P1: run_map ref/event + mainline reachability ----------------------
+
+    def test_p1_run_map_records_head_ref_and_event(self) -> None:
+        tmp, base, reg = self._build_fixture_repo()
+        self.addCleanup(tmp.cleanup)
+        report_path = base / "docs/evidence/reports/2026-11-29-baseline-verification.json"
+        rep_obj = json.loads(report_path.read_text(encoding="utf-8"))
+        legacy_runs = rep_obj.pop("github_actions_runs_on_main")
+        rep_obj["github_actions_runs_on_refs"] = [
+            {**r, "head_ref": "feature/x", "event": "pull_request"} for r in legacy_runs
+        ]
+        report_path.write_text(json.dumps(rep_obj, indent=2), encoding="utf-8")
+
+        _, run_map, errs = vpe._load_evidence_artifact_runs(
+            report_path, "docs/evidence/reports/2026-11-29-baseline-verification.json"
+        )
+        self.assertEqual(errs, [])
+        for rid, entry in run_map.items():
+            self.assertEqual(len(entry), 4, msg=rid)
+            self.assertEqual(entry[2], "feature/x")
+            self.assertEqual(entry[3], "pull_request")
+
+        # Legacy key implies main/push rather than fabricating per-entry refs.
+        rep_obj["github_actions_runs_on_main"] = legacy_runs
+        del rep_obj["github_actions_runs_on_refs"]
+        report_path.write_text(json.dumps(rep_obj, indent=2), encoding="utf-8")
+        _, legacy_map, errs = vpe._load_evidence_artifact_runs(
+            report_path, "docs/evidence/reports/2026-11-29-baseline-verification.json"
+        )
+        self.assertEqual(errs, [])
+        for rid, entry in legacy_map.items():
+            self.assertEqual(entry[2], "main")
+            self.assertEqual(entry[3], "push")
+
+    def test_p1_rejects_proven_claim_backed_by_non_main_run_unreachable_from_main(self) -> None:
+        tmp, base, _reg, _c1, _c2 = self._build_p1_fixture(merge_feature=False)
+        self.addCleanup(tmp.cleanup)
+        res = vpe.validate_repository(base, as_of=dt.date(2026, 11, 29), check_git=True)
+        self.assertFalse(res["ok"])
+        self.assertTrue(
+            any(
+                "CAP-KERNEL-001" in e
+                and f"workflow run {self.P1_RUN_ID}" in e
+                and "not reachable from main" in e
+                for e in res["errors"]
+            ),
+            msg=res["errors"],
+        )
+        self.assertFalse(any("verified_commit_sha missing in git" in e for e in res["errors"]))
+        self.assertEqual(
+            res["git_commit_presence"]["reachability_from_main"]["CAP-KERNEL-001"],
+            "UNREACHABLE",
+        )
+
+    def test_p1_accepts_proven_claim_backed_by_pr_run_whose_commit_reaches_main(self) -> None:
+        # The CAP-CELIA-RT-001 pattern: the CI run executed on a PR branch, but
+        # the verified commit was merged into the mainline — the claim stands.
+        tmp, base, _reg, _c1, _c2 = self._build_p1_fixture(merge_feature=True)
+        self.addCleanup(tmp.cleanup)
+        res = vpe.validate_repository(base, as_of=dt.date(2026, 11, 29), check_git=True)
+        self.assertTrue(res["ok"], msg=res["errors"])
+        self.assertEqual(res["warnings"], [])
+        self.assertEqual(
+            res["git_commit_presence"]["reachability_from_main"]["CAP-KERNEL-001"],
+            "REACHABLE",
+        )
+
+    def test_p1_reachability_check_is_gated_off_in_shallow_clone(self) -> None:
+        tmp, base, _reg, _c1, _c2 = self._build_p1_fixture(merge_feature=False)
+        self.addCleanup(tmp.cleanup)
+        shallow_tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(shallow_tmp.cleanup)
+        shallow_dir = Path(shallow_tmp.name) / "shallow"
+        subprocess.run(
+            ["git", "clone", "--depth", "1", f"file://{base}", str(shallow_dir)],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        res = vpe.validate_repository(shallow_dir, as_of=dt.date(2026, 11, 29), check_git=True)
+        self.assertTrue(res["ok"], msg=res["errors"])
+        self.assertTrue(res["git_shallow_clone"])
+        self.assertFalse(any("reachable from main" in e for e in res["errors"]))
+        # Gated off: no reachability diagnostics were computed at all.
+        self.assertNotIn("reachability_from_main", res["git_commit_presence"])
+
+    # -- P2: tri-state commit presence ---------------------------------------
+
+    def test_p2_commit_presence_is_tri_state(self) -> None:
+        tmp, base, _reg, c1, c2 = self._build_p1_fixture(merge_feature=False)
+        self.addCleanup(tmp.cleanup)
+        self.assertEqual(vpe._git_commit_presence(base, c1), "PRESENT")
+        self.assertEqual(vpe._git_commit_presence(base, c2), "PRESENT")
+        self.assertEqual(vpe._git_commit_presence(base, "0" * 40), "ABSENT")
+
+        shallow_tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(shallow_tmp.cleanup)
+        shallow_dir = Path(shallow_tmp.name) / "shallow"
+        subprocess.run(
+            ["git", "clone", "--depth", "1", f"file://{base}", str(shallow_dir)],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        # c2 was never fetched into the shallow clone: UNKNOWN, not ABSENT.
+        self.assertEqual(vpe._git_commit_presence(shallow_dir, c2), "UNKNOWN")
+
+    def test_p2_absent_shas_fail_only_in_full_repo(self) -> None:
+        tmp, base, _reg, _c1, _c2 = self._build_p1_fixture(merge_feature=False)
+        self.addCleanup(tmp.cleanup)
+        bogus = "1" * 40
+        mutated_path = base / "docs/evidence/registry.json"
+        reg = json.loads(mutated_path.read_text(encoding="utf-8"))
+        reg["baseline_commit_sha"] = bogus
+        for cap in reg["capabilities"]:
+            cap["verification"]["verified_commit_sha"] = bogus
+        mutated_path.write_text(json.dumps(reg), encoding="utf-8")
+
+        full = vpe.validate_repository(base, as_of=dt.date(2026, 11, 29), check_git=True)
+        self.assertFalse(full["ok"])
+        self.assertTrue(
+            any("baseline_commit_sha not found in git history" in e for e in full["errors"])
+        )
+        self.assertTrue(
+            any("verified_commit_sha missing in git" in e for e in full["errors"])
+        )
+
+        shallow_tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(shallow_tmp.cleanup)
+        shallow_dir = Path(shallow_tmp.name) / "shallow"
+        subprocess.run(
+            ["git", "clone", "--depth", "1", f"file://{base}", str(shallow_dir)],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        shallow = vpe.validate_repository(shallow_dir, as_of=dt.date(2026, 11, 29), check_git=True)
+        self.assertTrue(shallow["ok"], msg=shallow["errors"])
+        self.assertEqual(shallow["git_commit_presence"]["baseline_commit_sha"], "UNKNOWN")
+
+    # -- P3: read-only onboarding trust tiers --------------------------------
+
+    def test_p3_onboarding_brief_exposes_trust_tiers_read_only(self) -> None:
+        reg_path = ROOT / "docs/evidence/registry.json"
+        before = reg_path.read_bytes()
+        brief = vpe.build_onboarding_brief(ROOT)
+        self.assertEqual(reg_path.read_bytes(), before, "onboarding brief must not modify data")
+
+        tiers = brief["capability_trust_tiers"]
+        self.assertIn("tiers", tiers)
+        # Environment-agnostic: the flag must honestly mirror the checkout's
+        # git depth (shallow locally, full in the CI full-git runner).
+        self.assertEqual(tiers["git_history_available"], not vpe._git_is_shallow_repo(ROOT))
+        t = tiers["tiers"]
+        for key in (
+            "main_ci_backed",
+            "pr_run_backed_main_commit",
+            "pr_run_backed_unreachable",
+            "pr_run_backed_unverifiable",
+            "proven_without_ci_run",
+        ):
+            self.assertIn(key, t)
+        # CAP-CELIA-RT-001 and CAP-SEC-INTEL-001 were re-anchored to the
+        # squash-merge commit of PR #251 (bb66961) after their previous PR
+        # branch anchor was squashed away; their backing runs now declare
+        # main, so every PROVEN capability is main_ci_backed in any checkout.
+        self.assertEqual(len(t["main_ci_backed"]), 27)
+        self.assertIn("CAP-CELIA-RT-001", t["main_ci_backed"])
+        self.assertIn("CAP-SEC-INTEL-001", t["main_ci_backed"])
+        self.assertEqual(t["pr_run_backed_unverifiable"], [])
+        self.assertEqual(t["pr_run_backed_unreachable"], [])
+
+    def test_p3_trust_tiers_classify_full_git_fixture(self) -> None:
+        tmp, base, reg, _c1, _c2 = self._build_p1_fixture(merge_feature=False)
+        self.addCleanup(tmp.cleanup)
+        tiers = vpe.capability_trust_tiers(base, reg)
+        self.assertTrue(tiers["git_history_available"])
+        t = tiers["tiers"]
+        self.assertIn("CAP-KERNEL-001", t["pr_run_backed_unreachable"])
+        # 27 PROVEN in the fixture: CAP-KERNEL-001 is the P1 subject; the
+        # other 26 declare main-backed runs (the live registry was re-anchored
+        # to the PR #251 squash-merge commit, so CAP-CELIA-RT-001 and
+        # CAP-SEC-INTEL-001 are main_ci_backed now).
+        self.assertEqual(len(t["main_ci_backed"]), 26)
+        self.assertIn("CAP-CELIA-RT-001", t["main_ci_backed"])
+        self.assertIn("CAP-SEC-INTEL-001", t["main_ci_backed"])
+        self.assertEqual(t["pr_run_backed_unreachable"], ["CAP-KERNEL-001"])
+
+        tmp2, base2, reg2, _c1b, _c2b = self._build_p1_fixture(merge_feature=True)
+        self.addCleanup(tmp2.cleanup)
+        tiers2 = vpe.capability_trust_tiers(base2, reg2)
+        t2 = tiers2["tiers"]
+        self.assertIn("CAP-KERNEL-001", t2["pr_run_backed_main_commit"])
+        self.assertNotIn("CAP-KERNEL-001", t2["pr_run_backed_unreachable"])
+
+    # -- P4: effective_check_git gating + P5: source invariants -------------
+
+    def test_p4_new_policy_checks_are_effective_check_git_gated(self) -> None:
+        # Same unreachable-PROVEN fixture: full repo fails, shallow clone passes.
+        tmp, base, _reg, _c1, _c2 = self._build_p1_fixture(merge_feature=False)
+        self.addCleanup(tmp.cleanup)
+        full = vpe.validate_repository(base, as_of=dt.date(2026, 11, 29), check_git=True)
+        self.assertFalse(full["ok"])
+
+        shallow_tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(shallow_tmp.cleanup)
+        shallow_dir = Path(shallow_tmp.name) / "shallow"
+        subprocess.run(
+            ["git", "clone", "--depth", "1", f"file://{base}", str(shallow_dir)],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        shallow = vpe.validate_repository(shallow_dir, as_of=dt.date(2026, 11, 29), check_git=True)
+        self.assertTrue(shallow["ok"], msg=shallow["errors"])
+        self.assertTrue(shallow["git_shallow_clone"])
+
+    def test_p5_validator_source_defines_tri_state_policy_helpers(self) -> None:
+        src = (ROOT / "scripts/verify_project_evidence.py").read_text(encoding="utf-8")
+        self.assertIn("def _git_commit_presence", src)
+        self.assertIn("def _git_is_reachable_from_main", src)
+        self.assertIn("def capability_trust_tiers", src)
+        tree = ast.parse(src)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call):
+                if isinstance(node.func, ast.Name) and node.func.id in {"eval", "exec", "compile"}:
+                    self.fail(f"forbidden dynamic execution call: {node.func.id}")
+                for kw in node.keywords:
+                    if kw.arg == "shell" and isinstance(kw.value, ast.Constant) and kw.value.value:
+                        self.fail("subprocess with shell=True is forbidden")
 
 
 if __name__ == "__main__":
