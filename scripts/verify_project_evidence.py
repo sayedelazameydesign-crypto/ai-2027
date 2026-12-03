@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import enum
 import json
 import re
 import subprocess
@@ -146,42 +147,90 @@ def _git_commit_exists(repo_root: Path, sha: str) -> bool:
     return proc.returncode == 0
 
 
-def _git_has_code_drift(
-    repo_root: Path, anchor_sha: str, target_ref: str, watched_paths: list[str]
-) -> bool:
-    if not SHA40_RE.match(anchor_sha):
-        return True
-    if target_ref != "HEAD" and not SHA40_RE.match(target_ref):
-        return True
-    safe_paths: list[str] = []
-    for rel in watched_paths:
-        if _safe_rel_path(repo_root, rel) is None:
-            return True
-        safe_paths.append(rel)
-    if not safe_paths:
-        return False
-    proc = subprocess.run(
-        ["git", "diff", "--quiet", anchor_sha, target_ref, "--", *safe_paths],
-        cwd=repo_root,
-        capture_output=True,
-        text=True,
-        timeout=15,
-        check=False,
-    )
-    if proc.returncode != 0:
-        return True
-    if target_ref == "HEAD":
-        wt_proc = subprocess.run(
-            ["git", "status", "--porcelain", "--", *safe_paths],
+class DriftVerdict(enum.Enum):
+    """Outcome of the code-drift probe.
+
+    CLEAN: no drift detected.
+    DRIFT: genuine content difference versus the anchored commit.
+    ERROR: git could not be queried (missing binary, timeout, OS/argument
+           failure). Must be treated fail-closed, but it is NOT content drift.
+    """
+
+    CLEAN = "clean"
+    DRIFT = "drift"
+    ERROR = "error"
+
+
+class GitInvocationError(RuntimeError):
+    """Git could not be invoked for an infrastructure reason (binary missing,
+    permission denied, OS error, or timeout). Distinct from a content diff."""
+
+
+def _git_invoke(repo_root: Path, args: list[str], *, timeout: int = 15):
+    """Run a git subcommand and return the CompletedProcess.
+
+    Raises GitInvocationError on infrastructure failure so callers can separate
+    tooling breakage from an actual content difference. A non-zero git exit code
+    (e.g. ``git diff --quiet`` returning 1 for a real diff) is NOT raised.
+    """
+    try:
+        return subprocess.run(
+            ["git", *args],
             cwd=repo_root,
             capture_output=True,
             text=True,
-            timeout=15,
+            timeout=timeout,
             check=False,
         )
+    except FileNotFoundError as exc:  # git binary absent
+        raise GitInvocationError(f"git binary not found: {exc}") from exc
+    except (PermissionError, OSError) as exc:
+        raise GitInvocationError(f"git invocation failed: {exc}") from exc
+    except subprocess.TimeoutExpired as exc:
+        raise GitInvocationError(
+            f"git invocation timed out after {timeout}s: {exc}"
+        ) from exc
+
+
+def _git_has_code_drift(
+    repo_root: Path, anchor_sha: str, target_ref: str, watched_paths: list[str]
+) -> DriftVerdict:
+    if not SHA40_RE.match(anchor_sha):
+        return DriftVerdict.DRIFT
+    if target_ref != "HEAD" and not SHA40_RE.match(target_ref):
+        return DriftVerdict.DRIFT
+    safe_paths: list[str] = []
+    for rel in watched_paths:
+        if _safe_rel_path(repo_root, rel) is None:
+            return DriftVerdict.DRIFT
+        safe_paths.append(rel)
+    if not safe_paths:
+        return DriftVerdict.CLEAN
+
+    # `git diff --quiet` exits 0 when identical, 1 when it finds differences
+    # (real drift), and >1 on an infrastructure/argument error. Exit codes other
+    # than 0/1 are git failures, NOT content drift.
+    try:
+        diff_proc = _git_invoke(
+            repo_root, ["diff", "--quiet", anchor_sha, target_ref, "--", *safe_paths]
+        )
+    except GitInvocationError:
+        return DriftVerdict.ERROR
+    if diff_proc.returncode == 1:
+        return DriftVerdict.DRIFT
+    if diff_proc.returncode != 0:
+        return DriftVerdict.ERROR
+
+    if target_ref == "HEAD":
+        try:
+            wt_proc = _git_invoke(
+                repo_root, ["status", "--porcelain", "--", *safe_paths]
+            )
+        except GitInvocationError:
+            return DriftVerdict.ERROR
         if wt_proc.returncode != 0 or bool(wt_proc.stdout.strip()):
-            return True
-    return False
+            return DriftVerdict.DRIFT
+    return DriftVerdict.CLEAN
 
 
 def evaluate_freshness(
@@ -207,8 +256,13 @@ def evaluate_freshness(
         anchor = ver.get("run_head_sha") or ver.get("verified_commit_sha")
         if isinstance(anchor, str) and SHA40_RE.match(anchor):
             watched = list(cap["source"].get("watched_paths", []))
-            if _git_has_code_drift(repo_root, anchor, target_ref, watched):
+            verdict = _git_has_code_drift(repo_root, anchor, target_ref, watched)
+            if verdict is DriftVerdict.DRIFT:
                 return ("STALE", f"code_drift_since_{anchor[:7]}")
+            if verdict is DriftVerdict.ERROR:
+                # Git tooling failure: fail closed (never report FRESH) but name
+                # the cause honestly so it is not misread as content drift.
+                return ("STALE", f"git_error_during_drift_check(anchor={anchor[:7]})")
     return ("FRESH", "within_policy_and_zero_drift")
 
 
