@@ -38,6 +38,19 @@ FRESHNESS_MODES = frozenset(
 )
 FORBIDDEN_EXEC_KEYS = frozenset({"command", "shell", "script", "exec", "argv", "bash"})
 
+# Tri-state git diagnostics (P2): a missing object in a shallow clone is NOT
+# proof of absence — the history is truncated, so the commit may simply not
+# have been fetched. Only a full clone can honestly report ABSENT.
+COMMIT_PRESENT = "PRESENT"
+COMMIT_ABSENT = "ABSENT"
+COMMIT_UNKNOWN = "UNKNOWN"
+
+# Tri-state mainline reachability (P1): can we honestly say the verified
+# commit reached the mainline branch?
+REACHABLE = "REACHABLE"
+UNREACHABLE = "UNREACHABLE"
+REACH_UNKNOWN = "UNKNOWN"
+
 TRUSTED_CHECK_IDS = frozenset(
     {
         "CHK-KERNEL-2027",
@@ -132,9 +145,15 @@ def _git_is_shallow_repo(repo_root: Path) -> bool:
     return proc.returncode == 0 and proc.stdout.strip().lower() == "true"
 
 
-def _git_commit_exists(repo_root: Path, sha: str) -> bool:
+def _git_commit_presence(repo_root: Path, sha: str) -> str:
+    """Tri-state commit presence: PRESENT, ABSENT, or UNKNOWN (history unavailable).
+
+    A missing object in a shallow clone is NOT proof of absence: the history is
+    truncated, so the commit may simply not have been fetched. Only a full clone
+    can honestly report ABSENT; shallow clones report UNKNOWN instead.
+    """
     if not SHA40_RE.match(sha):
-        return False
+        return COMMIT_UNKNOWN
     proc = subprocess.run(
         ["git", "cat-file", "-e", f"{sha}^{{commit}}"],
         cwd=repo_root,
@@ -143,7 +162,52 @@ def _git_commit_exists(repo_root: Path, sha: str) -> bool:
         timeout=10,
         check=False,
     )
-    return proc.returncode == 0
+    if proc.returncode == 0:
+        return COMMIT_PRESENT
+    if _git_is_shallow_repo(repo_root):
+        return COMMIT_UNKNOWN
+    return COMMIT_ABSENT
+
+
+def _git_is_reachable_from_main(
+    repo_root: Path, sha: str, main_refs: tuple[str, ...] = ("origin/main", "main")
+) -> str:
+    """Tri-state ancestry check: is `sha` an ancestor of the mainline branch?
+
+    Returns REACHABLE, UNREACHABLE, or UNKNOWN when the answer cannot be
+    determined honestly (unknown object, missing mainline ref, or a shallow
+    clone whose truncated history lacks the commit).
+    """
+    if not SHA40_RE.match(sha):
+        return REACH_UNKNOWN
+    main_ref: str | None = None
+    for candidate in main_refs:
+        proc = subprocess.run(
+            ["git", "rev-parse", "--verify", "--quiet", candidate],
+            cwd=repo_root,
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+        if proc.returncode == 0 and proc.stdout.strip():
+            main_ref = candidate
+            break
+    if main_ref is None:
+        return REACH_UNKNOWN
+    proc = subprocess.run(
+        ["git", "merge-base", "--is-ancestor", sha, main_ref],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+        timeout=15,
+        check=False,
+    )
+    if proc.returncode == 0:
+        return REACHABLE
+    if proc.returncode == 1:
+        return UNREACHABLE
+    return REACH_UNKNOWN
 
 
 def _git_has_code_drift(
@@ -242,7 +306,10 @@ def _load_evidence_artifact_runs(
         )
         return actual_digest, {}, art_errors
 
-    run_map: dict[str, tuple[str, str]] = {}
+    # Each run entry carries WHERE it ran as well: (head_sha, conclusion,
+    # head_ref, event). The ref/event pair is what the P1 mainline-reachability
+    # policy needs to detect PROVEN claims built outside the mainline.
+    run_map: dict[str, tuple[str, str, str, str]] = {}
     for r_idx, r in enumerate(raw_runs):
         if not isinstance(r, dict):
             art_errors.append(
@@ -281,7 +348,12 @@ def _load_evidence_artifact_runs(
                 f"evidence artifact {art_rel!r} contains duplicate run_id {rid}"
             )
             continue
-        run_map[rid] = (rsha, rconc)
+        if runs_key == "github_actions_runs_on_refs":
+            run_map[rid] = (rsha, rconc, str(r.get("head_ref")), str(event))
+        else:
+            # Legacy key: documented semantics are runs that verifiably targeted
+            # main, so the ref/event are implied rather than recorded per entry.
+            run_map[rid] = (rsha, rconc, "main", "push")
     return actual_digest, run_map, art_errors
 
 
@@ -315,6 +387,10 @@ def validate_repository(
     """Validate required memory files, ADR rules, and capability evidence registry."""
     errors: list[str] = []
     warnings: list[str] = []
+    # Honest git diagnostics (P2/P1): recorded for every checked SHA even when
+    # the corresponding policy is gated off, so shallow clones report UNKNOWN
+    # instead of pretending the history was inspected.
+    presence_summary: dict[str, Any] = {}
     ref_date = as_of or dt.datetime.now(dt.timezone.utc).date()
     shallow_git = check_git and _git_is_shallow_repo(repo_root)
     if require_full_git and shallow_git:
@@ -368,8 +444,11 @@ def validate_repository(
     baseline_sha = reg.get("baseline_commit_sha", "")
     if not SHA40_RE.match(str(baseline_sha)):
         errors.append("baseline_commit_sha must be a 40-char lowercase hex SHA")
-    elif effective_check_git and not _git_commit_exists(repo_root, baseline_sha):
-        errors.append(f"baseline_commit_sha not found in git history: {baseline_sha}")
+    else:
+        baseline_presence = _git_commit_presence(repo_root, baseline_sha)
+        presence_summary["baseline_commit_sha"] = baseline_presence
+        if effective_check_git and baseline_presence != COMMIT_PRESENT:
+            errors.append(f"baseline_commit_sha not found in git history: {baseline_sha}")
 
     caps = reg.get("capabilities")
     if not isinstance(caps, list) or len(caps) < 20:
@@ -377,7 +456,7 @@ def validate_repository(
         return {"ok": False, "errors": errors, "warnings": warnings, "capability_count": 0}
 
     seen_ids: set[str] = set()
-    artifact_cache: dict[str, tuple[str, dict[str, tuple[str, str]]]] = {}
+    artifact_cache: dict[str, tuple[str, dict[str, tuple[str, str, str, str]]]] = {}
     subsystem_counts: dict[str, int] = {}
     status_counts: dict[str, int] = {k: 0 for k in CLAIM_STATUSES}
 
@@ -436,8 +515,11 @@ def validate_repository(
         v_sha = str(ver.get("verified_commit_sha", ""))
         if not SHA40_RE.match(v_sha):
             errors.append(f"{prefix}: verified_commit_sha must be 40-hex")
-        elif effective_check_git and not _git_commit_exists(repo_root, v_sha):
-            errors.append(f"{prefix}: verified_commit_sha missing in git: {v_sha}")
+        else:
+            v_presence = _git_commit_presence(repo_root, v_sha)
+            presence_summary.setdefault("verified_commit_shas", {})[cap_id] = v_presence
+            if effective_check_git and v_presence != COMMIT_PRESENT:
+                errors.append(f"{prefix}: verified_commit_sha missing in git: {v_sha}")
 
         res = ver.get("result")
         if res not in TEST_RESULTS:
@@ -490,7 +572,7 @@ def validate_repository(
                     f"{prefix}: workflow_run_id {run_id_str} not present in evidence artifact {art_rel!r}"
                 )
             else:
-                recorded_sha, recorded_conclusion = runs_by_id[run_id_str]
+                recorded_sha, recorded_conclusion, recorded_head_ref, recorded_event = runs_by_id[run_id_str]
                 if run_sha_valid and recorded_sha != run_sha:
                     errors.append(
                         f"{prefix}: run_head_sha {run_sha} disagrees with artifact run {run_id_str}"
@@ -505,6 +587,28 @@ def validate_repository(
                     )
         elif run_url is not None or run_sha is not None:
             errors.append(f"{prefix}: run_url/run_head_sha must be null when workflow_run_id is null")
+
+        # P1 — mainline reachability: a PROVEN claim backed by a run that
+        # executed on a non-main ref must rest on a commit that actually
+        # reached the mainline. Fail-closed (error) in full-history
+        # environments; the whole check is gated by effective_check_git, so
+        # shallow clones skip it entirely instead of guessing.
+        if (
+            claim == "PROVEN"
+            and run_id is not None
+            and run_id_str in runs_by_id
+            and SHA40_RE.match(v_sha)
+            and effective_check_git
+        ):
+            if runs_by_id[run_id_str][2] != "main":
+                reach = _git_is_reachable_from_main(repo_root, v_sha)
+                presence_summary.setdefault("reachability_from_main", {})[cap_id] = reach
+                if reach == UNREACHABLE:
+                    errors.append(
+                        f"{prefix}: PROVEN backed by workflow run {run_id_str} on non-main "
+                        f"ref '{runs_by_id[run_id_str][2]}' (event {runs_by_id[run_id_str][3]!r}); "
+                        f"verified_commit_sha {v_sha} is not reachable from main"
+                    )
 
         mode = pol.get("mode")
         max_age = pol.get("max_age_days")
@@ -567,11 +671,81 @@ def validate_repository(
         "ok": not errors,
         "as_of": ref_date.isoformat(),
         "git_shallow_clone": shallow_git,
+        "git_commit_presence": presence_summary,
         "baseline_commit_sha": baseline_sha,
         "capability_count": len(caps),
         "status_counts": status_counts,
         "errors": errors,
         "warnings": warnings,
+    }
+
+
+def capability_trust_tiers(
+    repo_root: Path = ROOT, reg: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """Read-only trust-tier view of PROVEN capabilities (P3).
+
+    Classifies every PROVEN capability by how its claim is backed, using only
+    the registry and git — no data is read for enforcement and nothing is
+    written. Tiers:
+
+    - ``main_ci_backed``: the backing run executed on ``main``.
+    - ``pr_run_backed_main_commit``: the backing run executed on a non-main
+      ref, but the verified commit is reachable from the mainline (merged).
+    - ``pr_run_backed_unreachable``: the backing run executed on a non-main
+      ref and the verified commit never reached the mainline (flagged).
+    - ``pr_run_backed_unverifiable``: non-main backing run whose reachability
+      cannot be determined honestly (shallow clone / truncated history).
+    - ``proven_without_ci_run``: PROVEN claim with no backing workflow run.
+    """
+    if reg is None:
+        reg = json.loads(
+            (repo_root / "docs" / "evidence" / "registry.json").read_text(encoding="utf-8")
+        )
+    effective = not _git_is_shallow_repo(repo_root)
+    tiers: dict[str, list[str]] = {
+        "main_ci_backed": [],
+        "pr_run_backed_main_commit": [],
+        "pr_run_backed_unreachable": [],
+        "pr_run_backed_unverifiable": [],
+        "proven_without_ci_run": [],
+    }
+    for cap in reg.get("capabilities", []):
+        if cap.get("claim_status") != "PROVEN":
+            continue
+        cid = str(cap.get("id", "?"))
+        ver = cap.get("verification", {})
+        run_id = ver.get("workflow_run_id")
+        v_sha = str(ver.get("verified_commit_sha", ""))
+        if not run_id or not SHA40_RE.match(v_sha):
+            tiers["proven_without_ci_run"].append(cid)
+            continue
+        art_rel = str(ver.get("evidence_artifact_path", ""))
+        art_file = _safe_rel_path(repo_root, art_rel)
+        runs_by_id: dict[str, tuple[str, str, str, str]] = {}
+        if art_file is not None and art_file.is_file():
+            _, run_map, _ = _load_evidence_artifact_runs(art_file, art_rel)
+            runs_by_id = run_map
+        entry = runs_by_id.get(str(run_id))
+        if entry is None:
+            tiers["proven_without_ci_run"].append(cid)
+            continue
+        head_ref = entry[2]
+        if head_ref == "main":
+            tiers["main_ci_backed"].append(cid)
+        elif effective:
+            reach = _git_is_reachable_from_main(repo_root, v_sha)
+            if reach == REACHABLE:
+                tiers["pr_run_backed_main_commit"].append(cid)
+            elif reach == UNREACHABLE:
+                tiers["pr_run_backed_unreachable"].append(cid)
+            else:
+                tiers["pr_run_backed_unverifiable"].append(cid)
+        else:
+            tiers["pr_run_backed_unverifiable"].append(cid)
+    return {
+        "git_history_available": effective,
+        "tiers": tiers,
     }
 
 
@@ -625,6 +799,7 @@ def build_onboarding_brief(repo_root: Path = ROOT) -> dict[str, Any]:
         "working_tree_clean": wt_proc.returncode == 0 and not wt_proc.stdout.strip(),
         "verified_main_baseline_sha": reg["baseline_commit_sha"],
         "counts_by_claim_status": {k: len(v) for k, v in by_claim.items()},
+        "capability_trust_tiers": capability_trust_tiers(repo_root, reg),
         "proven_capabilities": by_claim["PROVEN"],
         "declared_capabilities": by_claim["DECLARED"],
         "simulated_capabilities": by_claim["SIMULATED"],
