@@ -750,7 +750,9 @@ class PolicyHardeningTests(_EvidenceFixtureMixin, unittest.TestCase):
 
         tiers = brief["capability_trust_tiers"]
         self.assertIn("tiers", tiers)
-        self.assertFalse(tiers["git_history_available"])  # live checkout is a shallow clone
+        # Environment-agnostic: the flag must honestly mirror the checkout's
+        # git depth (shallow locally, full in the CI full-git runner).
+        self.assertEqual(tiers["git_history_available"], not vpe._git_is_shallow_repo(ROOT))
         t = tiers["tiers"]
         for key in (
             "main_ci_backed",
@@ -763,7 +765,7 @@ class PolicyHardeningTests(_EvidenceFixtureMixin, unittest.TestCase):
         # CAP-CELIA-RT-001 and CAP-SEC-INTEL-001 were re-anchored to the
         # squash-merge commit of PR #251 (bb66961) after their previous PR
         # branch anchor was squashed away; their backing runs now declare
-        # main, so every PROVEN capability is main_ci_backed.
+        # main, so every PROVEN capability is main_ci_backed in any checkout.
         self.assertEqual(len(t["main_ci_backed"]), 27)
         self.assertIn("CAP-CELIA-RT-001", t["main_ci_backed"])
         self.assertIn("CAP-SEC-INTEL-001", t["main_ci_backed"])
@@ -777,12 +779,14 @@ class PolicyHardeningTests(_EvidenceFixtureMixin, unittest.TestCase):
         self.assertTrue(tiers["git_history_available"])
         t = tiers["tiers"]
         self.assertIn("CAP-KERNEL-001", t["pr_run_backed_unreachable"])
-        # 27 PROVEN in the fixture: CAP-KERNEL-001 is the P1 subject, and
-        # CAP-CELIA-RT-001 + CAP-SEC-INTEL-001 have non-main backing runs whose
-        # pinned verified commits (c1) DO reach main -> accepted, not main-run.
-        self.assertGreaterEqual(len(t["main_ci_backed"]), 24)
-        self.assertIn("CAP-CELIA-RT-001", t["pr_run_backed_main_commit"])
-        self.assertIn("CAP-SEC-INTEL-001", t["pr_run_backed_main_commit"])
+        # 27 PROVEN in the fixture: CAP-KERNEL-001 is the P1 subject; the
+        # other 26 declare main-backed runs (the live registry was re-anchored
+        # to the PR #251 squash-merge commit, so CAP-CELIA-RT-001 and
+        # CAP-SEC-INTEL-001 are main_ci_backed now).
+        self.assertEqual(len(t["main_ci_backed"]), 26)
+        self.assertIn("CAP-CELIA-RT-001", t["main_ci_backed"])
+        self.assertIn("CAP-SEC-INTEL-001", t["main_ci_backed"])
+        self.assertEqual(t["pr_run_backed_unreachable"], ["CAP-KERNEL-001"])
 
         tmp2, base2, reg2, _c1b, _c2b = self._build_p1_fixture(merge_feature=True)
         self.addCleanup(tmp2.cleanup)
