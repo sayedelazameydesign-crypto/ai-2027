@@ -1,0 +1,646 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-12-03T10:07:56.262931+00:00",
+  "request_source": {
+    "url": "https://chatgpt.com/s/t_6b1139bfd44c8191ab6c149bdcb1822c",
+    "chunks_read": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "requirements_mapped": 25,
+    "external_framework_claims": "not independently researched; no imported framework or external activation"
+  },
+  "scope": "PARTIAL CSIE S1/S2/S3 and snapshot subset of S5; local static and in-process integration, no complete S1-S6 or product/production claim",
+  "branch": "arena/55bbadd7-ai-2027",
+  "inspection_head_sha": "4048b3af305da42169dc17f2baed1f39a36ea613",
+  "source_state": "Uncommitted additive modules, test, implementation doc, status/history; HEAD is not a commit containing these additions. Exact new bytes pinned below.",
+  "environment": {
+    "python": "3.11.2",
+    "platform": "Linux",
+    "dependencies": "Existing frozen python-2027 environment and lockfile; no dependency/workflow change",
+    "bind_scope": "ASGI in-process test fixtures; local Git subprocesses/CLI. No external listener or deployed endpoint started. Full package suite uses existing local fixture boundaries.",
+    "network": "CSIE collector/queries never make network/model/account calls. Only shared page fetched this task; no connected app, provider or cloud activated."
+  },
+  "checks": [
+    {
+      "check": "all 25 requirement rows + removed-row negative control",
+      "passed": true
+    },
+    {
+      "check": "earlier report-pinned artifact references unchanged",
+      "references": 115,
+      "passed": true
+    },
+    {
+      "check": "source files reuse and module paths exist",
+      "count": 16,
+      "passed": true
+    }
+  ],
+  "real_checkout_observation": {
+    "snapshot_content_sha256": "0f50f0d8e5e7241b5363b3815f5efec8db57a52ed090cf72bd2c10746094a56c",
+    "snapshot_file_sha256": "0558a330febbb5f334f0826668063f3d14b22deb1aaab8f55eda78d95d8b04f1",
+    "snapshot_size_bytes": 2560941,
+    "enumerated_paths": 5126,
+    "recorded_paths": 5087,
+    "policy_excluded_paths": 39,
+    "components": 91,
+    "archive_boundaries": 48,
+    "imports": 5603,
+    "literal_routes": 78,
+    "declared_dependencies": 26,
+    "reported_capabilities": 29,
+    "source_hashes_independently_rechecked": 581,
+    "independent_git_universe_count_matches": true,
+    "fresh_process_query": {
+      "command": [
+        "python-2027/.venv/bin/python",
+        "-m",
+        "ai2027_protocol.system_intelligence",
+        "query",
+        "<saved snapshot>",
+        "--question",
+        "1"
+      ],
+      "exit_code": 0,
+      "json": {
+        "question_id": 1,
+        "question": "ما Commit الذي تعمل عليه؟",
+        "answer": {
+          "system": "AI-2027",
+          "product": "CELIA.SH 2027",
+          "repository_binding": "OPERATOR_SELECTED_LOCAL_CHECKOUT",
+          "branch": "arena/55bbadd7-ai-2027",
+          "head_sha": "4048b3af305da42169dc17f2baed1f39a36ea613",
+          "dirty": true,
+          "capture_changed": false,
+          "environment": "local_inspection",
+          "production": "NOT_CHECKED"
+        },
+        "proof": "OBSERVED",
+        "sources": [
+          "local_git:rev-parse/status"
+        ],
+        "observed_at": "2026-12-03T10:03:49.725619Z",
+        "snapshot_sha256": "0f50f0d8e5e7241b5363b3815f5efec8db57a52ed090cf72bd2c10746094a56c",
+        "limitation": "Snapshot scope only; no live verification implied."
+      }
+    },
+    "fresh_process_compare": {
+      "command": [
+        "python-2027/.venv/bin/python",
+        "-m",
+        "ai2027_protocol.system_intelligence",
+        "compare",
+        "<before>",
+        "<after>"
+      ],
+      "exit_code": 0,
+      "summary": {
+        "before": "6328ee3adf2e0daaec3c9045d7a1f0f477a0dddcf843e1d32d768c218e617f79",
+        "after": "0f50f0d8e5e7241b5363b3815f5efec8db57a52ed090cf72bd2c10746094a56c",
+        "added": 1,
+        "removed": 0,
+        "unavailable_source_paths": 0,
+        "changed_observations": 2,
+        "content_not_compared": 4505,
+        "capabilities_changed": false,
+        "edges_changed": false,
+        "runtime_comparison": "NOT_CHECKED"
+      }
+    },
+    "identity": {
+      "branch": "arena/55bbadd7-ai-2027",
+      "capture_changed": false,
+      "dirty": true,
+      "environment": "local_inspection",
+      "head_sha": "4048b3af305da42169dc17f2baed1f39a36ea613",
+      "product": "CELIA.SH 2027",
+      "production": "NOT_CHECKED",
+      "repository_binding": "OPERATOR_SELECTED_LOCAL_CHECKOUT",
+      "system": "AI-2027"
+    },
+    "unknowns": [
+      "runtime_services_not_probed",
+      "provider_and_connector_connections_not_probed",
+      "permissions_and_tenant_isolation_not_probed",
+      "root_causes_not_diagnosed",
+      "production_approval_not_checked",
+      "registry_freshness_requires_existing_validator",
+      "non_python_apis_dynamic_imports_and_mounted_route_prefixes_not_resolved",
+      "archive_contents_not_read",
+      "snapshot_is_not_a_transactional_filesystem_image"
+    ],
+    "artifact_integrity_counts": {
+      "MATCH": 29,
+      "MISMATCH": 0,
+      "UNAVAILABLE": 0,
+      "NOT_CHECKED": 0
+    },
+    "scope": "Source enumeration and independent file rehash only; ignored snapshot files not portable evidence artifacts and not included in Git source; no live service or deployment proof"
+  },
+  "twenty_query_contract_observations": [
+    {
+      "question_id": 1,
+      "question": "ما Commit الذي تعمل عليه؟",
+      "proof": "OBSERVED",
+      "sources": [
+        "local_git:rev-parse/status"
+      ],
+      "observed_at": "2026-12-03T10:03:49.725619Z",
+      "snapshot_sha256": "0f50f0d8e5e7241b5363b3815f5efec8db57a52ed090cf72bd2c10746094a56c",
+      "limitation": "Snapshot scope only; no live verification implied."
+    },
+    {
+      "question_id": 2,
+      "question": "ما المكونات النشطة؟",
+      "proof": "STATIC_DISCOVERED",
+      "sources": [
+        "local_git:ls-files"
+      ],
+      "observed_at": "2026-12-03T10:03:49.725619Z",
+      "snapshot_sha256": "0f50f0d8e5e7241b5363b3815f5efec8db57a52ed090cf72bd2c10746094a56c",
+      "limitation": "Snapshot scope only; no live verification implied."
+    },
+    {
+      "question_id": 3,
+      "question": "ما المشاريع المؤرشفة؟",
+      "proof": "STATIC_DISCOVERED",
+      "sources": [
+        "local_git:ls-files"
+      ],
+      "observed_at": "2026-12-03T10:03:49.725619Z",
+      "snapshot_sha256": "0f50f0d8e5e7241b5363b3815f5efec8db57a52ed090cf72bd2c10746094a56c",
+      "limitation": "Snapshot scope only; no live verification implied."
+    },
+    {
+      "question_id": 4,
+      "question": "ما علاقة Agent Studio بالـKernel؟",
+      "proof": "STATIC_DISCOVERED",
+      "sources": [
+        "python-2027/src/ai2027_protocol/causal_memory.py",
+        "python-2027/src/ai2027_protocol/jailbreak_guard.py",
+        "python-2027/src/ai2027_protocol/jailbreak_suite.py",
+        "python-2027/src/ai2027_protocol/live_probe.py",
+        "python-2027/src/ai2027_protocol/mcp_attestation.py",
+        "python-2027/src/ai2027_protocol/proof_contracts.py",
+        "python-2027/src/ai2027_protocol/proof_executor.py",
+        "python-2027/src/ai2027_protocol/reflective_graph_memory.py",
+        "python-2027/src/ai2027_protocol/reflective_tree.py",
+        "python-2027/src/ai2027_protocol/research_store.py",
+        "python-2027/src/ai2027_protocol/research_store_ops.py",
+        "python-2027/src/ai2027_protocol/research_store_query.py",
+        "python-2027/src/ai2027_protocol/runtime_core/core.py",
+        "python-2027/src/ai2027_protocol/runtime_core/schema_resilience.py",
+        "python-2027/src/ai2027_protocol/security.py",
+        "python-2027/src/ai2027_protocol/security_ledger.py",
+        "python-2027/src/ai2027_protocol/studio_proofs.py",
+        "python-2027/src/ai2027_protocol/system_intelligence_collect.py",
+        "python-2027/src/ai2027_protocol/system_intelligence_query.py",
+        "python-2027/tests/test_celia_jailbreak_security.py",
+        "python-2027/tests/test_runtime_core.py",
+        "python-2027/tests/test_system_intelligence.py"
+      ],
+      "observed_at": "2026-12-03T10:03:49.725619Z",
+      "snapshot_sha256": "0f50f0d8e5e7241b5363b3815f5efec8db57a52ed090cf72bd2c10746094a56c",
+      "limitation": "Snapshot scope only; no live verification implied."
+    },
+    {
+      "question_id": 5,
+      "question": "ما الوظائف التي تم اختبارها فعليًا؟",
+      "proof": "REPORTED_NOT_REEXECUTED",
+      "sources": [
+        "docs/evidence/registry.json"
+      ],
+      "observed_at": "2026-12-03T10:03:49.725619Z",
+      "snapshot_sha256": "0f50f0d8e5e7241b5363b3815f5efec8db57a52ed090cf72bd2c10746094a56c",
+      "limitation": "Snapshot scope only; no live verification implied."
+    },
+    {
+      "question_id": 6,
+      "question": "ما الوظائف المعلنة غير المثبتة؟",
+      "proof": "REPORTED_NOT_REEXECUTED",
+      "sources": [
+        "docs/evidence/registry.json"
+      ],
+      "observed_at": "2026-12-03T10:03:49.725619Z",
+      "snapshot_sha256": "0f50f0d8e5e7241b5363b3815f5efec8db57a52ed090cf72bd2c10746094a56c",
+      "limitation": "Snapshot scope only; no live verification implied."
+    },
+    {
+      "question_id": 7,
+      "question": "ما الخدمات التي تعمل الآن؟",
+      "proof": "UNKNOWN",
+      "sources": [],
+      "observed_at": "2026-12-03T10:03:49.725619Z",
+      "snapshot_sha256": "0f50f0d8e5e7241b5363b3815f5efec8db57a52ed090cf72bd2c10746094a56c",
+      "limitation": "No live service probes performed."
+    },
+    {
+      "question_id": 8,
+      "question": "ما الخدمات التي لم يتم فحصها؟",
+      "proof": "OBSERVED_COVERAGE",
+      "sources": [
+        "collector_scope:static_only"
+      ],
+      "observed_at": "2026-12-03T10:03:49.725619Z",
+      "snapshot_sha256": "0f50f0d8e5e7241b5363b3815f5efec8db57a52ed090cf72bd2c10746094a56c",
+      "limitation": "Snapshot scope only; no live verification implied."
+    },
+    {
+      "question_id": 9,
+      "question": "ما الموصلات التي اجتازت اتصالًا حيًا؟",
+      "proof": "UNKNOWN",
+      "sources": [],
+      "observed_at": "2026-12-03T10:03:49.725619Z",
+      "snapshot_sha256": "0f50f0d8e5e7241b5363b3815f5efec8db57a52ed090cf72bd2c10746094a56c",
+      "limitation": "No authorized live connector probes performed."
+    },
+    {
+      "question_id": 10,
+      "question": "ما النماذج المتاحة فعليًا؟",
+      "proof": "UNKNOWN",
+      "sources": [],
+      "observed_at": "2026-12-03T10:03:49.725619Z",
+      "snapshot_sha256": "0f50f0d8e5e7241b5363b3815f5efec8db57a52ed090cf72bd2c10746094a56c",
+      "limitation": "Provider configuration was deliberately not inspected or probed."
+    },
+    {
+      "question_id": 11,
+      "question": "ما النماذج المتقاعدة؟",
+      "proof": "UNKNOWN",
+      "sources": [],
+      "observed_at": "2026-12-03T10:03:49.725619Z",
+      "snapshot_sha256": "0f50f0d8e5e7241b5363b3815f5efec8db57a52ed090cf72bd2c10746094a56c",
+      "limitation": "No current provider lifecycle source verified."
+    },
+    {
+      "question_id": 12,
+      "question": "ما ملفات النظام المتأثرة بتغيير Kernel؟",
+      "proof": "STATIC_POTENTIAL_IMPACT",
+      "sources": [
+        "snapshot:edges/files"
+      ],
+      "observed_at": "2026-12-03T10:03:49.725619Z",
+      "snapshot_sha256": "0f50f0d8e5e7241b5363b3815f5efec8db57a52ed090cf72bd2c10746094a56c",
+      "limitation": "Snapshot scope only; no live verification implied."
+    },
+    {
+      "question_id": 13,
+      "question": "ما الاختبارات التي يجب إعادتها؟",
+      "proof": "STATIC_POTENTIAL_IMPACT",
+      "sources": [
+        "snapshot:edges/files"
+      ],
+      "observed_at": "2026-12-03T10:03:49.725619Z",
+      "snapshot_sha256": "0f50f0d8e5e7241b5363b3815f5efec8db57a52ed090cf72bd2c10746094a56c",
+      "limitation": "Snapshot scope only; no live verification implied."
+    },
+    {
+      "question_id": 14,
+      "question": "ما موانع إطلاق المنتج؟",
+      "proof": "UNKNOWN",
+      "sources": [],
+      "observed_at": "2026-12-03T10:03:49.725619Z",
+      "snapshot_sha256": "0f50f0d8e5e7241b5363b3815f5efec8db57a52ed090cf72bd2c10746094a56c",
+      "limitation": "Readiness documents are not a fresh production gate; revalidate scoped blockers."
+    },
+    {
+      "question_id": 15,
+      "question": "ما قرارات التصميم التي تحكم هذا المكون؟",
+      "proof": "STATIC_DISCOVERED",
+      "sources": [
+        "local_git:ls-files"
+      ],
+      "observed_at": "2026-12-03T10:03:49.725619Z",
+      "snapshot_sha256": "0f50f0d8e5e7241b5363b3815f5efec8db57a52ed090cf72bd2c10746094a56c",
+      "limitation": "Snapshot scope only; no live verification implied."
+    },
+    {
+      "question_id": 16,
+      "question": "ما صلاحيات الوكيل الحالي؟",
+      "proof": "UNKNOWN",
+      "sources": [],
+      "observed_at": "2026-12-03T10:03:49.725619Z",
+      "snapshot_sha256": "0f50f0d8e5e7241b5363b3815f5efec8db57a52ed090cf72bd2c10746094a56c",
+      "limitation": "No permission introspection performed; capability discovery grants no rights."
+    },
+    {
+      "question_id": 17,
+      "question": "ما أسباب آخر فشل؟",
+      "proof": "UNKNOWN",
+      "sources": [],
+      "observed_at": "2026-12-03T10:03:49.725619Z",
+      "snapshot_sha256": "0f50f0d8e5e7241b5363b3815f5efec8db57a52ed090cf72bd2c10746094a56c",
+      "limitation": "No incident traces inspected; root cause cannot be inferred from imports."
+    },
+    {
+      "question_id": 18,
+      "question": "ما الأدلة التي أصبحت قديمة؟",
+      "proof": "UNKNOWN",
+      "sources": [
+        "docs/evidence/registry.json"
+      ],
+      "observed_at": "2026-12-03T10:03:49.725619Z",
+      "snapshot_sha256": "0f50f0d8e5e7241b5363b3815f5efec8db57a52ed090cf72bd2c10746094a56c",
+      "limitation": "Snapshot scope only; no live verification implied."
+    },
+    {
+      "question_id": 19,
+      "question": "ما الذي لا يستطيع النظام معرفته حاليًا؟",
+      "proof": "OBSERVED_COVERAGE",
+      "sources": [
+        "collector_scope:static_only"
+      ],
+      "observed_at": "2026-12-03T10:03:49.725619Z",
+      "snapshot_sha256": "0f50f0d8e5e7241b5363b3815f5efec8db57a52ed090cf72bd2c10746094a56c",
+      "limitation": "Snapshot scope only; no live verification implied."
+    },
+    {
+      "question_id": 20,
+      "question": "ما أقل تغيير مطلوب لإغلاق فجوة محددة؟",
+      "proof": "UNKNOWN",
+      "sources": [],
+      "observed_at": "2026-12-03T10:03:49.725619Z",
+      "snapshot_sha256": "0f50f0d8e5e7241b5363b3815f5efec8db57a52ed090cf72bd2c10746094a56c",
+      "limitation": "A specific gap, constraints and independent acceptance oracle are required."
+    }
+  ],
+  "commands": [
+    {
+      "command": [
+        "python-2027/.venv/bin/python",
+        "scripts/python2027_local_gate.py"
+      ],
+      "cwd": "/home/user/ai-2027",
+      "exit_code": 0,
+      "stdout_and_stderr": "All checks passed!\n228 files already formatted\nSuccess: no issues found in 224 source files\n........................................................................ [  4%]\n........................................................................ [  9%]\n........................................................................ [ 13%]\n........................................................................ [ 18%]\n........................................................................ [ 22%]\n........................................................................ [ 27%]\n........................................................................ [ 32%]\n........................................................................................................... [ 38%]\n........................................................................ [ 43%]\n........................................................................ [ 47%]\n........................................................................ [ 52%]\n........................................................................ [ 57%]\n........................................................................ [ 61%]\n........................................................................ [ 66%]\n........................................................................ [ 70%]\n........................................................................ [ 75%]\n........................................................................ [ 80%]\n........................................................................ [ 84%]\n........................................................................ [ 89%]\n........................................................................ [ 93%]\n........................................................................ [ 98%]\n..........................                                               [100%]\n=============================== warnings summary ===============================\n.venv/lib/python3.11/site-packages/fastapi/testclient.py:1\n  /home/user/ai-2027/python-2027/.venv/lib/python3.11/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n\ntests/test_browser_auth.py::test_mock_oidc_owner_rotation_logout_and_replay\n  /home/user/ai-2027/python-2027/.venv/lib/python3.11/site-packages/authlib/integrations/httpx_client/assertion_client.py:5: AuthlibDeprecationWarning: The httpx module is deprecated; please use httpx2 instead.\n    from ._compat import httpx2\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.11.2-final-0 ________________\n\nName                                                    Stmts   Miss Branch BrPart  Cover   Missing\n---------------------------------------------------------------------------------------------------\nsrc/ai2027_protocol/__init__.py                            50      0      0      0   100%\nsrc/ai2027_protocol/__main__.py                             2      2      0      0     0%   3-5\nsrc/ai2027_protocol/_kernel_path.py                        16      2      6      2    82%   46, 49\nsrc/ai2027_protocol/academy_agent.py                      115      5     24      7    91%   60, 68, 176, 178->180, 202->204, 323, 331\nsrc/ai2027_protocol/academy_api.py                        110     14     12      1    88%   114->112, 141-144, 157-158, 169-172, 190-191, 202-203\nsrc/ai2027_protocol/academy_connector.py                  296     38    104     26    84%   86, 99, 102, 110-111, 113, 123->117, 125->117, 128, 132, 141, 146, 161->180, 164, 166->162, 170-171, 174->162, 177, 178->162, 218-219, 224, 254-255, 280, 284-285, 290-291, 294, 318, 336-337, 353, 376, 448, 462-463, 469-470, 478-479, 490\nsrc/ai2027_protocol/academy_memory.py                     161      4     18      4    96%   121, 236, 352, 380\nsrc/ai2027_protocol/adapters.py                            77      0     14      0   100%\nsrc/ai2027_protocol/agent.py                              173      0     50      1    99%   333->339\nsrc/ai2027_protocol/ai_providers.py                       231     10     42      5    95%   81-82, 108, 170, 240, 243, 266, 315, 324, 568\nsrc/ai2027_protocol/archive.py                            115      3     54      3    96%   99-100, 196->198, 214\nsrc/ai2027_protocol/auditor.py                            136      2     28      0    99%   44-45\nsrc/ai2027_protocol/auditor_ast.py                        168      5     94      5    96%   104, 187, 189, 203, 212\nsrc/ai2027_protocol/benchmark.py                          100      2     20      2    97%   162, 170\nsrc/ai2027_protocol/benchmark_suite.py                     66      0     16      1    99%   179->175\nsrc/ai2027_protocol/bridge_contracts.py                    71      0      0      0   100%\nsrc/ai2027_protocol/bridges.py                            225      4     56      3    98%   107, 170->168, 260, 320-321\nsrc/ai2027_protocol/browser_auth.py                       105      2     22      2    97%   166-167, 203->205\nsrc/ai2027_protocol/browser_boundary.py                    91      7     38      3    91%   43-47, 94, 109\nsrc/ai2027_protocol/browser_sessions.py                    55      0     16      0   100%\nsrc/ai2027_protocol/budget.py                             136      6     56      5    94%   124, 196-197, 203->205, 292, 317, 409\nsrc/ai2027_protocol/capability_taxonomy.py                209      0     72      2    99%   166->174, 243->245\nsrc/ai2027_protocol/causal_memory.py                      186      1     26      1    99%   579\nsrc/ai2027_protocol/celia_brain.py                         46      1      4      0    98%   89\nsrc/ai2027_protocol/celia_memory.py                       294     17     72     15    91%   174, 253->256, 262, 264->259, 266->279, 281, 322->336, 325, 328, 330, 332, 335, 337, 343, 346-347, 376, 569-572\nsrc/ai2027_protocol/celia_persona.py                       89      0     20      0   100%\nsrc/ai2027_protocol/celia_personal_memory.py              189      1     54      2    99%   227, 253->251\nsrc/ai2027_protocol/channel_assistant.py                  260     10     70      2    96%   223-228, 302-303, 381, 444, 449\nsrc/ai2027_protocol/channel_assistant_runtime.py           65      2     14      1    96%   52, 102\nsrc/ai2027_protocol/cli.py                                299      3     86      5    98%   49, 208, 335->342, 355->357, 358\nsrc/ai2027_protocol/compile.py                            105      2     32      0    99%   119-120\nsrc/ai2027_protocol/compliance.py                         165      8     54     10    92%   80, 86-87, 102, 230->237, 234->237, 249->240, 264->258, 278->268, 297, 305, 312-327\nsrc/ai2027_protocol/connector_hub_bridge.py               165     20     46      9    86%   78-81, 100, 117, 131, 140, 162-163, 185, 203-204, 339-340, 352, 363, 412-415\nsrc/ai2027_protocol/containers.py                          91     12     44     10    84%   80, 84, 107, 109, 120, 134-135, 140, 161, 192, 199, 224\nsrc/ai2027_protocol/contracts.py                          185      1      2      1    99%   115\nsrc/ai2027_protocol/delivery.py                            88      0     40      0   100%\nsrc/ai2027_protocol/demo.py                               108      7     16      4    91%   95, 215-225, 246-248, 261->266, 293\nsrc/ai2027_protocol/edit.py                               111      5     28      0    96%   104-105, 158-160\nsrc/ai2027_protocol/experience_store.py                   142     11     24      3    92%   116, 268, 292-293, 334, 373, 376-378, 386-387\nsrc/ai2027_protocol/feedback_engine.py                     37      0      2      0   100%\nsrc/ai2027_protocol/geometry.py                           202      4    100      3    97%   129, 134-136, 153->155\nsrc/ai2027_protocol/http_boundary.py                       48      0     18      0   100%\nsrc/ai2027_protocol/images.py                             101      0     44      2    99%   143->166, 190->193\nsrc/ai2027_protocol/index.py                              122      7     44      6    92%   61, 100, 102, 125, 135, 194, 209\nsrc/ai2027_protocol/ingest.py                              85      2     32      5    94%   147->142, 158, 163->155, 183, 281->283\nsrc/ai2027_protocol/interval_analysis.py                  162     33     88     10    77%   63, 68, 73, 115, 136, 148, 150, 165, 196, 213->215, 247, 250->244, 253-264, 353->293, 371-375, 380-385\nsrc/ai2027_protocol/ir.py                                 195     13     54     10    91%   81-82, 109-111, 164-165, 271-272, 292->297, 300, 328->331, 358->361, 364, 380->385, 388, 404->407, 410\nsrc/ai2027_protocol/ir_contracts.py                        74      0     20      0   100%\nsrc/ai2027_protocol/jailbreak_guard.py                    166      4     68      4    96%   269-272, 322->320, 503->502, 505->502\nsrc/ai2027_protocol/jailbreak_suite.py                     94      2     18      1    97%   520-521\nsrc/ai2027_protocol/kv_cache_budget.py                    120      5     36      5    94%   113, 117, 156, 180, 348\nsrc/ai2027_protocol/lease.py                              108      6     12      3    92%   90, 152, 202-203, 213-214\nsrc/ai2027_protocol/lineage.py                             63      0     10      0   100%\nsrc/ai2027_protocol/live_probe.py                         171      9     24      1    94%   284, 338-339, 376-377, 432-435\nsrc/ai2027_protocol/mcp_attestation.py                     93      9     40      8    87%   47, 78, 81, 143, 145, 150->159, 152, 155, 188-189\nsrc/ai2027_protocol/mcp_contracts.py                       21      0      2      1    96%   36->38\nsrc/ai2027_protocol/mcp_inspector.py                      159     29     50     13    79%   63, 72-73, 86-87, 91, 120-122, 125, 128-130, 132-133, 141, 174, 189-191, 196-197, 206, 252, 273, 302, 309-311\nsrc/ai2027_protocol/mcp_server.py                         213     43     80     25    76%   80, 82, 86, 102-103, 105-109, 113, 116-124, 130-131, 139-140, 143-144, 169-170, 190-193, 195-196, 209, 218, 221, 224, 256, 259-260, 262, 284-285, 292, 341, 361-370, 390->388, 423, 426\nsrc/ai2027_protocol/mcp_stdio.py                           49      3      8      0    95%   58, 72, 78\nsrc/ai2027_protocol/media.py                              161      1     78      2    99%   237->242, 273\nsrc/ai2027_protocol/meta_router.py                         70      0     14      0   100%\nsrc/ai2027_protocol/model_catalog.py                       46      0     10      0   100%\nsrc/ai2027_protocol/ole.py                                311      4    124      5    98%   96, 245, 249->274, 251-252, 269->265\nsrc/ai2027_protocol/ollama_layer.py                       235     20     84     23    87%   155, 203, 225, 229, 232, 258, 262, 265, 340, 382, 387->410, 390, 393, 405, 433, 438->440, 448, 452, 466, 487, 495, 497->493, 501->503, 507\nsrc/ai2027_protocol/ollama_readiness.py                   172     11     38      5    91%   104-111, 126, 140, 164->176, 177\nsrc/ai2027_protocol/ollama_transport.py                    93      5     18      3    93%   106-107, 144, 208, 235\nsrc/ai2027_protocol/pdf.py                                106      0     42      1    99%   167->170\nsrc/ai2027_protocol/planner_engine.py                     157     15     62      8    89%   79-80, 82-83, 97-99, 209, 259->271, 307, 354, 436-437, 450, 487-488\nsrc/ai2027_protocol/preprod_drill.py                      110      3     10      4    94%   80, 101, 217->222, 227\nsrc/ai2027_protocol/preprod_restore.py                    104      8     52      8    90%   67, 71, 78, 85, 94, 107, 122, 125\nsrc/ai2027_protocol/preprod_snapshot.py                   119      5     44      5    94%   79, 84, 101, 111, 116\nsrc/ai2027_protocol/preprod_storage.py                     69      2     18      2    95%   79, 110\nsrc/ai2027_protocol/proactive_watcher.py                  206     40     68     15    78%   36, 40, 44, 96, 112, 115-116, 152, 175, 178, 185, 214, 219, 222, 232, 264, 284-286, 291-321, 325\nsrc/ai2027_protocol/prompts.py                            151      5     54      5    95%   178, 189, 195, 207, 259\nsrc/ai2027_protocol/proof_contracts.py                    301      0     62      0   100%\nsrc/ai2027_protocol/proof_executor.py                     101      3     30      1    95%   60-62\nsrc/ai2027_protocol/provider_scoring.py                    81      1     10      1    98%   209\nsrc/ai2027_protocol/provider_transport.py                  68      8     20      2    89%   84-85, 108-115, 160->165\nsrc/ai2027_protocol/reflective_graph_memory.py            251      2     64      4    98%   207, 328->327, 438, 465->463\nsrc/ai2027_protocol/reflective_pipeline.py                 76      2     14      2    96%   87, 94\nsrc/ai2027_protocol/reflective_tree.py                    185      2     40      2    98%   319, 386\nsrc/ai2027_protocol/reflexion.py                          144      0     36      2    99%   150->145, 277->370\nsrc/ai2027_protocol/reflexion_contracts.py                215      2     68      5    97%   243->260, 270->266, 277->275, 281->275, 287-288\nsrc/ai2027_protocol/research_api.py                       162     14     38      4    90%   131, 139, 142-144, 165-166, 204, 215-216, 237-238, 252-253\nsrc/ai2027_protocol/research_catalog.py                   126      6     44      9    91%   56, 63, 84, 87->82, 89, 136->143, 153, 195->194, 205\nsrc/ai2027_protocol/research_contracts.py                 263     26     86     25    85%   114, 135, 148, 193, 195, 258, 266, 268, 275, 277, 292, 296, 302, 304, 306, 310, 312, 315, 317, 319, 322, 411, 517, 525, 547, 552\nsrc/ai2027_protocol/research_crossref.py                  123     26     58     20    72%   32, 34, 47, 56-57, 66, 68, 72, 78-83, 84->70, 92, 95, 99, 109, 130-131, 137, 150, 156, 170->172, 172->174, 174->176, 176->178, 178->180, 200-201, 210-211\nsrc/ai2027_protocol/research_experiment.py                316     29     84     15    88%   227-228, 251, 254-260, 282, 286-287, 301, 305, 321->326, 324-325, 329, 332-333, 351-353, 376, 382->exit, 424-425, 426->418, 521->526, 526->528, 530->532, 535->538, 572-573, 575\nsrc/ai2027_protocol/research_experiment_store.py           23      2      2      1    88%   78-80\nsrc/ai2027_protocol/research_ledger.py                     99     16     34     10    80%   34-35, 114, 144, 163, 168, 183, 206, 209-210, 212, 214, 232, 244-245, 253\nsrc/ai2027_protocol/research_radar.py                      34      1     12      1    96%   72\nsrc/ai2027_protocol/research_sources.py                   339     61    120     25    78%   64-65, 77, 109, 152, 157-158, 177-178, 187, 193-194, 228, 241->243, 243->245, 248, 267-268, 338, 379, 395, 397, 399, 401, 403, 433, 441->435, 450-464, 483, 485, 494-499, 504-512, 522-523, 529, 532-533, 571, 576, 586-588\nsrc/ai2027_protocol/research_store.py                     264     20     66     13    90%   77, 88, 93->exit, 195, 261, 264, 272, 274, 279, 295-297, 335-337, 401, 499, 500->506, 555-557, 567\nsrc/ai2027_protocol/research_store_errors.py                5      0      0      0   100%\nsrc/ai2027_protocol/research_store_ops.py                  60      1     22      3    95%   27, 147->153, 214->216\nsrc/ai2027_protocol/research_store_query.py                72     10     22      7    82%   76-77, 110->115, 126, 153-154, 175, 181, 189, 193, 197\nsrc/ai2027_protocol/research_taxonomy.py                  105      4     14      4    93%   94, 105, 124, 142\nsrc/ai2027_protocol/router.py                             124      0     30      1    99%   180->127\nsrc/ai2027_protocol/routing_profiles.py                   210     18     86     14    89%   182-183, 187, 189, 192, 256, 265, 267, 271, 300, 310, 317, 319, 322, 330, 533-537, 547\nsrc/ai2027_protocol/runtime_core/__init__.py               71      0     10      0   100%\nsrc/ai2027_protocol/runtime_core/async_core.py            187      7     58      2    96%   142-143, 151, 178->180, 313-316\nsrc/ai2027_protocol/runtime_core/core.py                  215      4     70      2    97%   284->286, 435-438, 451->exit\nsrc/ai2027_protocol/runtime_core/schema_resilience.py     278     13    136      9    94%   111, 120-121, 143, 168->170, 177-179, 222->219, 228->236, 234->231, 394, 451-455\nsrc/ai2027_protocol/security.py                            81      1     42      1    98%   91\nsrc/ai2027_protocol/security_api.py                        67      0      6      2    97%   145->156, 172->185\nsrc/ai2027_protocol/security_contracts.py                 154      5     44      5    95%   246, 249, 252, 265->259, 271-272, 273->268\nsrc/ai2027_protocol/security_ledger.py                    103      0     10      0   100%\nsrc/ai2027_protocol/server.py                             183     10     28      4    93%   141-143, 286, 297, 333-334, 345-346, 357\nsrc/ai2027_protocol/session_state.py                       56      0      0      0   100%\nsrc/ai2027_protocol/session_store.py                      142     10     32      5    90%   75, 108-110, 115, 187-188, 218, 221->219, 225-226\nsrc/ai2027_protocol/studio.py                             332     50     48      8    85%   124-125, 186, 191, 193-196, 203-204, 211, 325-328, 329->331, 341-344, 358->360, 363-364, 380-383, 392-395, 401, 428, 458-461, 476-479, 547-550, 564, 612-615, 627-628\nsrc/ai2027_protocol/studio_proof_models.py                 68      0      4      0   100%\nsrc/ai2027_protocol/studio_proofs.py                      174      3     44      2    98%   393->384, 504, 566-567\nsrc/ai2027_protocol/system_intelligence.py                 53      2     14      2    94%   34, 84\nsrc/ai2027_protocol/system_intelligence_api.py             67      0      8      0   100%\nsrc/ai2027_protocol/system_intelligence_collect.py        199      4     80      7    96%   86->91, 96, 118, 149->148, 168->158, 250, 329\nsrc/ai2027_protocol/system_intelligence_models.py          76      0      0      0   100%\nsrc/ai2027_protocol/system_intelligence_query.py          108      2     56      3    97%   48->50, 78, 117\nsrc/ai2027_protocol/telemetry.py                          242     22     60     19    86%   68-71, 98->97, 129, 146, 149-150, 168, 182-183, 187-190, 201->exit, 212->214, 237, 239->241, 243-249, 258->260, 261->263, 293, 328->327, 355->exit, 371->369, 379, 409-413\nsrc/ai2027_protocol/tool_specs.py                          15      0      2      0   100%\nsrc/ai2027_protocol/tools.py                              252     14     86     10    92%   160, 243-244, 255, 280, 292, 306-309, 385, 390, 396, 406\nsrc/ai2027_protocol/tools_advanced.py                     217     28     76     24    82%   59, 68, 123-126, 146-147, 163, 173->203, 176, 180-182, 184, 187, 190->174, 198->174, 201->203, 273-274, 299, 342, 346-347, 356, 358, 365, 366->363, 379, 390-391, 411->419, 412->416, 416->411, 431, 444->449\nsrc/ai2027_protocol/tools_deliver.py                       22      0      2      0   100%\nsrc/ai2027_protocol/tools_describe.py                      28      0      8      0   100%\nsrc/ai2027_protocol/tools_exec.py                          43      3     12      3    89%   47, 59, 101\nsrc/ai2027_protocol/tools_text.py                          31      3      8      3    85%   36, 38, 44\nsrc/ai2027_protocol/tools_validate.py                      19      0      4      0   100%\nsrc/ai2027_protocol/verify.py                             232     14     72      9    92%   219-222, 252, 308, 310, 312->321, 361, 364-365, 374, 388, 478, 501\nsrc/ai2027_protocol/watcher_state.py                       52      3     16      4    90%   22, 31->33, 37, 67\nsrc/ai2027_protocol/work_contracts.py                     122      0     30      0   100%\nsrc/ai2027_protocol/yaml_subset.py                        104     10     62      7    89%   82, 132, 136, 159, 172, 186, 191-195\nworkers/python-worker/src/entry.py                        131     12     54      3    92%   61-62, 152-179, 229-242, 299, 313\nworkers/python-worker/src/worker_guard.py                 134     19     52     11    81%   81->80, 93, 131, 154, 172-173, 178, 181-186, 202, 203->206, 218, 224->226, 232-237\nworkers/python-worker/src/worker_providers.py              28      3      6      3    82%   14, 17, 25\n---------------------------------------------------------------------------------------------------\nTOTAL                                                   17722    991   5142    637    92%\nRequired test coverage of 90% reached. Total coverage: 92.49%\n1573 passed, 2 warnings, 37 subtests passed in 142.32s (0:02:22)\n\n=== ruff check (whole tree, as CI scopes it) ===\n$ /home/user/ai-2027/python-2027/.venv/bin/ruff check --target-version py313 src tests workers/python-worker/src\nPASS ruff check (whole tree, as CI scopes it)\n\n=== ruff format --check (whole tree) ===\n$ /home/user/ai-2027/python-2027/.venv/bin/ruff format --check src tests workers/python-worker/src\nPASS ruff format --check (whole tree)\n\n=== mypy --strict (whole tree) ===\n$ /home/user/ai-2027/python-2027/.venv/bin/mypy src tests\nPASS mypy --strict (whole tree)\n\n=== pytest with the 90% coverage floor ===\n$ /home/user/ai-2027/python-2027/.venv/bin/python -m pytest --cov-fail-under=90 -q\nPASS pytest with the 90% coverage floor\n\n============================================================\nAll 4 gate(s) passed.\n",
+      "summary": {
+        "tests_passed": 1573,
+        "subtests_passed": 37,
+        "new_csie_tests_in_total": 59,
+        "coverage_percent": 92.49,
+        "warnings": 2,
+        "new_module_coverage_percent": {
+          "cli_persistence": 94,
+          "api": 100,
+          "collector": 96,
+          "models": 100,
+          "query": 97
+        }
+      }
+    },
+    {
+      "command": [
+        "python3",
+        "scripts/ci_guard.py",
+        "imports"
+      ],
+      "exit_code": 0,
+      "stdout": "AST-scanned 18 Python files for third-party imports (Python 3.11.2).\nConditional stdlib allowed across the 3.10+ matrix: tomllib\nPASS: stdlib only (zero third-party imports).\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python3",
+        "scripts/kernel_guard.py"
+      ],
+      "exit_code": 0,
+      "stdout": "kernel-2027 adoption: 6/12 engines import the kernel\n  adopting: browser_skill_adapter, celia_runtime, fleet-2027, python-2027, render_control_adapter, scripts\n  not yet:  command-hud, connectors-hub, deployment, live-agent, memory, monitoring\n  4 accepted duplicate(s) still visible:\n    · browser_skill_adapter/adapter.py:668 audit chain (this log's row schema (prev_hash/entry_hash, hash over the whole body) is a published on-disk format already consumed by existing adapter runs; adopting kernel2027.verify_chain would invalidate them. The hashing and canonicalisation *are* the kernel's, below.)\n    · fleet-2027/fleet2027/store.py:672 idempotency key (the digest input is a persisted row format (\"task::step\"), not the kernel's canonical-JSON effect_key shape. Changing it would strand every key already written to the ledger, so the kernel's *hash function* is used (via sha256_text, itself kernel-backed) and the format is kept.)\n    · python-2027/src/ai2027_protocol/bridges.py:437 approval decision (this is the persistence layer for a human decision that has already been made — it writes the proposal and its audit row. The *policy* (what may be auto-approved, what must never be) is kernel2027.decide, called by the approval service; re-implementing it here would be the bug.)\n    · python-2027/src/ai2027_protocol/studio.py:446 approval decision (HTTP transport only — read-only guard, delegate, translate errors to status codes. It holds no approval policy of its own.)\n\nPASS: no promoted primitive is re-implemented outside kernel-2027.\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python3",
+        "scripts/verify_project_evidence.py",
+        "--strict"
+      ],
+      "exit_code": 0,
+      "stdout": "{\n  \"ok\": true,\n  \"as_of\": \"2026-12-03\",\n  \"git_shallow_clone\": true,\n  \"baseline_commit_sha\": \"661b656b8630b299c6fc915d24ffceda2c79da70\",\n  \"capability_count\": 29,\n  \"status_counts\": {\n    \"SIMULATED\": 1,\n    \"FAILED\": 1,\n    \"STALE\": 0,\n    \"PROVEN\": 26,\n    \"DECLARED\": 1\n  },\n  \"errors\": [],\n  \"warnings\": []\n}\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python3",
+        "scripts/secret_scan.py",
+        "--all"
+      ],
+      "exit_code": 0,
+      "stdout": "SECRET SCAN — tracked (code) · 0 blocking · 3 warning(s)\n  ? scripts/test_setup_windows_environment.Tests.ps1:202  assigned_secret  CANARY…(27 chars)   (possible fixture — review, not blocking)\n  ? scripts/test_setup_windows_environment.Tests.ps1:203  assigned_secret  CANARY…(31 chars)   (possible fixture — review, not blocking)\n  ? scripts/test_setup_windows_environment.Tests.ps1:206  assigned_secret  rnd_CA…(30 chars)   (possible fixture — review, not blocking)\n  … 11 more inside projects/ (byte-mirror; fix upstream, not here)\n    · projects/ai-store2/env.local:0  forbidden_file  env.local (never belongs in a commit)\n    · projects/cela.nimna/tests/conftest.py:15  assigned_secret  test-k…(41 chars)\n    · projects/celia.sh/tests/metrics.test.ts:9  assigned_secret  gsk_te…(34 chars)\n    · projects/easy-ai/tests/test_redact.py:37  jwt  eyJhbG…(49 chars)\n    · projects/easy-ai/tests/test_redact.py:64  private_key_block  -----B…(27 chars)\n  ✓ no blocking credential found.\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python3",
+        "scripts/secret_scan.py",
+        "--path",
+        "python-2027/src/ai2027_protocol/system_intelligence.py"
+      ],
+      "exit_code": 0,
+      "stdout": "SECRET SCAN — tracked (code) · 0 blocking · 0 warning(s)\n  ✓ clean\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python3",
+        "scripts/secret_scan.py",
+        "--path",
+        "python-2027/src/ai2027_protocol/system_intelligence_api.py"
+      ],
+      "exit_code": 0,
+      "stdout": "SECRET SCAN — tracked (code) · 0 blocking · 0 warning(s)\n  ✓ clean\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python3",
+        "scripts/secret_scan.py",
+        "--path",
+        "python-2027/src/ai2027_protocol/system_intelligence_collect.py"
+      ],
+      "exit_code": 0,
+      "stdout": "SECRET SCAN — tracked (code) · 0 blocking · 0 warning(s)\n  ✓ clean\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python3",
+        "scripts/secret_scan.py",
+        "--path",
+        "python-2027/src/ai2027_protocol/system_intelligence_models.py"
+      ],
+      "exit_code": 0,
+      "stdout": "SECRET SCAN — tracked (code) · 0 blocking · 0 warning(s)\n  ✓ clean\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python3",
+        "scripts/secret_scan.py",
+        "--path",
+        "python-2027/src/ai2027_protocol/system_intelligence_query.py"
+      ],
+      "exit_code": 0,
+      "stdout": "SECRET SCAN — tracked (code) · 0 blocking · 0 warning(s)\n  ✓ clean\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python3",
+        "scripts/secret_scan.py",
+        "--path",
+        "python-2027/tests/test_system_intelligence.py"
+      ],
+      "exit_code": 0,
+      "stdout": "SECRET SCAN — tracked (code) · 0 blocking · 0 warning(s)\n  ✓ clean\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python3",
+        "scripts/secret_scan.py",
+        "--path",
+        "docs/CELIA-CSIE-IMPLEMENTATION-2026-12-03.md"
+      ],
+      "exit_code": 0,
+      "stdout": "SECRET SCAN — tracked (code) · 0 blocking · 0 warning(s)\n  ✓ clean\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python3",
+        "scripts/secret_scan.py",
+        "--path",
+        "docs/PROJECT_STATUS.md"
+      ],
+      "exit_code": 0,
+      "stdout": "SECRET SCAN — tracked (code) · 0 blocking · 0 warning(s)\n  ✓ clean\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "errors_and_corrections": [
+    {
+      "stage": "targeted initial lint",
+      "result": "E501/import order/subprocess security annotations corrected, formatting rerun; final full lint clean"
+    },
+    {
+      "stage": "first standalone test collection",
+      "result": "kernel2027 not yet on sys.path in standalone test; bootstrap import added before kernel import; final targeted/full collection passes"
+    },
+    {
+      "stage": "first behavioral run",
+      "result": "58 passed, 1 failed: test assumed removed working-tree file disappears from Git universe. Collector now explicitly records source_missing; diff exposes unavailable_source_paths; corrected independent expectation preserves path coverage."
+    },
+    {
+      "stage": "post-pass hardening",
+      "result": "Restricted evidence rehash to docs/evidence/reports/*.json to prevent registry redirecting reads to arbitrary files; added negative assertion; reran 59 tests and final whole-tree gate."
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "python-2027/src/ai2027_protocol/system_intelligence.py",
+      "sha256": "a7763df75bee5d09f54e529955abca65427d1906f9faa0e254c19e77a81d062a",
+      "size_bytes": 3458
+    },
+    {
+      "path": "python-2027/src/ai2027_protocol/system_intelligence_api.py",
+      "sha256": "7b0a756ee950c5f24133d3acb32b7000e7f4e5559437fc1f49c2d28aed5661a1",
+      "size_bytes": 5798
+    },
+    {
+      "path": "python-2027/src/ai2027_protocol/system_intelligence_collect.py",
+      "sha256": "e963090a0716047d5c03c57deb815f261ffd2c38d5b4b3d09f31c93b43301676",
+      "size_bytes": 16399
+    },
+    {
+      "path": "python-2027/src/ai2027_protocol/system_intelligence_models.py",
+      "sha256": "90f392a97d6d9393a8f30089fbb3d6770e223c42cf804e1f378d2f52ff92ce4c",
+      "size_bytes": 3638
+    },
+    {
+      "path": "python-2027/src/ai2027_protocol/system_intelligence_query.py",
+      "sha256": "7f100be82341d271a519cd7491885ae869409c004a1cd0b20b3836770d8fefd5",
+      "size_bytes": 10196
+    },
+    {
+      "path": "python-2027/tests/test_system_intelligence.py",
+      "sha256": "e81f92d84339ec214b8c4692795ed05d42c81228b67ac7a192d5ad4b5e1374e6",
+      "size_bytes": 16913
+    },
+    {
+      "path": "docs/CELIA-CSIE-IMPLEMENTATION-2026-12-03.md",
+      "sha256": "67f68208f1838b210668140d8e37a97b84b67a9ac4c50735e4e468c60414f805",
+      "size_bytes": 21474
+    },
+    {
+      "path": "docs/evidence/registry.json",
+      "sha256": "c0db08e6ae56ceebbe2c4e18068e62630fc4fb06cd14153e61081ec151690495",
+      "size_bytes": 59721
+    },
+    {
+      "path": "catalog.json",
+      "sha256": "69079c9e3fc2b5ecc1ecef6ca104b56d006107de84ca856ba31c2253b474dce5",
+      "size_bytes": 31080
+    },
+    {
+      "path": "scripts/verify_project_evidence.py",
+      "sha256": "3eed19fa6d2981126b12d32ee66a97770b7a77e3eb6696ab4b9880be36b93f53",
+      "size_bytes": 27230
+    },
+    {
+      "path": "scripts/operational_evidence.py",
+      "sha256": "05e6eb651fd9caa352e448ebed97797c8290b7db5b6da565ba3d1cc3f522af5e",
+      "size_bytes": 29646
+    },
+    {
+      "path": "command-hud/audit.py",
+      "sha256": "e04e85debc8c12cd6faa733e3c000f2ef2ac8af8a89a8e39681e5466b1a21eb7",
+      "size_bytes": 23416
+    },
+    {
+      "path": "python-2027/src/ai2027_protocol/http_boundary.py",
+      "sha256": "8d0ce5f5298b7af87a51948cf09d7bb0387d3061e395378c52e781697184d199",
+      "size_bytes": 3742
+    },
+    {
+      "path": "python-2027/src/ai2027_protocol/runtime_core/schema_resilience.py",
+      "sha256": "20f0ecac1ba417abdf010278a156c0b664c93bdf5a11d7cd8e1a472704eebed4",
+      "size_bytes": 18110
+    },
+    {
+      "path": "kernel-2027/kernel2027/contracts.py",
+      "sha256": "0a7d5488250c6b069e26c728b0d875d54019a85bdcfc007e895617d981bca39b",
+      "size_bytes": 3491
+    },
+    {
+      "path": "python-2027/uv.lock",
+      "sha256": "c2d7bd53c3f1196718855a0d700aee8647750eb28edc93ead0517f8d5457abed",
+      "size_bytes": 260069
+    }
+  ],
+  "registry_policy": "Unchanged 29 entries, 26 PROVEN/1 DECLARED/1 SIMULATED/1 FAILED; this report does not promote CSIE or override validator/freshness authority. Reported proof != current live proof.",
+  "limitations": [
+    "All S1-S6 and all 25 requirements are not implemented; document has per-requirement status",
+    "No runtime health, provider/connector availability, OAuth, permission/tenant security audit, causal diagnosis, forecasting, auto-evolution or Studio mount implemented by this slice",
+    "Twenty queries include honest UNKNOWN/NOT_CHECKED responses; not a twenty-task operational benchmark success",
+    "Static top-level component/archive boundaries are heuristics; 78 literal routes are not a complete mounted API or auth/reachability inventory; TS/Deno/SQL/dynamic imports unresolved",
+    "Local snapshots are 2.56MB ignored scratch, not portable Git artifacts, host backup, multiwriter WORM store or cloud restore; retained compact observation/hashes above, not pinned scratch paths",
+    "Independent file rehash/coverage/digest confirms integrity within captured source scope, not producer authentication or truth of historical reports; no filesystem-wide transaction",
+    "Existing two dependency deprecation warnings, scanner fixture/archive findings, four kernel exceptions retained; no false claim of zero security debt",
+    "No secret/config environment enumeration, account access, paid spend, cloud provisioning, production fault injection, branch change, commit/push/PR/merge/main write. Fixture Git repositories are temporary tests only.",
+    "First PDF-to-Office complete user journey and public-product NO-GO remain unclosed"
+  ]
+}
